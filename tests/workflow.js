@@ -50,6 +50,87 @@ async function testGpu() {
   check(result.passed, 'WebGPU numerical parity')
 }
 
+async function stress() {
+  // Gate the next recording response. There must be no path for a late
+  // recording to replace an experiment started during the fetch.
+  await fetch('/workflow-delay')
+  const old = doc()
+  frame.src = '/'
+  await until(() => doc() !== old && control('new'), 'opening gate')
+  check(control('new').disabled && !control('guessA'), 'recording fetch cannot overwrite a new experiment')
+  await until(() => control('guessA') && !control('new').disabled, 'opening unblocked')
+  click('new')
+  choose('warmup', 0)
+  choose('updates', 4)
+  find('#new-form button[value="prepare"]').click()
+  await until(() => ready() && control('step'), 'prepared for delayed save')
+
+  // Keep a real IndexedDB write in flight by issuing reads within that same
+  // transaction. The app should flag updates made after it took its snapshot.
+  const prototype = frame.contentWindow.IDBObjectStore.prototype
+  const original = prototype.add
+  let writing = false, release = false
+  prototype.add = function (value) {
+    const request = original.call(this, value)
+    writing = true
+    const hold = () => {
+      if (!release) this.get(value.id).onsuccess = hold
+    }
+    hold()
+    return request
+  }
+  try {
+    click('save')
+    await until(() => writing, 'local save starts')
+    click('step')
+    await until(() => ready() && find('#step').textContent === '1', 'advance during local save')
+  } finally {
+    release = true
+    prototype.add = original
+  }
+  await until(() => find('#notice').textContent.includes('earlier checkpoint'), 'earlier save notice')
+  click('files')
+  click('recorded')
+  check(!!control('replace') && find('dialog').open, 'newer step remains unsaved')
+  click('close')
+  click('lab')
+  await until(ready, 'return from Files')
+  // A failed write must leave the model accessible for portable export.
+  prototype.add = function () { throw new DOMException('Simulated full disk', 'QuotaExceededError') }
+  try {
+    click('save')
+    await until(() => !find('#alert').hidden && find('#alert').textContent.includes('Download'), 'storage failure')
+    check(!!control('export') && !!control('train'), 'storage failure preserves controls')
+  } finally { prototype.add = original }
+  click('new')
+  set('#source', 'private')
+  const boundary = String.fromCodePoint(...Array.from({ length: 255 }, (_, i) => 1000 + i)) + 'abc'.repeat(15)
+  set('#corpus', boundary)
+  for (const [key, value] of Object.entries({ width: 32, layers: 2, context: 2, batch: 1, seed: 42, warmup: 0, updates: 314 })) {
+    choose(key, value)
+  }
+  check(find('#estimate').textContent.includes('limit'), 'checkpoint reserve included in estimate')
+  find('#new-form button[value="start"]').click()
+  click('replace')
+  await until(() => ready() && !find('#alert').hidden && find('#alert').textContent.includes('budget'), 'budget recovery', 180000)
+  const partial = Number(find('#step').textContent)
+  check(partial > 0 && partial < 314 && !!control('export'), 'last complete pair remains available at resource limit')
+  click('files')
+  click('recorded')
+  check(!!control('replace') && find('dialog').open, 'partial run protected from replacement')
+  click('close')
+  click('lab')
+  await until(ready, 'open partial run')
+  click('save')
+  click('saveConfirmed')
+  await until(() => !find('dialog').open, 'save near-limit checkpoint', 90000)
+  click('files')
+  await until(() => find('main').textContent.includes('step ' + partial + ' ·'), 'large saved run in list')
+  click('open')
+  await until(() => ready() && find('#bar').textContent.includes('Restored'), 'restore near-limit run', 180000)
+  check(Number(find('#step').textContent) === partial, 'resource-limited partial run restores')
+}
+
 async function run() {
   await until(() => find('.before .matrix') && control('guessB'), 'recorded opening')
   await doc().fonts.ready
@@ -197,6 +278,7 @@ async function run() {
   const cloned = await recover(await save(exp))
   check(lastState(exp.pair.A).w.every((v, i) => v === lastState(cloned.exp.pair.A).w[i]), 'portable file round trip')
   await testGpu()
+  await stress()
 }
 
 try {

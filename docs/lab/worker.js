@@ -1,5 +1,6 @@
 import { Experiment, comparison, fingerprint, sides } from '../engine/experiment.js'
 import { save, recover, replay, metricsCSV } from '../engine/archive.js'
+import { preparePrefix, displayTimeline } from './prefix.js'
 import { exchangeRate } from '../engine/intervene.js'
 import { checkDevice } from '../engine/diagnostics.js'
 import { example } from './example.js'
@@ -7,6 +8,10 @@ import { integer, requireThat } from '../engine/data.js'
 
 let exp, guess = null, source = 'recorded', requested = 'cpu', paused = false
 let elapsed = 0, expected = null
+function tickEvery(interval) {
+  let step = 0
+  return () => ++step % interval === 0 ? tick() : undefined
+}
 const warn = message => postMessage({ type: 'warning', message })
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
 const summary = () => ({
@@ -17,7 +22,7 @@ const summary = () => ({
   pairs: exp.pairs.map(p => ({ parent: p.parent, prompt: p.prompt, limit: p.limit, rateA: p.rateA,
     rateB: p.rateB, base: p.A.rows[0].step, ...comparison(p) })),
   builtIn: exp.config.texts.train === example().texts.train && exp.config.texts.validation === example().texts.validation,
-  done: exp.done, timeline: exp.timeline()
+  done: exp.done, timeline: displayTimeline(exp)
 })
 
 function install(next, label, prediction, backend = 'cpu') {
@@ -100,7 +105,21 @@ async function compareGenerated({ at, prompt }) {
 
 async function handle(type, options) {
   if (type === 'load') {
-    const result = await recover(options.text, warn)
+    paused = false
+    let checked = 0
+    const progress = async () => {
+      if (++checked % 8 === 0) {
+        postMessage({ type: 'verified', checked })
+        await tick()
+      }
+      if (paused) throw Error('Import cancelled. The previous experiment is unchanged.')
+    }
+    const result = await recover(options.text, warn, {
+      pinned: options.recorded ? '3dd64c1eb4dc6b75e3fbeff3e56d908cb378d82dbd81773ce66119409863e870' : null,
+      progress
+    })
+    await preparePrefix(result.exp, progress)
+    if (paused) throw Error('Import cancelled. The previous experiment is unchanged.')
     if (options.recorded) {
       const timeline = result.exp.timeline()
       expected = { config: JSON.stringify(result.exp.config),
@@ -127,6 +146,7 @@ async function handle(type, options) {
     case 'fork':
       exp.checkBudget()
       await exp.fork(options.side, options.at, options)
+      await preparePrefix(exp, tickEvery(16))
       source = 'live'
       requested = options.backend
       guess = options.guess ?? null
@@ -134,6 +154,7 @@ async function handle(type, options) {
       return options.train ? fit() : summary()
     case 'select':
       exp.active = integer(options.pair, 0, exp.pairs.length - 1, 'Fork')
+      await preparePrefix(exp, tickEvery(16))
       guess = null
       return summary()
     case 'sample': {
@@ -149,9 +170,15 @@ async function handle(type, options) {
           vocab: exp.engine.vocab, step: state.step, tensors: exp.engine.plan.weights.tensors, weights: Array.from(state.w) })
       }
       return save(exp, options.guess ?? guess)
-    case 'verify': return replay(exp, checked => {
-      if (checked % 12 === 0) postMessage({ type: 'verified', checked })
-    })
+    case 'verify':
+      paused = false
+      return replay(exp, async checked => {
+        if (checked % 12 < 2) {
+          postMessage({ type: 'verified', checked })
+          await tick()
+        }
+        if (paused) throw Error('Replay cancelled.')
+      })
     default: throw Error('Unknown command.')
   }
 }

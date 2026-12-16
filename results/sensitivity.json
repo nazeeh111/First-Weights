@@ -1,0 +1,65 @@
+{
+  "key": "2ed92b849bbe396ce294240f835375916287cdf8e2629e71dac7e6dea0d33561",
+  "wallMs": 924170.944,
+  "overlap": {
+    "compass": {
+      "windows": 24,
+      "train": 12,
+      "validation": 4,
+      "either": 12,
+      "task": "compass"
+    },
+    "ripples": {
+      "windows": 24,
+      "train": 0,
+      "validation": 0,
+      "either": 0,
+      "task": "ripples"
+    },
+    "harbor": {
+      "windows": 24,
+      "train": 23,
+      "validation": 17,
+      "either": 23,
+      "task": "harbor"
+    },
+    "switches": {
+      "windows": 24,
+      "train": 14,
+      "validation": 10,
+      "either": 14,
+      "task": "switches"
+    },
+    "ribbons": {
+      "windows": 24,
+      "train": 0,
+      "validation": 0,
+      "either": 0,
+      "task": "ribbons"
+    }
+  },
+  "summary": {
+    "dropFailedSource": {
+      "cases": 40,
+      "changedPaths": 12,
+      "changedRecipes": 5,
+      "gain": 0.8332596458827736,
+      "originalMinusAblation": 0.0022153003632815692,
+      "low": -0.000995044987131155,
+      "high": 0.007315473651720394,
+      "trainingTargets": 230400,
+      "totalMs": 458734.9813770001
+    },
+    "ignoreFailureFlag": {
+      "cases": 40,
+      "changedPaths": 0,
+      "changedRecipes": 0,
+      "gain": 0.8354749462460551,
+      "originalMinusAblation": 0,
+      "low": 0,
+      "high": 0,
+      "trainingTargets": 230400,
+      "totalMs": 456468.23821499967
+    }
+  }
+}

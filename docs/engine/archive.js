@@ -2,6 +2,8 @@ import { Experiment, checkOrder, fingerprint, lastState, observe, sides, stride,
 import { engineVersion } from './model.js'
 import { integer, limits, rate, requireThat } from './data.js'
 
+import { sameRow, verifyTrack } from './verification.js'
+
 const format = 'first-weights/1'
 const hostLittleEndian = new Uint8Array(Uint16Array.of(1).buffer)[0] === 1
 
@@ -92,13 +94,14 @@ function readTrack(track, engine, base, limit, prompt) {
   return { rows, saved: checkpoints }
 }
 
-export async function recover(text, warn) {
+export async function recover(text, warn, { pinned, progress } = {}) {
   requireThat(hostLittleEndian, 'This archive needs a little-endian device.')
   requireThat(typeof text === 'string' && text.length <= limits.archive &&
     new TextEncoder().encode(text).length <= limits.archive, 'Use an experiment file up to 32 MiB.')
   const { format: type, body, digest } = JSON.parse(text)
   requireThat(type === format && body?.version === engineVersion, 'Unsupported experiment version.')
   requireThat(await sha256(JSON.stringify(body)) === digest, 'Experiment checksum mismatch.')
+  if (pinned) requireThat(digest === pinned, 'The recording differs from the released version.')
   const exp = new Experiment(body.config, warn)
   const { engine, config } = exp
   requireThat(JSON.stringify(body.vocab) === JSON.stringify(engine.vocab), 'Vocabulary mismatch.')
@@ -106,6 +109,9 @@ export async function recover(text, warn) {
   requireThat([null, 'A', 'B', 'tie'].includes(body.guess), 'Invalid prediction.')
   exp.stem = readTrack(body.stem, engine, engine.start(), config.warmup, config.prompt)
   requireThat((exp.stem.rows.length === config.warmup + 1) === !!body.pairs.length, 'Bad shared prefix.')
+  // The distributed recording has an independently pinned digest and is
+  // regenerated in CI. Imported files undergo semantic verification of every row.
+  if (!pinned) await verifyTrack(engine, exp.stem, engine.start(), config.initialRate, config.prompt, progress)
   exp.pairs = []
   for (const [index, p] of body.pairs.entries()) {
     let base = lastState(exp.stem), parent = null
@@ -123,6 +129,9 @@ export async function recover(text, warn) {
     for (const side of sides) pair[side] = readTrack(p[side], engine, base, limit, prompt)
     requireThat(pair.A.rows.length === pair.B.rows.length &&
       pair.A.rows.every((row, j) => row.backend === pair.B.rows[j].backend), 'Unmatched branches.')
+    if (!pinned) for (const side of sides) {
+      await verifyTrack(engine, pair[side], base, pair['rate' + side], prompt, progress)
+    }
     exp.pairs.push(pair)
   }
   exp.active = integer(body.active, 0, Math.max(0, exp.pairs.length - 1), 'Active comparison')
@@ -136,7 +145,7 @@ export async function replay(original, progress = () => {}) {
   let checked = 0, mismatch = null
   const check = (row, expected, pair, side) => {
     checked++
-    if (row.hash !== expected.hash || row.top !== expected.top || Math.abs(row.valid - expected.valid) > 1e-6) {
+    if (!sameRow(row, expected)) {
       mismatch ??= { pair, side, step: expected.step, expected: expected.hash, actual: row.hash }
     }
   }
@@ -144,7 +153,7 @@ export async function replay(original, progress = () => {}) {
   while (run.stem.rows.length < original.stem.rows.length) {
     const [row] = await run.advance()
     check(row, original.stem.rows[row.step], null, 'shared')
-    progress(checked)
+    await progress(checked)
   }
   for (const [index, p] of original.pairs.entries()) {
     if (index) {
@@ -155,7 +164,7 @@ export async function replay(original, progress = () => {}) {
     for (let i = 1; i < p.A.rows.length; i++) {
       await run.advance()
       for (const side of sides) check(run.pair[side].rows[i], p[side].rows[i], index, side)
-      progress(checked)
+      await progress(checked)
     }
   }
   return { checked, mismatch }

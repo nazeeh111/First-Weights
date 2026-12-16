@@ -1,3 +1,4 @@
+import { estimateBytes } from './resources.js'
 import { Client } from './client.js'
 import { example } from './example.js'
 import { limits, splitText, requireThat } from '../engine/data.js'
@@ -12,7 +13,7 @@ const pageRoot = $('#screen'), dialog = $('#dialog')
 let data, client, page = 'lab', pos = 0, hidden = true, playing = false, busy = false, dirty = false
 let prompt = '', tab = 'tokens', metric = 'loss', intervention = null, items, loading = false
 let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, recording, history, report
-let studyClient
+let studyClient, importing, revision = 0, saving = false
 const study = { local: [], extra: [], busy: false, kept: false, options: null }
 const p = () => data.pairs[data.active]
 const fixed = () => p()?.prompt ?? data.config.prompt
@@ -63,6 +64,7 @@ function resetStudy() {
 }
 
 function failed() {
+  revision++
   busy = false
   loading = false
   readId++
@@ -104,26 +106,70 @@ function resetView(value, mode, from = null) {
   display()
 }
 
-async function load(text, recorded = false) {
-  if (!client || client.closed) client = new Client('./worker.js', progress)
+// Verify in a separate worker and switch only on success. Cancellation,
+// fetch failures and stale imports cannot overwrite a working experiment.
+async function load(read, recorded = false) {
+  if (busy || loading || study.busy) return
   loading = true
+  stopPlayback()
+  const ticket = importing = { cancel: new AbortController() }
+  if (!recorded) show('Checking experiment', '<p id="verification" role="status">Checking text, checkpoints and recorded metrics…</p>' +
+    button('cancelCheck', 'Cancel import', 'close', 'secondary'))
   chrome()
+  const timeout = setTimeout(() => ticket.cancel.abort(), 20000)
   try {
-    const value = await client.send('load', { text, recorded })
+    const text = await read(ticket.cancel.signal)
+    clearTimeout(timeout)
+    if (ticket !== importing) return
+    const next = ticket.worker = new Client('./worker.js', event => {
+      if (client === next || event.type === 'verified') progress(event)
+    })
+    const value = await next.send('load', { text, recorded })
+    if (ticket !== importing) return
+    readId++
+    queued = null
+    client?.close()
+    client = next
+    revision++
     resetStudy()
     resetView(value, recorded ? 'recorded' : 'restored')
     dirty = false
     if (!recorded) notice('Recovered and checked · ' + value.digest.slice(0, 12))
-  } finally { loading = false; chrome() }
+  } catch (err) {
+    if (ticket === importing) throw err
+  } finally {
+    clearTimeout(timeout)
+    if (ticket.worker !== client) ticket.worker?.close()
+    if (importing === ticket) {
+      importing = null
+      loading = false
+      dialog.close()
+      chrome()
+    }
+  }
+}
+
+function cancelImport() {
+  const ticket = importing
+  if (!ticket) return
+  importing = null
+  loading = false
+  ticket.cancel.abort()
+  ticket.worker?.close()
+  dialog.close()
+  chrome()
+  notice('Import cancelled. The current experiment is unchanged.')
 }
 
 async function openRecording() {
-  if (!recording) {
-    const response = await fetch('./runs/sky.json')
-    if (!response.ok) throw Error('The recording could not be loaded. Check the static server.')
-    recording = await response.text()
-  }
-  await load(recording, true)
+  return load(async signal => {
+    if (!recording) {
+      const response = await fetch('./runs/sky.json', { signal })
+      if (!response.ok) throw Error('The recording could not be loaded. Check the static server.')
+      recording = await response.text()
+    }
+    return recording
+  }, true)
 }
 
 async function train(type, options = {}) {
@@ -133,6 +179,8 @@ async function train(type, options = {}) {
   if (!client || client.closed) client = new Client('./worker.js', progress)
   if (type === 'new' || type === 'reproduce') resetStudy()
   const was = client
+  revision++
+  dirty = true
   busy = true
   hidden = false
   page = 'lab'
@@ -286,7 +334,11 @@ async function navigate(next) {
       try {
         const response = await fetch('./runs/summary.json')
         if (response.ok) report = await response.json()
-        if (page === 'study' && !study.busy && report) pageRoot.innerHTML = studyView(data, study, report)
+        if (page === 'study' && !study.busy && report) {
+          const container = document.createElement('div')
+          container.innerHTML = studyView(data, study, report)
+          $('.paper')?.replaceWith(container.querySelector('.paper'))
+        }
       } catch { /* The controller works offline without the published report. */ }
     }
   }
@@ -302,9 +354,9 @@ function estimate() {
   const gpu = form.get('backend') === 'webgpu'
   const params = 2 * vocab * n('width') + n('context') * n('width') + 8 * n('layers') * n('width') ** 2
   const steps = n('warmup') + 2 * n('updates')
-  const bytes = (Math.ceil(steps / (gpu ? 1 : 12)) + 8) * params * 16 + (steps + 3) * 1700
-  $('#estimate').textContent = num(length) + ' characters · ' + num(steps) + ' total updates · about ' + kb(bytes) +
-    ' including checkpoints' + (bytes > limits.archive ? '. May hit the 32 MiB limit. Reduce steps or width.' : '.')
+  const bytes = estimateBytes(params, n('warmup'), n('updates'), gpu)
+  $('#estimate').textContent = num(length) + ' characters · ' + num(steps) + ' total updates · up to ' + kb(bytes) +
+    ' including checkpoints' + (bytes >= limits.archive ? '. May hit the 32 MiB limit. Reduce steps or width to avoid stopping early.' : '.')
 }
 function privateMode(clear) {
   const custom = $('#source').value === 'private'
@@ -347,17 +399,23 @@ function exported(kind, side) {
   return client.send('export', { kind, side, at: pos, guess: data.guess })
 }
 async function saveCopy() {
-  if (loading) return
-  const content = await exported('full')
-  const name = data.config.title
+  if (loading || saving || busy) return
+  saving = true
+  const stamp = revision, snapshot = data, name = data.config.title
+  const saveDialog = dialog.open && $('#dialog-title')?.textContent === 'Save on this device?'
   try {
-    await stored('save', { id: crypto.randomUUID(), name, time: Date.now(), content, bytes: new Blob([content]).size,
-      step: data.timeline.base + data.timeline.end, pairs: data.pairs.length })
-  } catch { throw Error('Could not store the run locally. Download the experiment JSON to keep it.') }
-  dirty = false
-  dialog.close()
-  notice('Saved on this device · ' + name)
-  if (page === 'files') await navigate('files')
+    const content = await exported('full')
+    try {
+      await stored('save', { id: crypto.randomUUID(), name, time: Date.now(), content, bytes: new Blob([content]).size,
+        step: snapshot.timeline.base + snapshot.timeline.end, pairs: snapshot.pairs.length })
+    } catch { throw Error('Could not store the run locally. Download the experiment JSON to keep it.') }
+    if (stamp === revision && snapshot === data) {
+      dirty = false
+      if (saveDialog && $('#dialog-title')?.textContent === 'Save on this device?') dialog.close()
+      notice('Saved on this device · ' + name)
+    } else notice('Saved the earlier checkpoint. Newer changes were not saved.')
+    if (page === 'files' && !loading) await navigate('files')
+  } finally { saving = false }
 }
 
 async function sample(form) {
@@ -437,15 +495,18 @@ const actions = {
     } catch (err) { target.textContent = 'Device test incomplete. ' + err.message + ' CPU remains available.' }
     finally { el.disabled = false }
   },
+  cancelCheck: () => loading ? cancelImport() : client.pause(),
   verify: async el => {
     el.disabled = true
     const target = $('#verification')
     target.textContent = 'Replaying from random weights…'
+    target.insertAdjacentHTML('afterend', button('cancelCheck', 'Cancel replay', 'close', 'secondary'))
     try {
       const result = await client.send('verify')
       target.textContent = result.mismatch ? 'CPU replay first differs at step ' + result.mismatch.step +
         '. Stored checkpoints remain available.' : 'Matched ' + result.checked + ' states from the seed.'
-    } finally { el.disabled = false }
+    } catch (err) { target.textContent = err.message }
+    finally { el.disabled = false; dialog.querySelector('[data-action="cancelCheck"]')?.remove() }
   },
   compare: async () => {
     const result = $('#generated')
@@ -467,11 +528,11 @@ const actions = {
   export: () => data ? show('Export experiment', exportForm(data, pos)) : error('Open an experiment first.'),
   download: async () => { download('first-weights.fw.json', await exported('full')); dialog.close() },
   metrics: async () => { download('first-weights.csv', await exported('metrics'), 'text/csv'); dialog.close() },
-  open: el => replaceCurrent(async () => {
+  open: el => replaceCurrent(() => load(async () => {
     const row = await stored('open', el.dataset.id)
     requireThat(row, 'This save no longer exists.')
-    await load(row.content)
-  }),
+    return row.content
+  })),
   remove: el => show('Delete this local copy?', '<p>This removes only the selected browser save.</p>' +
     button('delete', 'Delete local copy', 'trash', 'secondary', 'data-id="' + esc(el.dataset.id) + '"')),
   delete: async el => { await stored('delete', el.dataset.id); dialog.close(); await navigate('files') },
@@ -500,12 +561,19 @@ function reveal(guess) {
   display()
 }
 
+dialog.addEventListener('cancel', event => {
+  if (loading) { event.preventDefault(); cancelImport() }
+})
 document.addEventListener('click', event => {
   const el = event.target.closest('[data-action]')
   if (!el || el.disabled) return
   event.preventDefault()
   const key = el.dataset.action
   const run = async () => {
+    if (loading) {
+      if (['close', 'cancelCheck'].includes(key)) cancelImport()
+      return
+    }
     if (['lab', 'new', 'study', 'files', 'guide'].includes(key)) return navigate(key)
     if (['tokens', 'attention', 'update', 'generate'].includes(key)) {
       stopPlayback()
@@ -550,7 +618,14 @@ document.addEventListener('input', ({ target }) => {
 document.addEventListener('change', ({ target }) => {
   const changed = async () => {
     if (target.id === 'source') privateMode(true)
-    if (target.id === 'pair') resetView(await client.send('select', { pair: Number(target.value) }), 'selected')
+    if (target.id === 'pair') {
+      target.disabled = true
+      const stamp = ++revision
+      try {
+        const value = await client.send('select', { pair: Number(target.value) })
+        if (stamp === revision) resetView(value, 'selected')
+      } finally { target.disabled = false }
+    }
     if (target.id === 'effect') {
       const [layer, head] = target.value.split('-').map(Number)
       intervention = target.value === 'off' ? null : ['weight', 'rate'].includes(target.value) ? { kind: target.value } : { kind: 'head', layer, head }
@@ -561,7 +636,7 @@ document.addEventListener('change', ({ target }) => {
     if (target.id === 'import') {
       target.value = ''
       requireThat(file.size <= limits.archive, 'Experiment exceeds 32 MiB.')
-      await replaceCurrent(async () => load(await file.text()))
+      await replaceCurrent(() => load(() => file.text()))
     }
     if (target.id === 'text-file') {
       requireThat(file.size <= limits.bytes, 'Use text up to 256 KiB.')

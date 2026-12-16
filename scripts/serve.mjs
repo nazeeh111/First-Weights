@@ -10,9 +10,19 @@ const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'applicat
 
 export function serve(port = 0, test = false, report) {
   return new Promise((resolveServer, reject) => {
+    let delayOpening = false
     const server = http.createServer(async (req, res) => {
       try {
         let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
+        if (test && path === '/workflow-delay') {
+          delayOpening = true
+          res.end('OK')
+          return
+        }
+        if (test && delayOpening && path === '/runs/sky.json') {
+          delayOpening = false
+          await new Promise(resolve => setTimeout(resolve, 1500))
+        }
         if (test && report && req.method === 'POST' && path === '/workflow-report') {
           if (req.headers.origin !== 'http://127.0.0.1:' + server.address().port) throw Error()
           let json = ''
