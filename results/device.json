@@ -1,0 +1,66 @@
+{
+  "device": {
+    "cpu": "Apple M4",
+    "memoryGiB": 32,
+    "architecture": "arm64",
+    "os": "macOS 27.2.1",
+    "client": "Codex in-app browser",
+    "adapterIdentity": "not measured"
+  },
+  "site": "https://nazeeh111.github.io/First-Weights/",
+  "observations": [
+    {
+      "version": "8c827c99391a2f7a0707d0750f1ddb2a485ac0e5",
+      "path": "Pick B, Reproduce live, wait for Live run and First disagreement at step 76",
+      "clock": "external click-to-render observation including browser command overhead",
+      "wallSeconds": 3.814,
+      "trainingSecondsDisplayed": 1.24,
+      "lossA": 1.692,
+      "lossB": 1.412,
+      "step": 76,
+      "tokens": [
+        "i",
+        "d"
+      ]
+    },
+    {
+      "version": "cfb732d00ef850b45da1b7e2118c28c7f9633ba5",
+      "path": "Save on this device, reload, open the step-96 save and run Check replay from seed",
+      "statesMatched": 171,
+      "replayWallSeconds": 1.686
+    },
+    {
+      "version": "cfb732d00ef850b45da1b7e2118c28c7f9633ba5",
+      "path": "Fork B at step 76, rates 0.002 and 0.002, five steps on WebGPU",
+      "outcome": "tie",
+      "meanLossDisplayed": [
+        1.197,
+        1.197
+      ],
+      "firstNonidenticalCPUState": 77,
+      "storedStep": 81,
+      "restoredAtVersion": "240a861cbcc6c000f155d41a157ff4ae8c7132ca"
+    },
+    {
+      "version": "6f84aba8cb49de0aca6a41c49712fea8a7a5076e",
+      "path": "Run details, Check WebGPU on the public example",
+      "description": "Displayed maximum absolute CPU versus GPU differences over three matched updates, rounded by the UI. Validation probabilities are calculated on CPU after applying each backend's update.",
+      "samples": [
+        {
+          "layers": 1,
+          "loss": 1.192e-7,
+          "gradient": 5.867e-8,
+          "weight": 0.000001878,
+          "probability": 7.467e-9
+        },
+        {
+          "layers": 2,
+          "loss": 9.713e-8,
+          "gradient": 1.192e-7,
+          "weight": 2.98e-8,
+          "probability": 1.258e-8
+        }
+      ]
+    }
+  ]
+}

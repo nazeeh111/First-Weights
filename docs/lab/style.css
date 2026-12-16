@@ -313,3 +313,19 @@ dialog p { margin:16px 0 }
   .brand img { width:18px }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important } }
+
+.paper .research-result { align-items:start; gap:40px; margin-top:20px }
+#comparison-evidence label { display:flex; align-items:center; gap:8px; margin-block:0 }
+#comparison-evidence select { width:auto; max-width:100%; padding:8px }
+#comparison-evidence p { margin-block:12px }
+.difference { display:grid; grid-template-columns:72px minmax(0,1fr) 64px; gap:12px; align-items:center; min-height:40px; font-size:13px; border-bottom:1px solid var(--border) }
+.difference.small { font-size:12px }
+.difference .num { font-size:12px }
+.dots { height:100%; position:relative; margin-inline:12px; padding-top:4px }
+.dots::after { content:""; position:absolute; height:100%; top:0; left:50%; width:1px; background:#76767d }
+.dots i { display:block; position:absolute; border-radius:50%; background:var(--a); margin-top:5px; margin-left:-3px; height:6px; width:6px; z-index:1 }
+@media(max-width:960px) { .paper .research-result { grid-template-columns:1fr; gap:20px } }
+@media(max-width:420px) {
+  #comparison-evidence label { flex-wrap:wrap }
+  .difference { grid-template-columns:56px minmax(0,1fr) 60px; gap:8px }
+}

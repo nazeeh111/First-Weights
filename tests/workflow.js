@@ -40,6 +40,34 @@ function set(selector, value) {
 }
 const choose = (k, v) => set('[name="' + k + '"]', String(v))
 
+// Capture the actual browser download blob without writing private fixtures
+// into a real user's download directory. The test runs in a fresh profile.
+async function download(trigger) {
+  const win = frame.contentWindow
+  const create = win.URL.createObjectURL, press = win.HTMLAnchorElement.prototype.click
+  let blob, name
+  win.URL.createObjectURL = file => {
+    blob = file
+    return create.call(win.URL, file)
+  }
+  win.HTMLAnchorElement.prototype.click = function () { name = this.download }
+  try {
+    trigger()
+    await until(() => !!name, 'browser download')
+    return { name, text: await blob.text() }
+  } finally {
+    win.URL.createObjectURL = create
+    win.HTMLAnchorElement.prototype.click = press
+  }
+}
+function upload(id, name, text) {
+  const transfer = new DataTransfer()
+  transfer.items.add(new File([text], name, { type: 'application/json' }))
+  const field = find(id)
+  field.files = transfer.files
+  field.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 async function testGpu() {
   if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) {
     report.webgpu = { status: 'unavailable' }
@@ -198,6 +226,11 @@ async function run() {
   report.timings.timerTicks = frames
   check(report.timings.liveThroughPaintMs < 300000, 'CPU reproduction under five minutes')
   check(find('#notice').textContent.includes('matches every recorded state'), 'all live CPU states match the recording')
+  const model = await download(() => { click('export'); click('modelB') })
+  const json = JSON.parse(model.text)
+  check(json.step === 76 && json.weights.length === 3072 && !json.texts && !json.prompt, 'model-only file at cursor')
+  const csv = await download(() => { click('export'); click('metrics') })
+  check(csv.text.trim().split('\n').length === 172 && !csv.text.includes('sky'), 'numeric trace CSV')
   click('settings')
   const verify = now()
   click('verify')
@@ -263,6 +296,12 @@ async function run() {
   click('open')
   await until(() => ready() && find('#bar').textContent.includes('Restored'), 'private restore')
   check(find('.prompt-line').textContent.includes('αβ'), 'private prompt survives restore')
+  const file = await download(() => { click('export'); click('download') })
+  check(file.text.includes('αβγ'), 'full export contains declared private text')
+  click('files')
+  upload('#import', file.name, file.text)
+  await until(() => ready() && find('#bar').textContent.includes('Restored'), 'import own JSON')
+  check(find('.prompt-line').textContent.includes('αβ'), 'file import recovers private run')
   click('study')
   await until(() => find('#study-form'), 'local controller')
   choose('rounds', 2)
@@ -270,6 +309,15 @@ async function run() {
   find('#study-form button.primary').click()
   await until(() => control('testRate') && !control('testRate').disabled, 'autonomous trials')
   check(doc().querySelectorAll('.forms tbody tr').length === 2, 'two completed controller trials')
+  const trials = await download(() => click('downloadStudy'))
+  check(!trials.text.includes('αβ'), 'search file omits private text')
+  upload('#search-file', trials.name, trials.text)
+  await until(() => find('main').textContent.includes('Restored trial observations'), 'search import')
+  check(doc().querySelectorAll('.forms tbody tr').length === 2, 'search observations restored')
+  await until(() => !!find('#contrast'), 'study evidence')
+  set('#contrast', 'fixed')
+  check(doc().querySelectorAll('.dots i').length === 40 && find('#comparison-evidence').textContent.includes('0.0249'),
+    'all 40 paired contrasts visible')
   click('testRate')
   await until(() => ready() && find('#bar').textContent.includes('Recommendation'), 'recheck controller rate')
   check(!!control('fork'), 'research result opens in the shared viewer')

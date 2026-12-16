@@ -155,7 +155,7 @@ function effectCard(item, side, vocab, intervention) {
       <h3>${chip(side)} Branch ${side}</h3>
       <div class="winner">${item.after ? '<span class="small">After change</span>' : ''}<bdi>${token(vocab[probe.top])}</bdi><strong>${pct(probe.probs[probe.top])}</strong></div>
     </div>
-    ${intervention ? (item.after ? `<p>Effect on original pick <bdi class="mono">${token(vocab[id])}</bdi> · ${signed(100 * diff, 2)} percentage points</p>` :
+    ${intervention ? (item.after ? `<p>Effect on original pick <bdi class="mono">${token(vocab[id])}</bdi> · ${signed(100 * diff, Math.abs(diff) < 0.0001 ? 4 : 2)} percentage points</p>` :
       '<p>No update at this checkpoint to undo.</p>') : ''}
     ${distribution(probe, vocab, side)}
     <details><summary>All ${vocab.length} scores and probabilities</summary>

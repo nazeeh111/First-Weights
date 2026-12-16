@@ -1,21 +1,33 @@
 # First Weights
 
-Train a tiny transformer in the browser and test why a prediction changed. Fork one checkpoint, change the learning rate, then go to the first step where the two models choose different next characters.
+**Train a transformer from random weights in your browser.** Fork one checkpoint, change the learning rate and find the first step where the models predict different characters.
 
-**[Open the lab](https://nazeeh111.github.io/First-Weights/)** · [Recorded experiment](docs/runs/sky.json) · [Step data](results/demo.csv) · [Study protocol](research/protocol.md)
+[Open the lab](https://nazeeh111.github.io/First-Weights/) · [Download a resumable experiment](docs/runs/sky.json) · [Understand the engine](research/engine.md) · [Read the transfer study](research/results.md)
 
-## Try it
+[![A held-out loss trace forks at step 24. Choose learning rate 0.002 or 0.016, then inspect character probabilities and learned embeddings.](docs/assets/fork.jpg)](https://nazeeh111.github.io/First-Weights/)
 
-1. Pick which branch will learn faster, or choose **Show results**. The opening comparison is recorded. **Reproduce live** starts from random weights on your CPU.
-2. Jump to **First disagreement** and compare with **Last agreement**. Loss measures how much probability the model assigned to the correct next characters in held-out text. The lower post-fork average wins.
-3. In **Next token**, mute an attention head or undo the largest individual weight change. The effect is measured on a copy. Undo returns to the original prediction.
-4. **Fork here** keeps the parent, optimizer and sample sequence. Try two identical rates as a control. Use **Save** for a local copy, or **Export** for a portable experiment.
+## Take the experiment apart
 
-The [reference CPU run](results/demo.json) has 3,072 learned weights. It shares 24 updates, then compares 0.002 and 0.016 over 72 paired steps. For the prompt `the sky is ` (including its final space), the first disagreement is at step 76. Both guesses at that step are wrong. Branch B has the lower mean loss. This comparison isolates a rate change for one initialization, batch sequence and text.
+1. **Pick A or B.** The lab opens on a recording. Predict which branch will learn faster or choose **Show results**. **Reproduce live** starts over on the CPU in one click.
+2. **Find the first disagreement.** Both copies see the same batches in the same order. **Last agreement** moves back one step. Scrub or play the trace to inspect any update.
+3. **Test a cause.** In **Next token**, swap rates for just that update, mute one attention head or undo the largest weight change. Compare the probabilities. Undo keeps both training histories intact.
+4. **Fork here.** Copy either side, including optimizer and sampler state. Try equal rates for a control. Select a parent to return to it.
+5. **Keep the evidence.** Save to this browser or export a portable experiment. **Files** imports the full JSON. **Run details** checks replay from the seed or compares CPU and WebGPU numerically on public text.
+
+<details>
+<summary>What happens in the recorded run?</summary>
+
+The transformer has 3,072 parameters. It trains for 24 shared steps on color sentences, then compares 0.002 with 0.016 over 72 paired updates. The lower mean held-out loss wins. A scores 1.692 and B scores 1.412 nats per character.
+
+After `the sky is `, both predict `i` at step 75. At step 76 B chooses `d`. Both guesses are wrong. By step 96 B chooses `b` for blue. Replaying only B’s 76th update at A’s rate changes its pick back to `i`. Undoing its largest weight change leaves `d` on top. These are effects for this checkpoint, batch and prompt.
+
+[Inspect step 76](results/step-76.jpg) · [Step data](results/demo.csv) · [Intervention results](results/inspection.json)
+
+</details>
 
 ## Run locally
 
-Use Node 22.14+ and a recent browser. There are no runtime or test packages to install. The server exposes only the static site.
+Use Node 22.14+ and a recent browser. No package installation, server-side training or pretrained weights are required.
 
 ```sh
 git clone https://github.com/nazeeh111/First-Weights.git
@@ -23,27 +35,47 @@ cd First-Weights
 node scripts/serve.mjs
 ```
 
-Open [localhost](http://127.0.0.1:4173/). Use localhost or HTTPS for workers, integrity checks and WebGPU. Directly opening the HTML file will not work.
+Open [the local lab](http://127.0.0.1:4173/). Use localhost or HTTPS. Opening the HTML directly from disk will not work. For another host, publish the contents of `docs/` unchanged.
+
+Choose **New run** for your own UTF-8 text. Customize the context, width, heads, depth, seed and update budget. The app uses Unicode code points, including whitespace. Private runs hold out the final 15% or at least one full context plus its target. The training vocabulary maps new characters to UNK.
+
+**Privacy.** Training runs in local workers. The app has no analytics or remote model calls. A static host receives asset requests. Saved runs use unencrypted storage shared by origin. Use a trusted checkout on a dedicated local origin for sensitive data. Full files include the text and prompts. Learned weights and numeric traces can also disclose information. Review exports before sharing.
+
+## Does history help?
+
+**Research** runs a separate local controller on the active text. Search from prior observations or start fresh, compare against the best previous rate and fixed 0.01, and test a recommendation in a matched fork. Trial JSON can resume a search on the same setup or contribute prior observations to another.
+
+The [paired study](research/results.md) found **no clear advantage over fresh search**. History minus fresh averaged −0.0058 nats of test learning per character, with a conditional 95% interval of [−0.0324, +0.0204]. Five unseen synthetic setups and eight paired seeds each received the same training budget. The best previous rate had the highest average gain. Separate streams can repeat short patterns. Attention, large updates and associations among chosen recipes do not by themselves explain an outcome.
+
+[Protocol](research/protocol.md) · [Source history](docs/runs/history.json) · [All trials](results/trials.json) · [Paired cases](results/cases.csv) · [Failure ablations](results/sensitivity.json)
+
+## Reproduce the evidence
+
+From a clean checkout, run these from the repository root.
+
+| Command | What it checks |
+| --- | --- |
+| `node --test tests/*.test.mjs` | Gradients, probabilities, optimizer, masking, branch isolation, inspection, search and corrupted files |
+| `node scripts/demo.mjs` | Train both branches, write `work/demo.fw.json`, reopen it, compare both states, retrain and check the reference digest |
+| `node scripts/workflow.mjs` | Real browser workflow in a fresh profile, including private text, exports, save races and resource limits. Set `CHROME_BIN` if Chrome is elsewhere. |
+| `node research/inspection.mjs` | Compare inspected and unobserved CPU training on three seeds and measure the step-76 interventions |
+| `node research/run.mjs` | Repeat all discovery trials, refits and refit replays under `work/study/` |
+| `node research/analyze.mjs` | Check matching, reconstruct choices and calculate paired intervals after the study |
+| `node research/sensitivity.mjs` | Repeat the adaptive searches without the failed source record and without its failure flag |
+| `node scripts/check-results.mjs` | Validate the published study, interventions and benchmark records without rerunning training |
+
+The study stores completed cases in `work/checkpoints/`. Restart it with the same command to resume. Use `--fresh` to rerun every case. Timing depends on load. The optional `--record` flag on measurement scripts refreshes tracked artifacts.
+
+To generate text from a full experiment or model-only export, pass the file, prompt, side, length, temperature and sampling seed. A model-only file contains a single branch.
 
 ```sh
-node --test tests/*.test.mjs
-node scripts/demo.mjs
 node scripts/generate.mjs docs/runs/sky.json 'the sky is ' B 80 0.8 1234
-node research/run.mjs
 ```
 
-The demo writes `work/demo.fw.json`, reads it back, compares both full states, retrains from the seed, and checks against the shipped recording. Open the file under **Files**. The generate command accepts a model-only export or a full run, followed by prompt, branch, length, temperature and sampling seed. Model-only exports contain one branch. CSV contains metrics and numeric token IDs.
+### Measured behavior
 
-The study saves completed work under `work/checkpoints/`. Repeating the command with unchanged inputs resumes at the next unfinished case. Add `--fresh` to rerun all cases. See [the protocol](research/protocol.md) before comparing results.
+On an Apple M4 with 32 GiB, the [deployed demo](results/device.json) reached the first disagreement in 3.81 s from the live reproduction click. A separate [clean GitHub runner](results/browser.json) running headless Chrome 158 on an AMD EPYC 9V74 measured 0.374 s through rendering, 0.351 s to replay and 0.694 s to reload and recover. Both completed within five minutes. These are single observations on documented devices.
 
-## What runs where
+The [shared decoder](docs/engine/graph.js) runs forward and backward operations on [CPU](docs/engine/cpu.js) or [WebGPU](docs/engine/gpu.js). Adam, sampling and inspection use CPU. The GPU path checks the first gradient on the actual input shape before committing a step. A backend failure retries the complete uncommitted pair on CPU. The [device checks](results/device.json) passed on the M4. Exact retraining across hardware is not guaranteed. The archive retains every GPU checkpoint.
 
-A shared [operation graph](docs/engine/graph.js) defines a causal character decoder with learned positions, pre-normalization, multiple attention heads, residual connections, tanh feed-forward blocks and a separate vocabulary projection. [JavaScript](docs/engine/cpu.js) and [WebGPU](docs/engine/gpu.js) implement the forward pass and its gradients. Sampling, Adam, evaluation and inspection run on CPU. The GPU path checks the initial gradient against CPU on the actual data shape, then retries a failed pair on CPU. Exact retraining across devices is not guaranteed.
-
-The [controller](docs/study/controller.js) chooses rates using prior validation outcomes. It has no model-weight access. The research tab runs on the active corpus. Trial comparisons there are exploratory. Fork two rates to isolate their effect. Attention weights and large updates are descriptive until a controlled change is applied.
-
-## Private text
-
-Training uses local workers. No text, prompts, gradients or checkpoints are uploaded by the app. There is no analytics script or third-party font request. A static host still receives asset requests. Saved copies use unencrypted browser storage shared by origin. For sensitive inputs use a trusted checkout on a dedicated local origin. Full files include the text, prompts and optimizer. Learned weights and numeric traces can also disclose training information. Review before sharing.
-
-[MIT](LICENSE) for the original code and examples. [Font licenses and inspiration](CREDITS.md). Please report reproducible issues using public or synthetic text.
+[Limits and file semantics](research/engine.md) · [Workflow checks](https://github.com/nazeeh111/First-Weights/actions/workflows/checks.yml) · [Report an issue with synthetic text](https://github.com/nazeeh111/First-Weights/issues) · [MIT license](LICENSE) · [Credits and fonts](CREDITS.md)

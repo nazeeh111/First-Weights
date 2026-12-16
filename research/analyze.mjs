@@ -5,7 +5,8 @@ import { stream } from '../docs/engine/data.js'
 import { describe, mean, methods, propose, rates, recommend, previousBest } from '../docs/study/controller.js'
 import { budget, developmentTasks, historyTasks, seeds, sourceSeeds, task, trialSeed } from '../docs/study/tasks.js'
 
-const publish = process.argv.includes('--record')
+const checking = process.argv.includes('--check')
+const publish = checking || process.argv.includes('--record')
 const out = publish ? 'results' : 'work/study'
 const runs = publish ? 'docs/runs' : out
 const raw = JSON.parse(await readFile(out + '/trials.json', 'utf8'))
@@ -145,8 +146,12 @@ const csv = [['setup', 'seed', 'method', 'rate', 'test_start', 'test_end', 'gain
   'discovery_ms', 'refit_ms', 'test_ms', 'replay_ms', 'total_ms', 'replay_hash']]
 for (const r of raw.cases) csv.push([r.id, r.seed, r.method, r.rate, r.test.before, r.test.after, r.test.gain, r.test.correct,
   r.test.total, r.test.unknown, r.cost.discoveryMs, r.cost.refitMs, r.cost.testMs, r.cost.replayMs, r.cost.totalMs, r.replayHash])
-await writeFile(out + '/cases.csv', csv.map(row => row.join(',')).join('\n') + '\n')
-await writeFile(runs + '/summary.json', JSON.stringify(summary, null, 2) + '\n')
+const files = [[out + '/cases.csv', csv.map(row => row.join(',')).join('\n') + '\n'],
+  [runs + '/summary.json', JSON.stringify(summary, null, 2) + '\n']]
+for (const [path, content] of files) {
+  if (checking) assert.equal(digest(await readFile(path)), digest(content), path + ' differs from the raw data')
+  else await writeFile(path, content)
+}
 console.table(methods.map(method => {
   const row = measured[method]
   return { method, gain: row.gain, loss: row.after, accuracy: row.accuracy, ms: row.costsMs.totalMs }

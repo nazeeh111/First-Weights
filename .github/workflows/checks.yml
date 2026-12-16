@@ -16,9 +16,7 @@ jobs:
       - name: Train, reopen and replay both CPU branches
         run: node scripts/demo.mjs
       - name: Check published study
-        run: |
-          node research/analyze.mjs --record
-          git diff --exit-code -- docs/runs/summary.json results/cases.csv
+        run: node scripts/check-results.mjs
       - name: Exercise the browser UI in a temporary profile
         run: node scripts/workflow.mjs
       - name: Preserve browser measurements

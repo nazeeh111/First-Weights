@@ -1,3 +1,4 @@
+import { studyEvidence } from './evidence.js'
 import { esc, fmt, signed, pct, num, button, icon, iconButton, number, field, select, backend, kb, seconds, fullPrompt } from './ui.js'
 import { example } from './example.js'
 
@@ -161,13 +162,20 @@ export function studyView(data, study, report) {
       </form>
       ${busy ? '<div class="actions">' + button('pauseStudy', 'Pause search', 'pause', 'secondary') + button('stopStudy', 'Stop worker', 'close', 'secondary') + '</div>' : ''}
       <p id="study-progress" role="status"></p>
-      <p>A paused trial restarts from its seed. Completed trials are kept until you change experiments or reload. Download the trial table to keep a copy.</p>
+      <p>Pause keeps completed trials. An interrupted trial restarts from its seed. Download Trial JSON to resume after a reload.</p>
       ${local.length && !busy ? '<div class="actions">' + button('downloadStudy', 'Trial JSON', 'export', 'secondary') +
           button('keepStudy', 'Use as history', 'new', 'secondary', study.kept ? 'disabled' : '') + '</div>' : ''}
       ${extra.length && !busy ? button('forgetHistory', 'Clear added history', 'trash', 'link') : ''}
+      ${busy ? '' : `<details><summary>Restore a search or add observations</summary>
+        <p>Reopen the matching experiment before resuming. To learn from another setup, add its completed trials to future history searches instead. Up to 128 added observations stay in this tab.</p>
+        <label>Restore search<input id="search-file" type="file" accept=".json,application/json"></label>
+        <label>Add trial JSON as history<input id="learn-file" type="file" accept=".json,application/json"></label>
+        <p>Trial JSON contains numeric observations, seeds and a fingerprint of the setup. It omits raw text. Use files you trust. Restored observations are checked for consistency without retraining.</p>
+      </details>`}
     </section><section>
       <div class="spread"><h2>Trial results</h2><span class="small">${seconds(cost)} measured</span></div>
-      <p>Validation gain is starting loss minus ending loss. A negative value means learning got worse.</p>
+      ${study.imported ? '<p>Restored trial observations · prior trials have not been rerun.</p>' : ''}
+      <p>Validation gain is starting loss minus ending loss. A negative value means learning got worse. Measured time covers finished trials and decisions.</p>
       <table><thead><tr><th>Trial</th><th>Rate</th><th>Before</th><th>After</th><th>Gain</th></tr></thead>
       <tbody>${local.map((r, i) => `<tr><td>${i + 1}</td><td>${r.rate}</td><td>${fmt(r.before)}</td><td>${fmt(r.after)}</td><td>${signed(r.gain)}</td></tr>`).join('')}</tbody></table>
       ${best ? `<h3>Largest validation gain · rate ${best.rate}</h3>
@@ -176,11 +184,7 @@ export function studyView(data, study, report) {
     </section></div>
     <section class="paper"><div class="spread"><h2>Does history transfer?</h2>
     <a target="_blank" rel="noopener" href="https://github.com/nazeeh111/First-Weights/tree/main/results">Raw results ${icon('external')}</a></div>
-    ${report ? `<p>Five new synthetic setups, eight paired seeds per setup. The test streams are separate, though short character sequences can recur. Each policy used four discovery trials and one independent refit. Higher held-out test gain is better.</p>
-     <div class="lower"><table><thead><tr><th>Policy</th><th>Test gain</th><th>Accuracy</th></tr></thead>
-     <tbody>${Object.entries(report.methods).map(([m, v]) => `<tr><td>${methodLabels[m]}</td><td>${signed(v.gain)}</td><td>${pct(v.accuracy)}</td></tr>`).join('')}</tbody></table>
-     <div><h3>History minus fresh · ${signed(report.differences.fresh.mean)} nats</h3>
-     <p>Paired 95% bootstrap interval across seeds, conditional on these setups, from ${signed(report.differences.fresh.low)} to ${signed(report.differences.fresh.high)} nats per character. This small study does not establish performance on other tasks.</p></div></div>` :
+    ${report ? studyEvidence(report) :
       '<p>The paired study measures held-out learning on unseen synthetic setups. See the repository for the protocol and measurements.</p>'}
     </section>`
 }

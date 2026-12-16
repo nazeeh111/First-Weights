@@ -1,20 +1,22 @@
+import { contrast } from './evidence.js'
 import { estimateBytes } from './resources.js'
 import { Client } from './client.js'
 import { example } from './example.js'
-import { limits, splitText, requireThat } from '../engine/data.js'
+import { limits, splitText, requireThat, corpus, shape } from '../engine/data.js'
 import { stored, download } from './storage.js'
 import { $, esc, button, iconButton, icon, select, field, number, kb, num, pct, fmt, token } from './ui.js'
 import { navigation, header, viewer, inspector, livePanel } from './view.js'
 import { curve } from './chart.js'
 import { files, newRun, guide, studyView, settings, exportForm, forkForm } from './screens.js'
 import { recommend } from '../study/controller.js'
+import { journal, observation, restoreJournal, journalLimit } from '../study/journal.js'
 
 const pageRoot = $('#screen'), dialog = $('#dialog')
 let data, client, page = 'lab', pos = 0, hidden = true, playing = false, busy = false, dirty = false
 let prompt = '', tab = 'tokens', metric = 'loss', intervention = null, items, loading = false
 let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, recording, history, report
 let studyClient, importing, revision = 0, saving = false
-const study = { local: [], extra: [], busy: false, kept: false, options: null }
+const study = { local: [], extra: [], prior: [], busy: false, kept: false, options: null, imported: false }
 const p = () => data.pairs[data.active]
 const fixed = () => p()?.prompt ?? data.config.prompt
 const attrNum = (form, key) => Number(form.get(key))
@@ -60,7 +62,7 @@ function progress(event) {
 function resetStudy() {
   studyClient?.close()
   studyClient = null
-  Object.assign(study, { local: [], options: null, busy: false, kept: false })
+  Object.assign(study, { local: [], prior: [], options: null, busy: false, kept: false, imported: false })
 }
 
 function failed() {
@@ -179,6 +181,7 @@ async function train(type, options = {}) {
   if (!client || client.closed) client = new Client('./worker.js', progress)
   if (type === 'new' || type === 'reproduce') resetStudy()
   const was = client
+  window.scrollTo(0, 0)
   revision++
   dirty = true
   busy = true
@@ -377,6 +380,8 @@ function startOptions(form) {
   const spec = Object.fromEntries(['seed', 'context', 'width', 'heads', 'layers', 'batch'].map(k => [k, attrNum(form, k)]))
   const privateText = form.get('source') === 'private'
   const texts = privateText ? splitText(form.get('corpus'), spec.context) : example().texts
+  shape(spec)
+  corpus(texts, spec.context)
   const { backend, guess, ...pair } = pairOptions(form)
   return { backend, guess, config: { ...pair, spec, texts, privateText, title: form.get('title'),
     warmup: attrNum(form, 'warmup'), initialRate: attrNum(form, 'initialRate') } }
@@ -430,9 +435,41 @@ async function sample(form) {
   result.innerHTML = '<div class="lower">' + parts.join('') + '</div>'
 }
 
+async function sourceHistory() {
+  if (!history) {
+    const response = await fetch('./runs/history.json', { signal: AbortSignal.timeout(20000) })
+    if (!response.ok) throw Error('Source trials unavailable. Try fresh search.')
+    history = await response.json()
+  }
+  return history
+}
+
+async function loadSearch(file, transfer) {
+  requireThat(file.size <= journalLimit, 'Search file exceeds 512 KiB.')
+  if (study.busy) return
+  const current = data
+  const raw = await file.text()
+  const restored = await restoreJournal(raw, current.config, transfer ? [] : await sourceHistory(), transfer)
+  if (current !== data || study.busy || page !== 'study') return
+  if (transfer) {
+    study.extra = [...study.extra, ...restored.local].slice(-128)
+    notice('Added ' + restored.local.length + ' observations to future history searches.')
+  } else {
+    Object.assign(study, restored, { imported: true, kept: false })
+    notice('Reopened ' + restored.local.length + ' trials. Continue uses the original search settings.')
+  }
+  await navigate('study')
+}
+
 async function search(options, resume = false) {
   if (study.busy) return
-  if (!resume) { study.options = options; study.local = []; study.kept = false }
+  if (!resume) {
+    study.options = options
+    study.local = []
+    study.kept = false
+    study.prior = options.method === 'history' ? study.extra.map(observation) : []
+    study.imported = false
+  }
   const drawStudy = () => { chrome(); pageRoot.innerHTML = studyView(data, study, report) }
   study.busy = true
   drawStudy()
@@ -445,12 +482,8 @@ async function search(options, resume = false) {
     if (event.type === 'warning') error(event.message)
   })
   try {
-    if (!history && ['history', 'previous'].includes(options.method)) {
-      const response = await fetch('./runs/history.json')
-      if (!response.ok) throw Error('Source trials unavailable. Try fresh search.')
-      history = await response.json()
-    }
-    const prior = [...(history || []), ...(options.method === 'history' ? study.extra : [])]
+    if (['history', 'previous'].includes(options.method)) await sourceHistory()
+    const prior = [...(history || []), ...study.prior]
     await current.send('run', { ...options, config: data.config, prior, local: study.local })
   } finally {
     current.close()
@@ -539,10 +572,10 @@ const actions = {
   pauseStudy: () => studyClient?.pause(),
   stopStudy: () => studyClient?.close(),
   continueStudy: () => search(study.options, true),
-  downloadStudy: () => download('first-weights-trials.json', JSON.stringify({ options: study.options, trials: study.local }, null, 2)),
+  downloadStudy: async () => download('first-weights-trials.json', await journal(data.config, study)),
   keepStudy: () => {
     if (!study.kept) {
-      study.extra = [...study.extra, ...study.local].slice(-128)
+      study.extra = [...study.extra, ...study.local.map(observation)].slice(-128)
       study.kept = true
     }
     return navigate('study')
@@ -559,6 +592,7 @@ function reveal(guess) {
   hidden = false
   pos = p().first ?? data.timeline.end
   display()
+  window.scrollTo(0, 0)
 }
 
 dialog.addEventListener('cancel', event => {
@@ -626,6 +660,10 @@ document.addEventListener('change', ({ target }) => {
         if (stamp === revision) resetView(value, 'selected')
       } finally { target.disabled = false }
     }
+    if (target.id === 'contrast') {
+      $('#comparison-evidence').innerHTML = contrast(report, target.value)
+      $('#contrast').focus({ preventScroll: true })
+    }
     if (target.id === 'effect') {
       const [layer, head] = target.value.split('-').map(Number)
       intervention = target.value === 'off' ? null : ['weight', 'rate'].includes(target.value) ? { kind: target.value } : { kind: 'head', layer, head }
@@ -633,6 +671,10 @@ document.addEventListener('change', ({ target }) => {
     }
     const file = target.files?.[0]
     if (!file) return
+    if (target.id === 'search-file' || target.id === 'learn-file') {
+      target.value = ''
+      return loadSearch(file, target.id === 'learn-file')
+    }
     if (target.id === 'import') {
       target.value = ''
       requireThat(file.size <= limits.archive, 'Experiment exceeds 32 MiB.')
