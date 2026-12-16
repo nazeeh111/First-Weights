@@ -1,0 +1,30 @@
+name: First Weights checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Numerical and workflow contracts
+        run: node --test tests/*.test.mjs
+      - name: Train, reopen and replay both CPU branches
+        run: node scripts/demo.mjs
+      - name: Check published study
+        run: |
+          node research/analyze.mjs --record
+          git diff --exit-code -- docs/runs/summary.json results/cases.csv
+      - name: Exercise the browser UI in a temporary profile
+        run: node scripts/workflow.mjs
+      - name: Preserve browser measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-report
+          path: work/browser.json
+          if-no-files-found: warn

@@ -1,0 +1,44 @@
+import { spawn } from 'node:child_process'
+import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { once } from 'node:events'
+import os from 'node:os'
+import { serve } from './serve.mjs'
+
+const chrome = [process.env.CHROME_BIN, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => p && existsSync(p))
+if (!chrome) throw Error('Set CHROME_BIN to a recent Chrome or Chromium executable.')
+const completed = Promise.withResolvers()
+const server = await serve(0, true, completed.resolve)
+const url = 'http://127.0.0.1:' + server.address().port
+await mkdir('work', { recursive: true })
+const profile = await mkdtemp('work/browser-')
+const child = spawn(chrome, [
+  '--headless=new', '--disable-extensions', '--no-first-run', '--no-default-browser-check',
+  '--disable-background-networking', '--disable-background-timer-throttling', '--window-size=1440,960',
+  '--user-data-dir=' + process.cwd() + '/' + profile, url + '/workflow.html'
+], { stdio: ['ignore', 'ignore', 'pipe'] })
+let last = ''
+child.stderr.on('data', chunk => { last = (last + chunk).slice(-1200) })
+child.once('error', completed.reject)
+child.once('exit', code => completed.reject(Error('Chrome exited ' + code + ' ' + last)))
+const timer = setTimeout(() => completed.reject(Error('Browser workflow timed out.')), 850000)
+try {
+  const report = await completed.promise
+  report.device = { cpu: os.cpus()[0]?.model, arch: os.arch(), os: os.platform(), osRelease: os.release(),
+    GiB: Math.round(os.totalmem() / 2 ** 30), node: process.version }
+  const json = JSON.stringify(report, null, 2) + '\n'
+  console.log(json)
+  await writeFile('work/browser.json', json)
+  if (report.status !== 'passed') process.exitCode = 1
+} finally {
+  clearTimeout(timer)
+  if (child.exitCode == null && child.signalCode == null) {
+    const end = once(child, 'exit')
+    child.kill('SIGTERM')
+    await end
+  }
+  server.close()
+  await rm(profile, { recursive: true, force: true, maxRetries: 3 })
+}

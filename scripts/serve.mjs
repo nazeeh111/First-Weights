@@ -8,11 +8,23 @@ const root = resolve(here, '../docs')
 const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html',
   '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.txt': 'text/plain', '.png': 'image/png' }
 
-export function serve(port = 0, test = false) {
+export function serve(port = 0, test = false, report) {
   return new Promise((resolveServer, reject) => {
     const server = http.createServer(async (req, res) => {
       try {
         let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
+        if (test && report && req.method === 'POST' && path === '/workflow-report') {
+          if (req.headers.origin !== 'http://127.0.0.1:' + server.address().port) throw Error()
+          let json = ''
+          for await (const chunk of req) {
+            json += chunk
+            if (json.length > 65536) throw Error()
+          }
+          const result = JSON.parse(json)
+          res.end('OK')
+          report(result)
+          return
+        }
         if (path === '/') path = '/index.html'
         const testFile = test && ['/workflow.html', '/workflow.js'].includes(path)
         const base = testFile ? resolve(here, '../tests') : root
