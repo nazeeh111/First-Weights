@@ -1,0 +1,62 @@
+export const $ = selector => document.querySelector(selector)
+export const esc = v => String(v).replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+})[c])
+export const fmt = (v, precision = 3) => v == null ? '—' : v.toFixed(precision)
+export const signed = (v, precision = 3) => (v > 0 ? '+' : '') + fmt(v, precision)
+export const pct = v => fmt(100 * v, 1) + '%'
+export const num = v => v.toLocaleString('en-US')
+export const token = v => ({ '': 'UNK', ' ': '␣', '\n': '↵', '\t': '⇥', '\r': 'CR' })[v] ?? esc(v)
+export const seconds = ms => fmt(ms / 1000, 2) + ' s'
+export const kb = bytes => num(Math.ceil(bytes / 1024)) + ' KiB'
+
+const paths = {
+  lab: 'M3 18h18M3 6v12m2-5 5-5 4 4 6-8m-6 8 6 3',
+  new: 'M12 4v16M4 12h16',
+  study: 'M9 3h6m-5 0v7L4 19a1.5 1.5 0 0 0 1.5 2h13a1.5 1.5 0 0 0 1.5-2l-6-9V3M7 14h10',
+  files: 'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18',
+  guide: 'M12 20Q8 17 3 18V5q5-1 9 2 4-3 9-2v13q-5-1-9 2Zm0-13v13',
+  export: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  import: 'M12 15V3M7 8l5-5 5 5M4 15v5h16v-5',
+  cpu: 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+  play: 'M6 4.5a1 1 0 0 1 1.5-.8l12 7.5a1 1 0 0 1 0 1.6l-12 7.5a1 1 0 0 1-1.5-.8Z',
+  pause: 'M8 5v14m8-14v14',
+  next: 'm9 6 6 6-6 6',
+  prev: 'm15 6-6 6 6 6',
+  down: 'm6 9 6 6 6-6',
+  end: 'M18 5v14M6 5l8 7-8 7Z',
+  arrow: 'M4 12h16m-6-6 6 6-6 6',
+  undo: 'M4 11a8 8 0 1 1 1 5M4 4v7h7',
+  fork: 'M7 20V4m0 11c0-5 10-1 10-8V4m-3 3 3-3 3 3M4 7l3-3 3 3',
+  close: 'm6 6 12 12m0-12L6 18',
+  lock: 'M7 10V8a5 5 0 0 1 10 0v2M5 10h14v11H5ZM12 14v3',
+  clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
+  save: 'M4 3h12l4 4v14H4ZM8 3v6h7V3M8 21v-8h8v8',
+  external: 'M9 6H5v13h13v-5M13 4h7v7m0-7L9 15',
+  check: 'm4 12 5 5 11-11',
+  trash: 'M4 6h16M7 6l1 15h8l1-15M10 3h4m-4 7v7m4-7v7',
+  target: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  controls: 'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zm5 10h4v4h-4z'
+}
+export const icon = name => '<svg class="icon" viewBox="0 0 24 24" fill="' + (name === 'play' ? 'currentColor' : 'none') +
+  '" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + paths[name] + '"/></svg>'
+export function button(action, label, glyph, cls = '', attributes = '') {
+  return `<button type="button" class="${cls}" data-action="${action}" ${attributes}>${glyph ? icon(glyph) : ''}${label}</button>`
+}
+export const iconButton = (action, label, glyph, extra = '') =>
+  button(action, '', glyph, 'icon-only', `aria-label="${label}" title="${label}" ${extra}`)
+export function select(name, label, values, chosen, attrs = '') {
+  return `<label>${label}<select name="${name}" ${attrs}>${values.map(entry => {
+    const [v, text] = Array.isArray(entry) ? entry : [entry, entry]
+    return `<option value="${esc(v)}" ${String(chosen) === String(v) ? 'selected' : ''}>${esc(text)}</option>`
+  }).join('')}</select></label>`
+}
+export const field = (name, label, value, attrs = '') =>
+  `<label>${label}<input name="${name}" value="${esc(value)}" ${attrs}></label>`
+export const number = (name, label, value, min, max, step = 1) =>
+  field(name, label, value, `type="number" required min="${min}" max="${max}" step="${step}"`)
+export const backend = current => select('backend', 'Training backend', [['cpu', 'CPU'], ['webgpu', 'WebGPU · CPU fallback']], current)
+export const chip = side => `<span class="key ${side}">${side}</span>`
+export const fullPrompt = prompt => `<bdi class="mono">${esc(prompt).replaceAll(' ', '␣').replaceAll('\n', '↵')}</bdi>`
+export const choices = (values, selected) => values.map(([action, label]) =>
+  button(action, label, '', 'tab', 'aria-pressed="' + (selected === action) + '"')).join('')

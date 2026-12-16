@@ -1,0 +1,40 @@
+// A broken worker must reject pending UI actions. The user can always start
+// another worker, even if the browser never resolves a GPU/driver promise.
+export class Client {
+  constructor(path, events) {
+    this.worker = new Worker(new URL(path, import.meta.url), { type: 'module' })
+    this.pending = new Map()
+    this.seq = 0
+    this.worker.onmessage = ({ data }) => {
+      if (data.type) return events(data)
+      const request = this.pending.get(data.id)
+      if (!request) return
+      this.pending.delete(data.id)
+      if (data.error) request.reject(Object.assign(new Error(data.error), { recovery: data.recovery }))
+      else request.resolve(data.value)
+    }
+    this.worker.onerror = () => {
+      this.close()
+      events({ type: 'fatal' })
+    }
+    this.worker.onmessageerror = this.worker.onerror
+  }
+
+  send(type, options = {}) {
+    return new Promise((resolve, reject) => {
+      if (this.closed) return reject(Error('Worker stopped. Reopen a saved run or the recording.'))
+      const id = ++this.seq
+      this.pending.set(id, { resolve, reject })
+      this.worker.postMessage({ type, options, id })
+    })
+  }
+
+  pause() { this.worker.postMessage({ type: 'pause' }) }
+
+  close() {
+    this.closed = true
+    this.worker.terminate()
+    for (const entry of this.pending.values()) entry.reject(Error('Worker stopped.'))
+    this.pending.clear()
+  }
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Train a tiny transformer in your browser. Fork its weights, change one learning rate and find the first prediction that moves.">
+  <meta property="og:title" content="First Weights · Watch a transformer learn">
+  <meta property="og:description" content="Replay a matched experiment, train from scratch and inspect the first disagreement. No account or model download.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="stylesheet" href="lab/style.css">
+  <link rel="preload" href="assets/PublicSans.ttf" as="font" type="font/ttf" crossorigin>
+  <title>First Weights · Transformer lab</title>
+</head>
+<body>
+  <a class="skip" href="#screen">Skip to experiment</a>
+  <aside id="rail" aria-label="Lab navigation"></aside>
+  <div id="shell">
+    <header id="bar"><strong>First Weights</strong></header>
+    <div id="alert" role="alert" hidden></div>
+    <main id="screen" tabindex="-1">
+      <h1>The color of the sky</h1>
+      <p role="status">Opening the recorded experiment…</p>
+      <noscript>Enable JavaScript to run this lab. No server-side training is needed.</noscript>
+    </main>
+  </div>
+  <div id="notice" role="status" hidden></div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <script type="module" src="lab/app.js"></script>
+</body>
+</html>

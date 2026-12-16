@@ -1,0 +1,36 @@
+{
+  "device": {
+    "model": "Apple M4",
+    "arch": "arm64",
+    "os": "darwin",
+    "release": "27.2.0",
+    "GiB": 32,
+    "node": "v24.14.0"
+  },
+  "parameters": 3072,
+  "trainMs": 31577.390417000002,
+  "serializationAndWriteMs": 661.8446669999976,
+  "readAndRecoverMs": 2999.718415999996,
+  "inspectAndReplayMs": 24180.187667000006,
+  "totalMs": 59419.141167,
+  "fork": 24,
+  "firstStep": 76,
+  "tokens": [
+    "i",
+    "d"
+  ],
+  "score": {
+    "n": 72,
+    "first": 52,
+    "done": true,
+    "winner": "B",
+    "meanA": 1.6919591460140913,
+    "meanB": 1.4121120442580124
+  },
+  "checked": {
+    "checked": 171,
+    "mismatch": null
+  },
+  "digest": "3dd64c1eb4dc6b75e3fbeff3e56d908cb378d82dbd81773ce66119409863e870",
+  "bytes": 937623
+}

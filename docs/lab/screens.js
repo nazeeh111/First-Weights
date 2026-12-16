@@ -1,0 +1,184 @@
+import { esc, fmt, signed, pct, num, button, icon, iconButton, number, field, select, backend, kb, seconds, fullPrompt } from './ui.js'
+import { example } from './example.js'
+
+const numericRate = (side, value) => number('rate' + side, 'Learning rate ' + side, value, 0.00001, 0.5, 'any')
+const pairFields = p =>
+  numericRate('A', p.rateA) + numericRate('B', p.rateB) +
+  number('updates', 'Steps per branch', p.limit || p.updates, 1, 512) +
+  select('guess', 'Your prediction', [['', 'No pick'], ['A', 'A learns faster'], ['B', 'B learns faster'], ['tie', 'Tie']], '')
+const title = (name, sub) => `<div class="intro"><h1>${name}</h1><p>${sub}</p></div>`
+const warning = '<p class="privacy">' + icon('lock') +
+  'Training runs locally. Saving stores the text and prompts in this browser. A full export includes both.</p>'
+
+export function newRun() {
+  const d = example()
+  return `${title('New experiment', 'Train from random weights, then compare two learning rates.')}
+  <form id="new-form">
+    <div class="lower forms">
+      <section>
+        <h2>Text and prediction</h2>
+        ${select('source', 'Training text', [['demo', 'Color sentences · built in'], ['private', 'My private text']], 'demo', 'id="source"')}
+        <div id="private" hidden><label class="file">Open UTF-8 text<input id="text-file" type="file" accept="text/plain,.txt"></label></div>
+        <label>Corpus<textarea id="corpus" name="corpus" rows="8" maxlength="262144" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" required>${esc(d.texts.train + d.texts.validation)}</textarea></label>
+        <p id="counts">Built-in text uses a separate validation split. Editing switches to a private run and holds out the final 15% or one complete context plus a target.</p>
+        ${field('title', 'Experiment name', 'My experiment', 'required maxlength="80" autocomplete="off"')}
+        ${field('prompt', 'Predict the character after', d.prompt, 'required maxlength="512" spellcheck="false" autocomplete="off"')}
+        ${warning}
+      </section>
+      <section>
+        <h2>Model and training</h2>
+        <div class="fields">
+          ${number('seed', 'Random seed', d.spec.seed, 0, 4294967295)}
+          ${backend('cpu')}
+          ${select('width', 'Width', [8, 12, 16, 24, 32], 16)}
+          ${select('heads', 'Attention heads', [1, 2, 4], 2)}
+          ${select('layers', 'Layers', [1, 2], 1)}
+          ${number('context', 'Context length', 16, 2, 32)}
+          ${number('batch', 'Batch size', 4, 1, 8)}
+          ${number('warmup', 'Steps before fork', 24, 0, 128)}
+          ${number('initialRate', 'Shared learning rate', 0.01, 0.00001, 0.5, 'any')}
+        </div>
+        <p>WebGPU runs the gradient calculation and falls back to CPU if the device is unavailable.</p>
+        <h2>Matched branches</h2>
+        <div class="fields">${pairFields(d)}</div>
+        <p id="estimate"></p>
+        <div class="actions"><button class="primary" value="start">${icon('play')} Start training</button>
+          <button class="secondary" value="prepare">Start paused</button></div>
+      </section>
+    </div>
+  </form>`
+}
+
+export function forkForm(data, pos, prompt) {
+  const p = data.pairs[data.active]
+  return `<p>Copy the weights, Adam moments and data stream at step ${pos + data.timeline.base}. The parent comparison stays available.</p>
+    <form id="fork-form">
+    <div class="fields">
+      ${select('side', 'Copy from', [['A', 'Branch A'], ['B', 'Branch B']], 'A')}
+      ${backend(data.requested)}
+      ${pairFields(p)}
+    </div>
+    ${field('prompt', 'Compare predictions after', prompt, 'required maxlength="512" spellcheck="false" autocomplete="off"')}
+    <p>Equal rates create a control pair. Change one rate to test its effect.</p>
+    <div class="actions"><button class="primary" value="start">Fork and train</button>
+      <button class="secondary" value="prepare">Fork paused</button></div></form>`
+}
+
+export function settings(data) {
+  const c = data.config, s = c.spec, pair = data.pairs[data.active]
+  return `<div class="facts">${[
+    ['Experiment', esc(c.title)], ['Parameters', num(data.params)], ['Blocks · heads · width', [s.layers, s.heads, s.width].join(' · ')],
+    ['Batch × context', s.batch + ' × ' + s.context], ['Random seed', s.seed], ['Training characters', num(data.training)],
+    ['Validation characters', num(data.validation)], ['Unknown validation characters', data.unknown], ['Vocabulary incl. UNK', data.vocab.length],
+    ['Scored targets per step', data.timeline.A[0].total], ['Shared rate · original fork', c.initialRate + ' · ' + c.warmup],
+    ['Pair rates', (pair?.rateA ?? c.rateA) + ' · ' + (pair?.rateB ?? c.rateB)],
+    ['Probe', fullPrompt(pair?.prompt ?? c.prompt)], ['Training backend', data.backend.toUpperCase()]
+  ].map(([a, b]) => `<div class="spread line"><span>${a}</span><strong>${b}</strong></div>`).join('')}</div>
+  <details><summary>Training text</summary><pre>${esc(c.texts.train)}</pre></details>
+  <details><summary>Held-out text</summary><pre>${esc(c.texts.validation)}</pre></details>
+  <p>The chart measures mean negative log probability on fixed held-out windows. Attention and weights describe a state. To test a change, fork or mute a head.</p>
+  ${button('verify', 'Check replay from seed', 'undo', 'secondary')}<p id="verification" role="status"></p>`
+}
+
+export function exportForm(data, pos) {
+  return `<p>A resumable experiment includes the full text, prompts, all forks, sampler and optimizer. Share it only if you are comfortable sharing the data.</p>
+    ${button('download', 'Experiment JSON · resumable', 'export', 'primary wide')}
+    ${button('metrics', 'Metrics CSV · numeric token IDs', 'export', 'secondary wide')}
+    <h3>Inference only · step ${pos + data.timeline.base}</h3>
+    <p>Model files contain learned weights and vocabulary. They can retain information from the input. Use the repository’s generate command to sample locally.</p>
+    <div class="actions">${button('modelA', 'Model A', 'export', 'secondary')}${button('modelB', 'Model B', 'export', 'secondary')}</div>`
+}
+
+export function files(rows = [], error = '') {
+  return `${title('Experiments on this device', 'Open a saved run to replay it, continue training or create a new branch.')}
+    <div class="lower forms">
+    <section><h2>Local saves</h2>
+    ${error ? '<p>' + esc(error) + '</p>' : !rows.length ? '<p>No local copies yet.</p>' : ''}
+    ${rows.map(r => `<div class="spread entry">
+      <div><h3>${esc(r.name)}</h3><p>${new Date(r.time).toLocaleString()} · ${r.pairs} pairs · step ${r.step} · ${kb(r.bytes)}</p></div>
+      <div class="actions">${button('open', 'Open', '', 'secondary', 'data-id="' + esc(r.id) + '"')}
+      ${iconButton('remove', 'Delete local copy', 'trash', 'data-id="' + esc(r.id) + '"')}</div></div>`).join('')}
+      ${button('save', 'Save current run', 'save', 'primary')}
+    </section>
+    <section><h2>Move a run between devices</h2>
+      <label>Import experiment JSON<input id="import" type="file" accept="application/json,.json"></label>
+      <p>Files are checked before replacing the active run. Maximum size is 32 MiB. Model-only files cannot resume training.</p>
+      ${button('export', 'Export current run', 'export', 'secondary')}
+      <h2>Start over</h2>
+      ${button('recorded', 'Open the recording', 'clock', 'secondary')}
+      ${warning}<p>Other pages on the same origin can access browser storage. For sensitive text, serve a trusted checkout on a dedicated local origin and avoid saving.</p>
+    </section></div>`
+}
+
+export function guide() {
+  return `${title('Field guide', 'A transformer predicts the next character. An update changes its weights to put more probability on the actual next character.')}
+  <div class="lower forms">
+  <section class="reading">
+    <h2>Read the experiment</h2>
+    <p>A random model starts with a vector for each character and position. Each attention head blends information from earlier positions and the current one. A feed-forward layer transforms that mixture. The last layer gives every possible next character a score, called a logit.</p>
+    <p>Softmax turns the scores into probabilities that sum to one. The highest probability wins the next-token prediction. A space is shown as ␣, a line break as ↵, and an unfamiliar character as UNK. Displayed percentages are rounded.</p>
+    <p>A step trains on several pieces of text at once. Loss is the average negative logarithm of the probability assigned to the correct character. Putting 50% on the answer costs about 0.69 nats, while 10% costs about 2.30. Lower is better.</p>
+    <h2>Make a prediction</h2>
+    <p>Pick A or B before seeing the future steps. Both models start with the same weights, optimizer and random data order. The lower mean loss across all post-fork steps wins. A tie is a difference below 0.00000001 nats.</p>
+    <p>“First disagreement” is the earliest paired update where the two most likely next characters differ on the recorded prompt. It need not be a correct answer. In Generate, compare the first disagreement while extending the same prefix instead.</p>
+    ${button('recorded', 'Open recorded experiment', 'clock', 'secondary')}
+  </section>
+  <section class="reading">
+    <h2>Test a cause</h2>
+    <p>Look at the last agreement and first disagreement. In Next token, mute a head or revert the largest single weight change. The displayed effect compares probabilities on the same prompt with all other weights held fixed. Undo returns to the saved state.</p>
+    <p>Attention, component scores and update sizes describe associations. A controlled intervention establishes a local effect on this model and prompt. Several mechanisms can interact. One fork does not establish a universal best learning rate.</p>
+    <p>Fork at any selected step. Set equal rates to check the match, or change one rate. Every fork retains the original run. Use Run details to check replay from the seed.</p>
+    <h2>Privacy and recovery</h2>
+    <p>Private text stays on this device during training. Use a trusted local checkout on its own origin for sensitive inputs. Saved experiments and exports are unencrypted. Refreshing or stopping a worker can lose unsaved work. Save before starting over.</p>
+    <p>CPU runs target exact replay on the same runtime. GPU arithmetic can vary. The archive retains every GPU checkpoint and distinguishes restoration from retraining.</p>
+    <div class="actions">${button('new', 'New experiment', 'new', 'primary')}
+    <a class="secondary" href="https://github.com/nazeeh111/First-Weights" target="_blank" rel="noopener">Source and tests ${icon('external')}</a></div>
+  </section></div>`
+}
+
+export function studyView(data, study, report) {
+  const { local, busy, options, extra } = study
+  const methodLabels = { history: 'Learn from history', fresh: 'Fresh search', previous: 'Best previous rate', fixed: 'Fixed 0.01' }
+  const best = local.reduce((a, b) => !a || b.gain > a.gain ? b : a, null)
+  const cost = local.reduce((s, r) => s + r.cost.totalMs + r.decisionMs, 0)
+  return `${title('Local research', 'Let a controller try learning rates on the current text. It keeps both improvements and failures, then recommends a rate for a matched fork.')}
+    <div class="lower forms"><section>
+      <h2>${esc(data.config.title)}</h2>
+      <form id="study-form">
+        <fieldset ${busy ? 'disabled' : ''}>
+        <div class="fields">
+          ${select('method', 'Search policy', Object.entries(methodLabels), options?.method ?? 'history')}
+          ${backend(options?.backend ?? 'cpu')}
+          ${number('rounds', 'Trials', options?.rounds ?? 4, 1, 8)}
+          ${number('steps', 'Steps per trial', options?.steps ?? 32, 1, 128)}
+        </div>
+        <p>The history policy starts with 96 source trials${extra.length ? ' plus ' + extra.length + ' of your trials' : ''}. Fresh search uses only this search. Best previous uses the fixed source grid.</p>
+        <div class="actions"><button class="primary">${icon('study')} ${local.length ? 'New search' : 'Run search'}</button>
+        ${options && local.length < options.rounds ? button('continueStudy', 'Continue', 'play', 'secondary') : ''}</div>
+        </fieldset>
+      </form>
+      ${busy ? '<div class="actions">' + button('pauseStudy', 'Pause search', 'pause', 'secondary') + button('stopStudy', 'Stop worker', 'close', 'secondary') + '</div>' : ''}
+      <p id="study-progress" role="status"></p>
+      <p>A paused trial restarts from its seed. Completed trials are kept until you change experiments or reload. Download the trial table to keep a copy.</p>
+      ${local.length && !busy ? '<div class="actions">' + button('downloadStudy', 'Trial JSON', 'export', 'secondary') +
+          button('keepStudy', 'Use as history', 'new', 'secondary', study.kept ? 'disabled' : '') + '</div>' : ''}
+      ${extra.length && !busy ? button('forgetHistory', 'Clear added history', 'trash', 'link') : ''}
+    </section><section>
+      <div class="spread"><h2>Trial results</h2><span class="small">${seconds(cost)} measured</span></div>
+      <p>Validation gain is starting loss minus ending loss. A negative value means learning got worse.</p>
+      <table><thead><tr><th>Trial</th><th>Rate</th><th>Before</th><th>After</th><th>Gain</th></tr></thead>
+      <tbody>${local.map((r, i) => `<tr><td>${i + 1}</td><td>${r.rate}</td><td>${fmt(r.before)}</td><td>${fmt(r.after)}</td><td>${signed(r.gain)}</td></tr>`).join('')}</tbody></table>
+      ${best ? `<h3>Best observed rate · ${best.rate}</h3>
+      <p>Different trials use different starts. Recheck the recommendation with a fixed start against 0.01. This comparison uses the viewer’s held-out windows.</p>
+      ${button('testRate', 'Compare from scratch', 'fork', 'primary', busy ? 'disabled' : '')}` : '<p>No completed trials in this search.</p>'}
+    </section></div>
+    <section class="paper"><div class="spread"><h2>Does history transfer?</h2>
+    <a target="_blank" rel="noopener" href="https://github.com/nazeeh111/First-Weights/tree/main/results">Raw results ${icon('external')}</a></div>
+    ${report ? `<p>Five unseen synthetic setups, eight paired seeds per setup. Each policy used four discovery trials and one independent refit. Higher held-out test gain is better.</p>
+     <div class="lower"><table><thead><tr><th>Policy</th><th>Test gain</th><th>Accuracy</th></tr></thead>
+     <tbody>${Object.entries(report.methods).map(([m, v]) => `<tr><td>${methodLabels[m]}</td><td>${signed(v.gain)}</td><td>${pct(v.accuracy)}</td></tr>`).join('')}</tbody></table>
+     <div><h3>History minus fresh · ${signed(report.differences.fresh.mean)} nats</h3>
+     <p>Paired 95% bootstrap interval across seeds, conditional on these setups, from ${signed(report.differences.fresh.low)} to ${signed(report.differences.fresh.high)} nats per character. This small study does not establish performance on other tasks.</p></div></div>` :
+      '<p>The paired study measures held-out learning on unseen synthetic setups. See the repository for the protocol and measurements.</p>'}
+    </section>`
+}

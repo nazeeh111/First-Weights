@@ -1,0 +1,34 @@
+import http from 'node:http'
+import { readFile, realpath } from 'node:fs/promises'
+import { dirname, resolve, extname, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const root = resolve(here, '../docs')
+const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html',
+  '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.txt': 'text/plain', '.png': 'image/png' }
+
+export function serve(port = 0, test = false) {
+  return new Promise((resolveServer, reject) => {
+    const server = http.createServer(async (req, res) => {
+      try {
+        let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
+        if (path === '/') path = '/index.html'
+        const testFile = test && ['/workflow.html', '/workflow.js'].includes(path)
+        const base = testFile ? resolve(here, '../tests') : root
+        const real = await realpath(resolve(base, '.' + path))
+        const type = types[extname(real)]
+        if (!real.startsWith(base + sep) || !type || !['GET', 'HEAD'].includes(req.method)) throw Error()
+        const body = await readFile(real)
+        res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
+        res.end(body)
+      } catch { res.writeHead(404); res.end('Not found') }
+    })
+    server.on('error', reject)
+    server.listen(port, '127.0.0.1', () => resolveServer(server))
+  })
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const server = await serve(Number(process.argv[2] ?? 4173))
+  console.log('First Weights · http://127.0.0.1:' + server.address().port + '/')
+}
