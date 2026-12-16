@@ -33,20 +33,14 @@ const stat = (title, value) => `<span class="stat">${title} <b>${value}</b></spa
 function wager(data) {
   const pair = data.pairs[data.active]
   return `<section class="wager">
-    <div class="intro"><h1>Which branch will learn faster?</h1>
+    <div class="intro"><span class="phone-source">Recorded CPU experiment · The color of the sky</span><h1>Which branch will learn faster?</h1>
     <p>One transformer, copied at step ${pair.base}. Both copies see the same text in the same order. Only the learning rate changes.</p></div>
     <div class="race">
       <div class="plot-panel">
         <div class="spread"><h2>Shared training</h2><span class="small">Held-out loss · lower is better</span></div>
         <div id="plot"></div>
       </div>
-      <div class="junction" aria-hidden="true">
-        <svg viewBox="0 0 100 160" preserveAspectRatio="none" fill="none">
-          <path d="M0 80H20C54 80 48 22 82 22H100" class="trace A"/>
-          <path d="M0 80H20C54 80 48 138 82 138H100" class="trace B"/>
-          <circle cx="18" cy="80" r="5" class="point shared"/>
-        </svg>
-      </div>
+      <div class="junction" aria-hidden="true"></div>
       <div class="pick">
         ${['A', 'B'].map(side => `<button class="pick-row ${side}" data-action="guess${side}">
           ${chip(side)}<span><span>Learning rate</span><strong>${pair['rate' + side]}</strong></span>
@@ -80,7 +74,7 @@ export function livePanel(data, busy, pos, metric, playing) {
   const done = data.done
   const info = s => metric === 'confidence' ? pct(s[at].confidence) : fmt(s[at].valid)
   return `<div class="intro spread">
-    <div><h1>${title}</h1><p>${message}</p></div>
+    <div><span class="phone-source">${data.source === 'recorded' ? 'Recorded' : data.source === 'restored' ? 'Restored' : 'Live run'} · ${data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span><h1>${title}</h1><p>${message}</p></div>
     <div class="actions">
       ${busy ? button('pause', 'Pause', 'pause', 'primary') :
         !done ? button('step', 'One step', 'next', 'secondary') + button('train', 'Train', 'play', 'primary') :
@@ -119,7 +113,7 @@ export function viewer(data, hidden, pos, metric, playing, busy) {
       'id="pair" ' + (busy ? 'disabled' : '')) : ''}
       ${stat('Parameters', num(data.params))}${stat('Context', data.config.spec.context + ' characters')}
       ${stat('Seed', data.config.spec.seed)}
-      ${stat('Data', data.config.privateText ? 'Local text' : 'Color sentences')}
+      ${stat('Data', data.builtIn ? 'Color sentences' : 'Local text')}
       ${p && !hidden ? stat('Fork', 'Step ' + p.base) : ''}
       ${!hidden && data.elapsed ? stat('Training', seconds(data.elapsed)) : ''}
       ${button('settings', 'Run details', 'controls', 'link')}
@@ -159,7 +153,7 @@ function effectCard(item, side, vocab, intervention) {
   return `<section class="branch">
     <div class="spread">
       <h3>${chip(side)} Branch ${side}</h3>
-      <div class="winner"><bdi>${token(vocab[probe.top])}</bdi><strong>${pct(probe.probs[probe.top])}</strong></div>
+      <div class="winner">${item.after ? '<span class="small">After change</span>' : ''}<bdi>${token(vocab[probe.top])}</bdi><strong>${pct(probe.probs[probe.top])}</strong></div>
     </div>
     ${intervention ? (item.after ? `<p>Effect on original pick <bdi class="mono">${token(vocab[id])}</bdi> · ${signed(100 * diff, 2)} percentage points</p>` :
       '<p>No update at this checkpoint to undo.</p>') : ''}
@@ -212,10 +206,12 @@ export function inspector(data, items, options) {
   const fixed = pair?.prompt ?? data.config.prompt
   const atFirst = timeline.verdict?.first === pos && prompt === fixed
   const a = items.A.before, b = items.B.before
+  const sky = data.builtIn && prompt === 'the sky is '
   const status = pos <= 0 ? 'Shared checkpoint' : atFirst ? 'First disagreement' :
     a.top === b.top ? 'Same top character' : 'Different top characters'
   const sides = ['A', 'B']
   const muteChoices = [['off', 'No intervention'], ['weight', 'Undo largest weight change']]
+  if (pos > 0 && items.A.row.backend === 'cpu') muteChoices.push(['rate', 'Swap rates for this update'])
   for (let l = 0; l < data.config.spec.layers; l++) for (let h = 0; h < data.config.spec.heads; h++) {
     muteChoices.push([l + '-' + h, 'Mute layer ' + (l + 1) + ' · head ' + (h + 1)])
   }
@@ -224,8 +220,10 @@ export function inspector(data, items, options) {
   if (tab === 'tokens') body = `
     <div class="intervention">${select('effect', 'Test a change', muteChoices, target, 'id="effect"')}
     ${intervention ? button('undo', 'Undo', 'undo', 'secondary') : ''}
-    <span>${intervention ? 'Only the displayed predictions change. The timeline and saved weights stay intact.' :
-      'Mute one head in both models or revert each model’s largest weight change.'}</span></div>
+    <span>${intervention?.kind === 'rate'
+      ? 'Only this step uses the other rate. Each model keeps its own history, batch and optimizer.'
+      : intervention ? 'Only the displayed predictions change. The timeline and saved weights stay intact.'
+        : 'Try a change on copies. The saved weights stay intact.'}</span></div>
     <div class="lower">${sides.map(s => effectCard(items[s], s, vocab, intervention)).join('')}</div>`
   if (tab === 'attention') body = `<p>These are the original attention weights at the last character. A large weight alone cannot explain a prediction. Use “Test a change” in Next token to measure a head’s effect.</p>
     <div class="lower">${sides.map(s => attention(items[s], vocab, s)).join('')}</div>`
@@ -247,7 +245,11 @@ export function inspector(data, items, options) {
         <div class="prompt-line"><span>After</span>${fullPrompt(prompt)}${icon('arrow')}
         ${sides.map(s => `<span class="answer">${chip(s)}<bdi>${token(vocab[items[s].before.top])}</bdi></span>`).join('')}
         ${button('prompt', 'Edit prompt', null, 'link')}</div>
-        ${previous != null ? `<p>Both predicted <bdi class="mono">${token(previous)}</bdi> one step earlier. The learning rate was the only changed setting in this pair.</p>` : ''}
+        ${previous != null ? `<p>Both predicted <bdi class="mono">${token(previous)}</bdi> one step earlier. Only the learning rate changed between branches.</p>` : ''}
+        ${sky ? `<p>In these sentences the sky is <strong>blue</strong>. ${a.top === b.top
+          ? (vocab[a.top] === 'b' ? 'Both branches picked the correct first letter.' : 'Neither picked the first letter yet.')
+          : (vocab[a.top] === 'b' || vocab[b.top] === 'b' ? 'Only branch ' + (vocab[a.top] === 'b' ? 'A' : 'B') + ' picked the first letter.' : 'Both missed the first letter.')}
+          ${pos < timeline.end ? button('last', 'Go to step ' + (timeline.base + timeline.end), 'end', 'link') : ''}</p>` : ''}
         ${prompt !== fixed ? '<p>The timeline marks disagreement on the original prompt. ' + button('resetPrompt', 'Use original', 'undo', 'link') + '</p>' : ''}
         ${[...prompt].length > a.ids.length ? '<p>Only the last ' + a.ids.length + ' characters fit the context.</p>' : ''}
         ${a.ids.includes(0) ? '<p>Unseen characters map to UNK.</p>' : ''}

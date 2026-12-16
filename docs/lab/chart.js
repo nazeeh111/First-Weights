@@ -45,16 +45,31 @@ export function curve(box, timeline, cursor, hidden, metric) {
     const anchor = x(base) > right - 70 ? 'end' : x(base) < left + 70 ? 'start' : 'middle'
     svg += line(x(base), top - 4, x(base), bottom, 'guide') + label(x(base), 14, 'Fork · ' + base, anchor, 'annotation')
   }
-  if (!hidden && verdict?.first && x(verdict.first + base) - x(base) > 123) {
+  if (!hidden && verdict?.first && x(verdict.first + base) - x(base) > 170) {
     const at = base + verdict.first
     svg += line(x(at), top - 4, x(at), bottom, 'guide')
-    svg += label(x(at), 14, 'First split · ' + at, x(at) > right - 60 ? 'end' : 'middle', 'annotation')
+    svg += label(x(at), 14, 'First disagreement · ' + at, x(at) > right - 88 ? 'end' : 'middle', 'annotation')
   }
   svg += line(x(selected), top - 4, x(selected), bottom, 'cursor')
   for (const [rows, cls] of selected <= base ? [[A, 'shared']] : [[A, 'A'], [B, 'B']]) {
     svg += `<circle cx="${x(selected)}" cy="${y(read(rows[selected]))}" r="4.5" class="point ${cls}"/>`
   }
   box.innerHTML = `<svg role="img" aria-label="Training steps 0 through ${last}, ${metric === 'confidence' ? 'top token probability' : 'held-out loss in nats'}" width="100%" height="100%" viewBox="0 0 ${width} ${height}">${svg}</svg>`
+  const junction = box.closest('.race')?.querySelector('.junction')
+  if (junction?.clientWidth && hidden) {
+    const rect = junction.getBoundingClientRect()
+    const plot = box.getBoundingClientRect()
+    const tx = plot.left + x(selected) - rect.left
+    const ty = plot.top + y(read(A[selected])) - rect.top
+    const paths = ['A','B'].map(s => {
+      const pick = box.closest('.race').querySelector('.pick-row.' + s).getBoundingClientRect()
+      const dy = pick.top + pick.height / 2 - rect.top
+      const w = rect.width
+      return '<path d="M' + xy(tx + 5, ty) + 'C' + xy(w * 0.55, ty) + ' ' + xy(w * 0.35, dy) + ' ' +
+        xy(w, dy) + '" class="trace ' + s + '"/>'
+    })
+    junction.innerHTML = '<svg aria-hidden="true" fill="none">' + paths.join('') + '</svg>'
+  }
   return event => Math.max(0, Math.min(last, Math.round((event.clientX - box.getBoundingClientRect().left - left) / (right - left) * last))) - base
 }
 

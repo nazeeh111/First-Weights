@@ -77,7 +77,9 @@ export function settings(data) {
   <details><summary>Training text</summary><pre>${esc(c.texts.train)}</pre></details>
   <details><summary>Held-out text</summary><pre>${esc(c.texts.validation)}</pre></details>
   <p>The chart measures mean negative log probability on fixed held-out windows. Attention and weights describe a state. To test a change, fork or mute a head.</p>
-  ${button('verify', 'Check replay from seed', 'undo', 'secondary')}<p id="verification" role="status"></p>`
+  <div class="actions">${button('verify', 'Check replay from seed', 'undo', 'secondary')}
+  ${button('device', 'Check WebGPU', 'cpu', 'secondary')}</div>
+  <p id="verification" role="status"></p><div id="parity" role="status"></div>`
 }
 
 export function exportForm(data, pos) {
@@ -95,7 +97,7 @@ export function files(rows = [], error = '') {
     <section><h2>Local saves</h2>
     ${error ? '<p>' + esc(error) + '</p>' : !rows.length ? '<p>No local copies yet.</p>' : ''}
     ${rows.map(r => `<div class="spread entry">
-      <div><h3>${esc(r.name)}</h3><p>${new Date(r.time).toLocaleString()} · ${r.pairs} pairs · step ${r.step} · ${kb(r.bytes)}</p></div>
+      <div><h3>${esc(r.name)}</h3><p>${new Date(r.time).toLocaleString()} · ${r.pairs} ${r.pairs === 1 ? 'pair' : 'pairs'} · step ${r.step} · ${kb(r.bytes)}</p></div>
       <div class="actions">${button('open', 'Open', '', 'secondary', 'data-id="' + esc(r.id) + '"')}
       ${iconButton('remove', 'Delete local copy', 'trash', 'data-id="' + esc(r.id) + '"')}</div></div>`).join('')}
       ${button('save', 'Save current run', 'save', 'primary')}
@@ -127,7 +129,7 @@ export function guide() {
     <h2>Test a cause</h2>
     <p>Look at the last agreement and first disagreement. In Next token, mute a head or revert the largest single weight change. The displayed effect compares probabilities on the same prompt with all other weights held fixed. Undo returns to the saved state.</p>
     <p>Attention, component scores and update sizes describe associations. A controlled intervention establishes a local effect on this model and prompt. Several mechanisms can interact. One fork does not establish a universal best learning rate.</p>
-    <p>Fork at any selected step. Set equal rates to check the match, or change one rate. Every fork retains the original run. Use Run details to check replay from the seed.</p>
+    <p>Fork at any selected step. Set equal rates to check the match, or change one rate. Every fork retains the original run. On a CPU step after the fork, try exchanging the learning rates for that update alone. It reuses the exact batch and optimizer from the previous step. Use Run details to check replay from the seed.</p>
     <h2>Privacy and recovery</h2>
     <p>Private text stays on this device during training. Use a trusted local checkout on its own origin for sensitive inputs. Saved experiments and exports are unencrypted. Refreshing or stopping a worker can lose unsaved work. Save before starting over.</p>
     <p>CPU runs target exact replay on the same runtime. GPU arithmetic can vary. The archive retains every GPU checkpoint and distinguishes restoration from retraining.</p>
@@ -168,13 +170,13 @@ export function studyView(data, study, report) {
       <p>Validation gain is starting loss minus ending loss. A negative value means learning got worse.</p>
       <table><thead><tr><th>Trial</th><th>Rate</th><th>Before</th><th>After</th><th>Gain</th></tr></thead>
       <tbody>${local.map((r, i) => `<tr><td>${i + 1}</td><td>${r.rate}</td><td>${fmt(r.before)}</td><td>${fmt(r.after)}</td><td>${signed(r.gain)}</td></tr>`).join('')}</tbody></table>
-      ${best ? `<h3>Best observed rate · ${best.rate}</h3>
-      <p>Different trials use different starts. Recheck the recommendation with a fixed start against 0.01. This comparison uses the viewer’s held-out windows.</p>
+      ${best ? `<h3>Largest validation gain · rate ${best.rate}</h3>
+      <p>The selection uses gain from each trial’s own starting loss. Trials use different starts. Recheck the recommendation with a fixed start against 0.01. This comparison uses the viewer’s held-out windows.</p>
       ${button('testRate', 'Compare from scratch', 'fork', 'primary', busy ? 'disabled' : '')}` : '<p>No completed trials in this search.</p>'}
     </section></div>
     <section class="paper"><div class="spread"><h2>Does history transfer?</h2>
     <a target="_blank" rel="noopener" href="https://github.com/nazeeh111/First-Weights/tree/main/results">Raw results ${icon('external')}</a></div>
-    ${report ? `<p>Five unseen synthetic setups, eight paired seeds per setup. Each policy used four discovery trials and one independent refit. Higher held-out test gain is better.</p>
+    ${report ? `<p>Five new synthetic setups, eight paired seeds per setup. The test streams are separate, though short character sequences can recur. Each policy used four discovery trials and one independent refit. Higher held-out test gain is better.</p>
      <div class="lower"><table><thead><tr><th>Policy</th><th>Test gain</th><th>Accuracy</th></tr></thead>
      <tbody>${Object.entries(report.methods).map(([m, v]) => `<tr><td>${methodLabels[m]}</td><td>${signed(v.gain)}</td><td>${pct(v.accuracy)}</td></tr>`).join('')}</tbody></table>
      <div><h3>History minus fresh · ${signed(report.differences.fresh.mean)} nats</h3>

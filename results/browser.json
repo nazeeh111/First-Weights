@@ -1,0 +1,73 @@
+{
+  "run": "https://github.com/nazeeh111/First-Weights/actions/runs/49758148892",
+  "commit": "cfb732d00ef850b45da1b7e2118c28c7f9633ba5",
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "checks": [
+    "outcome concealed",
+    "no page overflow at 1440",
+    "no page overflow at 768",
+    "no page overflow at 390",
+    "no page overflow at 320",
+    "winner and earliest disagreement",
+    "observed next tokens",
+    "last agreement",
+    "head intervention visible",
+    "CPU reproduction under five minutes",
+    "all live CPU states match the recording",
+    "saved experiment restored",
+    "matched fork continues at the selected step",
+    "paused before completion",
+    "private prompt survives restore",
+    "two completed controller trials",
+    "research result opens in the shared viewer",
+    "portable file round trip"
+  ],
+  "timings": {
+    "openMs": 1365.8999999999942,
+    "revealMs": 166.5,
+    "liveThroughPaintMs": 448.09999999999127,
+    "mainTimerMaxGapMs": 20,
+    "timerTicks": 27,
+    "fullReplayMs": 386.8000000000029,
+    "localSaveMs": 240.39999999999418,
+    "reloadAndRestoreMs": 407,
+    "scrubToPaint": [
+      {
+        "step": 0,
+        "ms": 40.89999999999418
+      },
+      {
+        "step": 24,
+        "ms": 49.89999999999418
+      },
+      {
+        "step": 40,
+        "ms": 50.10000000000582
+      },
+      {
+        "step": 75,
+        "ms": 49.89999999999418
+      },
+      {
+        "step": 76,
+        "ms": 50
+      },
+      {
+        "step": 96,
+        "ms": 50
+      }
+    ]
+  },
+  "status": "passed",
+  "webgpu": {
+    "status": "unavailable"
+  },
+  "device": {
+    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "arch": "x64",
+    "os": "linux",
+    "osRelease": "7.0.0-1020-azure",
+    "GiB": 16,
+    "node": "v24.22.3"
+  }
+}

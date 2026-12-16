@@ -1,9 +1,6 @@
 // Browser-native integration tests on a disposable origin. Interact through
 // the same controls a reader uses. There is no test mode in the shipped app.
-import { Engine } from './engine/model.js'
-import { webgpu } from './engine/gpu.js'
-import { sampleBatch } from './engine/data.js'
-import { example } from './lab/example.js'
+import { checkDevice } from './engine/diagnostics.js'
 import { recover, save } from './engine/archive.js'
 import { lastState } from './engine/experiment.js'
 
@@ -48,27 +45,9 @@ async function testGpu() {
     report.webgpu = { status: 'unavailable' }
     return
   }
-  const config = example()
-  const cases = []
-  for (const spec of [config.spec, { ...config.spec, layers: 2, batch: 3, context: 9, width: 12, heads: 3 }]) {
-    const engine = new Engine(spec, config.texts)
-    const gpu = await webgpu(engine)
-    try {
-      let s = engine.start(), gradientError = 0, lossError = 0, weightError = 0
-      for (let i = 0; i < 3; i++) {
-        const { x, y } = sampleBatch(spec, engine.data.training, s.rng)
-        const cpu = engine.cpu(s.w, x, y, true), other = await gpu.gradient(s.w, x, y)
-        lossError = Math.max(lossError, Math.abs(cpu.loss - other.loss))
-        for (let k = 0; k < s.w.length; k++) gradientError = Math.max(gradientError, Math.abs(cpu.gradient[k] - other.gradient[k]))
-        const a = await engine.step(s, 0.01), b = await engine.step(s, 0.01, gpu)
-        for (let k = 0; k < s.w.length; k++) weightError = Math.max(weightError, Math.abs(a.state.w[k] - b.state.w[k]))
-        s = a.state
-      }
-      cases.push({ spec, lossError, gradientError, weightError })
-      check(lossError < 0.0001 && gradientError < 0.0002 && weightError < 0.002, 'GPU/CPU parity · ' + spec.layers + ' layer(s)')
-    } finally { gpu.close() }
-  }
-  report.webgpu = { status: 'passed', cases }
+  const result = await checkDevice()
+  report.webgpu = { status: result.passed ? 'passed' : 'failed', cases: result.samples }
+  check(result.passed, 'WebGPU numerical parity')
 }
 
 async function run() {
@@ -105,6 +84,16 @@ async function run() {
   await until(() => ready() && control('undo'), 'weight intervention')
   click('undo')
   await until(ready, 'weight undo')
+  set('#effect', 'rate')
+  await until(() => ready() && control('undo'), 'rate substitution')
+  check(find('.analysis').textContent.includes('Only this step'), 'one-step rate substitution')
+  click('undo')
+  await until(() => ready() && find('.branch').textContent === snapshot, 'restore original after rate substitution')
+  click('last')
+  await until(() => ready() && find('#step').textContent === '96', 'end')
+  check(find('.analysis').textContent.includes('Only branch B picked'), 'last step interpreted')
+  click('first')
+  await until(() => ready() && find('#step').textContent === '76', 'first again')
   click('update')
   await until(() => find('.analysis .matrix'), 'update matrix')
   click('generate')

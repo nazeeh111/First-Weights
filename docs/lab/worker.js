@@ -1,5 +1,7 @@
 import { Experiment, comparison, fingerprint, sides } from '../engine/experiment.js'
 import { save, recover, replay, metricsCSV } from '../engine/archive.js'
+import { exchangeRate } from '../engine/intervene.js'
+import { checkDevice } from '../engine/diagnostics.js'
 import { example } from './example.js'
 import { integer, requireThat } from '../engine/data.js'
 
@@ -14,6 +16,7 @@ const summary = () => ({
   unknown: exp.engine.data.valid.filter(t => !t).length, active: exp.active, guess, elapsed,
   pairs: exp.pairs.map(p => ({ parent: p.parent, prompt: p.prompt, limit: p.limit, rateA: p.rateA,
     rateB: p.rateB, base: p.A.rows[0].step, ...comparison(p) })),
+  builtIn: exp.config.texts.train === example().texts.train && exp.config.texts.validation === example().texts.validation,
   done: exp.done, timeline: exp.timeline()
 })
 
@@ -70,6 +73,9 @@ async function inspect({ at, prompt, intervention }) {
       state.w[index] = before
       item.after = exp.engine.probe(state, prompt)
     }
+    if (intervention?.kind === 'rate' && item.row.backend === 'cpu' && at > 0) {
+      item.after = await exchangeRate(exp, side, at, prompt)
+    }
     if (item.row.update) {
       const offset = item.row.update.offsets[0]
       item.sample = Array.from(exp.engine.data.training.slice(offset, offset + exp.config.spec.context + 1))
@@ -112,6 +118,7 @@ async function handle(type, options) {
   }
   if (!exp) throw Error('Open a recording or start a run first.')
   switch (type) {
+    case 'device': return checkDevice()
     case 'status': return summary()
     case 'train': return fit()
     case 'step': return fit(1)

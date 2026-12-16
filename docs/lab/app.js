@@ -227,6 +227,7 @@ async function read() {
 function go(index, scrub = false) {
   if (busy || hidden) return
   pos = clamp(index)
+  if (intervention?.kind === 'rate' && (pos <= 0 || data.timeline.A[parentStep()]?.backend !== 'cpu')) intervention = null
   if (scrub) {
     $('#step').textContent = parentStep()
     const legend = $('#legend')
@@ -410,6 +411,7 @@ const actions = {
   step: () => train('step'), train: () => train('train'),
   prev: () => { stopPlayback(); go(pos - 1) }, next: () => { stopPlayback(); go(pos + 1) },
   play: togglePlayback,
+  last: () => { stopPlayback(); intervention = null; go(data.timeline.end) },
   first: () => { stopPlayback(); tab = 'tokens'; intervention = null; prompt = fixed(); go(p().first) },
   loss: () => { metric = 'loss'; refreshTop() }, confidence: () => { metric = 'confidence'; refreshTop() },
   fork: () => show('Fork a checkpoint', forkForm(data, pos, prompt)),
@@ -419,6 +421,22 @@ const actions = {
     '<p>Only this inspection changes. The recorded comparison keeps its original prompt.</p><button class="primary">Inspect</button></form>'),
   resetPrompt: () => { prompt = fixed(); read() },
   settings: () => show('Run details', settings(data)),
+  device: async el => {
+    const target = $('#parity')
+    target.textContent = 'Comparing three CPU and GPU updates on each of two public models…'
+    el.disabled = true
+    try {
+      const { passed, samples } = await client.send('device')
+      const number = x => x.toExponential(3)
+      target.innerHTML = '<p>' + (passed ? 'WebGPU parity passed.' : 'WebGPU differs beyond tolerance.') +
+        ' Maximum absolute errors over three matched steps per shape.</p>' +
+        '<table><thead><tr><th>Layers</th><th>Loss</th><th>Gradient</th><th>Weight</th><th>Probability</th></tr></thead><tbody>' +
+        samples.map(s => '<tr><td>' + s.spec.layers + '</td>' +
+          [s.lossError, s.gradientError, s.weightError, s.probabilityError].map(v => '<td>' + number(v) + '</td>').join('') +
+        '</tr>').join('') + '</tbody></table>'
+    } catch (err) { target.textContent = 'Device test incomplete. ' + err.message + ' CPU remains available.' }
+    finally { el.disabled = false }
+  },
   verify: async el => {
     el.disabled = true
     const target = $('#verification')
@@ -535,7 +553,7 @@ document.addEventListener('change', ({ target }) => {
     if (target.id === 'pair') resetView(await client.send('select', { pair: Number(target.value) }), 'selected')
     if (target.id === 'effect') {
       const [layer, head] = target.value.split('-').map(Number)
-      intervention = target.value === 'off' ? null : target.value === 'weight' ? { kind: 'weight' } : { kind: 'head', layer, head }
+      intervention = target.value === 'off' ? null : ['weight', 'rate'].includes(target.value) ? { kind: target.value } : { kind: 'head', layer, head }
       await read()
     }
     const file = target.files?.[0]
