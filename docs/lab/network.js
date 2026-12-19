@@ -138,12 +138,13 @@ export function atlas(before, spec, vocab, interactive) {
 
 export function distributionStrip(probe, vocab, target) {
   const answer = target && vocab.indexOf(target.answer)
+  const prior=probe.stats?.previous
   const order = probe.probs.map((p,i)=>i).sort((a,b)=>probe.probs[b]-probe.probs[a])
   const top = order.slice(0,Math.min(order.length,4))
   if (answer > 0 && !top.includes(answer)) top[top.length-1] = answer
   return `<div class="contenders" aria-label="Next token probabilities">${top.map(id=>
-    `<div class="${id===probe.top?'winning ':''}${id===answer?'targeted':''}">
-      <bdi>${token(vocab[id])}</bdi><span><i style="width:${100*probe.probs[id]}%"></i></span><code>${pct(probe.probs[id])}</code>
+    `<div title="${prior?'Previous step '+pct(prior.probs[id])+' → '+pct(probe.probs[id]):pct(probe.probs[id])}" class="${id===probe.top?'winning ':''}${id===answer?'targeted':''}">
+      <bdi>${token(vocab[id])}</bdi><span><i style="width:${100*probe.probs[id]}%"></i>${prior?`<em style="left:${100*prior.probs[id]}%"></em>`:''}</span><code>${pct(probe.probs[id])}</code>
     </div>`).join('')}</div>`
 }
 
@@ -158,4 +159,5 @@ export const modelHelp = `<p>Read the network from top to bottom. Each column is
 <h3>One update</h3>
 <p>Open Update to follow the final target of the first training row. The blue or orange branch label identifies the model. The test prompt remains separate. The bars show the selected answer’s contribution to its output gradient and the weight changes from all answers together. Each row is scaled to its own maximum.</p>
 <p>Trace update lets you choose any target and replay the update with its loss skipped. A shift in the predicted token can reveal a close contest between two wrong answers.</p>
+<p>A white tick on each probability bar marks its value one training step earlier. P tracks the chance of the target on the original test prompt. The tiles show the latest guesses, with filled tiles for correct answers. Select a tile after pausing to inspect that step.</p>
 <p>The network shows the original checkpoint. Interventions change the displayed output separately. Attention alone does not prove why the model chose a token.</p>`

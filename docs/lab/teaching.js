@@ -31,7 +31,7 @@ function band(name,values,active=null) {
 function change(signal, vocab) {
   const { first,last,target,from,to }=signal
   return `<div class="train-change">
-    <span>Model’s pick <b>${glyph(vocab,first)} ${icon('arrow')} ${glyph(vocab,last)}</b></span>
+    <span>Training guess <b>${glyph(vocab,first)} ${icon('arrow')} ${glyph(vocab,last)}</b></span>
     <span>Chance of ${glyph(vocab,target)} <b>${pct(from)} ${icon('arrow')} ${pct(to)}</b></span>
     <span>Change <b class="${to>=from?'gained':'lost'}">${diff(to-from)}</b></span>
   </div>`
@@ -73,7 +73,7 @@ function grid(view, selection, effects, vocab, context) {
   const label=measured?`Effect of skipping each answer on P(${token(vocab[view.focus])})`:'Which answer surprised the model?'
   return `<div class="loss-grid">
     <div class="spread"><h3>${label}</h3><span>${view.count} targets</span></div>
-    <div class="loss-scroll"><div class="loss-map" style="--columns:${context}" role="group" aria-label="Select a training answer">${loop}</div></div>
+    <div class="loss-scroll"><div class="loss-map ${context<=16?'fit-grid':''}" style="--columns:${context}" role="group" aria-label="Select a training answer">${loop}</div></div>
     <div class="loss-key">${measured?`<span class="gained">↑ increased</span> <span class="lost">↓ decreased</span>
       <span class="flip-key">◆ changed pick</span><span>±${digits(100*maximum)} pp</span>`:
       `<span>Less surprise</span><i></i><span>More</span><span>0–${fmt(maximum,2)} nats</span>`}</div>
@@ -110,7 +110,7 @@ function contrast(vocab,view,detail) {
     ${row('As trained',view.actual,'A')}
     ${masked?row('Skip loss',masked.probe,'B'):''}
     ${masked?`<p class="finding"><b>${moved?'The pick flips':'The pick stays'}.</b>
-      Skipping this answer changes P(${token(vocab[view.focus])}) by <strong>${diff(masked.probe.p-view.actual.p)}</strong> on this prompt.</p>`:''}
+      P(${token(vocab[view.focus])}) ${masked.probe.p>=view.actual.p?'rises':'falls'} by <strong>${diff(Math.abs(masked.probe.p-view.actual.p)).replace('+','')}</strong> when this loss is skipped.</p>`:''}
     </section>`
 }
 
@@ -151,6 +151,14 @@ function screen(state) {
   return `<div class="teaching-meta">
     <span>Step ${view.step-1} → ${view.step} · ${view.at<=0?'Shared':'Branch '+view.side}</span>
     <span>${view.matched?'CPU control matched · '+view.controlHash:'Saved GPU update'}</span></div>
+    <div class="test-headline">${d.masked ?
+      `<div><span>After ${fullPrompt(view.prompt)}</span><div class="picks">
+          ${glyph(vocab,view.actual.top)} ${icon('arrow')} ${glyph(vocab,d.masked.probe.top)}
+        </div></div>
+        <p>${d.masked.probe.top!==view.actual.top?
+          'Ignoring this one answer changes the winning token.':'Ignoring this answer leaves the winning token unchanged.'}
+          <br><span>Only the loss for ${glyph(vocab,s.target)} on row ${index+1} changes. All inputs stay the same.</span></p>` : ''}
+    </div>
     <div class="teach-grid">
       <section>
         ${grid(view,d,effects,vocab,context)}

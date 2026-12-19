@@ -786,3 +786,168 @@ button.score .hits { grid-column:1/-1; display:flex; gap:2px; height:5px; width:
   .balance i:after { transition:height .12s }
   .loss-map button { transition:background .14s }
 }
+
+/* Distinguish the monitored question from the training row. */
+.read-out .read-label:has(bdi) { max-width:100%; line-height:1.4; overflow-wrap:anywhere }
+.read-label bdi,.trace-tools bdi { color:var(--text); font:13px var(--mono) }
+.trace-tools { color:var(--muted); font-size:13px }
+.trace-tools>span { margin-right:auto; overflow-wrap:anywhere; min-width:0 }
+.test-headline:empty { display:none }
+.test-headline { margin:-6px 0 18px; display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px;
+  border-block:1px solid var(--border); padding:13px 0; line-height:1.4 }
+.test-headline>div { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
+.test-headline span { font-size:13px; color:var(--muted) }
+.test-headline bdi { font:15px var(--mono); color:var(--text); overflow-wrap:anywhere }
+.picks { display:flex; align-items:center; gap:12px }
+.picks bdi { font:30px/1.1 var(--mono); color:var(--a); padding:5px 13px; background:#1d2a38; border-radius:6px }
+.picks bdi:last-child { color:var(--b); background:#35251f }
+#teaching .test-headline p { flex:1 1 280px; font-size:15px; color:var(--text) }
+.test-headline .icon { width:18px }
+.test-headline:not(:has(div)) { display:none }
+#teaching .impact-result.A,#teaching .impact-result.B { color:var(--series) }
+@media(max-width:720px) {
+  .read-label:has(bdi) { flex:1; min-width:0; overflow:hidden; max-height:4.1em; text-overflow:ellipsis }
+  .read-label bdi { display:block }
+  .read-out .read-label:has(bdi)+.read-answer bdi { font-size:26px }
+  .read-out .read-label:has(bdi)+.read-answer strong { font-size:17px }
+  .trace-tools>span { flex:1 0 100% }
+  .test-headline { gap:7px; padding:9px 0; margin-bottom:12px }
+  #teaching .test-headline p { font-size:13px }
+  .test-headline span { font-size:12px }
+  .picks bdi { font-size:22px; padding:4px 10px }
+  .loss-map.fit-grid { grid-template-columns:15px repeat(var(--columns),minmax(15px,1fr)); gap:2px }
+  .loss-map.fit-grid .flip:after { width:4px; height:4px }
+  .loss-map.fit-grid button bdi { font-size:12px }
+}
+@media(max-width:352px) {
+  .loss-map.fit-grid { gap:1px }
+}
+
+/* Native traces. Keep the time selector beside both observations on phones. */
+#lora-lab .adapter-intro p { margin:6px 0 0; max-width:80ch; font-size:15px }
+#lora-lab .adapter-toolbar { margin:17px 0; padding-bottom:12px }
+#lora-lab .adapter-spec { margin-bottom:3px; gap:4px 18px }
+.adapter-spec .link { margin-left:auto; color:var(--mint); min-height:26px; font-size:13px }
+.adapter-spec .link .icon { width:15px }
+#lora-lab .adapter-transport { padding:10px 0 15px; margin:0 }
+.adapter-lines { cursor:crosshair; margin-left:58px }
+.adapter-scale { margin-left:54px }
+.adapter-probe .native-question { padding:11px 12px; margin:12px 0 0; border:1px solid var(--border); border-radius:7px; background:#0d1218; color:var(--text); font:15px/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere }
+.native-question b { color:var(--mint) }
+.native-questions { margin-top:22px }
+.native-questions h2 { font-size:21px; letter-spacing:-.03em }
+.native-questions .spread>span,.native-questions p { font-size:14px; color:var(--muted); margin:5px 0 12px }
+.native-questions .spread>span { margin:0 }
+.badge-head,.badge-row { display:grid; grid-template-columns:1.6fr 1fr repeat(3,1fr) minmax(82px,1fr); text-align:left; gap:10px; align-items:center; padding:8px 14px; width:100%; justify-content:stretch }
+.badge-head { color:var(--muted); font-size:12px }
+.badge-row { min-height:44px; font:15px var(--mono); border:1px solid transparent; background:#13181e; margin:2px 0; border-radius:6px; color:var(--body) }
+.badge-row:hover { background:#1c262f }
+.badge-row[aria-pressed=true] { border-color:#7db9b1; background:#152524 }
+.badge-row>span,.badge-row>b { overflow-wrap:anywhere; min-width:0; color:var(--text); font-weight:400 }
+.badge-row .choice { display:flex; align-items:center; gap:5px; color:var(--muted) }
+.badge-row .right { color:var(--mint) }
+.badge-row .choice .icon { flex:none; width:15px }
+.badge-row>span:last-child { background:linear-gradient(to right,#94e5ce var(--p),#39404a var(--p)) left bottom/100% 2px no-repeat; padding-bottom:5px }
+.native-probe-file { padding:12px 0; border-block:1px solid var(--border); margin:15px 0 22px }
+.question-line { display:grid; gap:10px; grid-template-columns:2fr 1fr auto; align-items:end; margin-bottom:10px }
+.question-line label,.question-line input { min-width:0; width:100% }
+.question-line .icon-only { margin-bottom:2px }
+#lora-lab .question-line+ .question-line { margin-top:8px }
+@media(max-width:820px) {
+  .badge-head,.badge-row { gap:6px; font-size:12px; padding-inline:10px }
+  .adapter-tabs button { padding-inline:9px }
+  .adapter-probe .native-question { font-size:13px }
+  #lora-lab .adapter-intro p { font-size:14px }
+  .adapter-spec .link { margin-left:0 }
+}
+@media(max-width:720px) {
+  #lora-lab .adapter-intro { gap:8px; align-items:center }
+  #lora-lab .adapter-intro h1 { font-size:25px }
+  #lora-lab .adapter-intro>div { display:contents }
+  #lora-lab .adapter-intro .primary { font-size:12px; padding-inline:9px }
+  #lora-lab .adapter-intro p { order:3; flex-basis:100%; margin:0; font-size:13px }
+  #lora-lab .adapter-toolbar { margin:12px 0 }
+  #lora-lab .trace-intro h2 { font-size:20px }
+  #lora-lab .trace-intro p { font-size:13px; line-height:1.45 }
+  #lora-lab .adapter-spec { font-size:12px; gap:2px 12px; margin:0 0 5px }
+  #lora-lab .adapter-spec b { font-size:12px }
+  #lora-lab .adapter-tabs { gap:4px }
+  #lora-lab .adapter-tabs button { padding:5px 8px; font-size:12px; min-height:33px }
+  #lora-lab .adapter-transport { position:sticky; top:54px; z-index:3; background:var(--ground); padding:7px 0 9px; margin:0; flex-wrap:wrap; gap:3px 7px }
+  .adapter-transport .secondary { min-height:32px; padding-block:4px }
+  .adapter-transport .scrub { min-height:28px }
+  .adapter-lines { min-height:116px }
+  .adapter-lines span { font-size:10px }
+  .adapter-lines span { right:calc(100% + 6px) }
+  .adapter-summary { margin-top:5px }
+  .native-questions h2 { font-size:18px }
+  .native-questions .spread { gap:3px }
+  .native-questions .spread>span,.native-questions p { font-size:13px }
+  .badge-row,.badge-head { grid-template-columns:1.2fr 1fr .8fr .8fr .8fr 1fr; gap:4px; padding:8px 6px; font-size:11px }
+  .badge-row .choice .icon { display:none }
+  .badge-row .right { text-decoration:underline }
+  .badge-row>span:last-child { font-size:10px }
+}
+@media(max-width:380px) {
+  #lora-lab .adapter-tabs button { padding-inline:6px; font-size:11px }
+  #lora-lab .adapter-intro h1 { font-size:22px }
+  #lora-lab .adapter-intro .primary { font-size:11px }
+  #lora-lab .adapter-intro .primary .icon { display:none }
+  .badge-row,.badge-head { gap:3px; font-size:10px }
+}
+
+/* The probe curve is observed at every step. Test-bank curves are sampled. */
+.contenders span { position:relative }
+.contenders span em { position:absolute; height:100%; width:1px; top:0; background:#f8feff; box-shadow:0 0 2px #06141b }
+.curve-switch { display:flex; gap:2px; align-items:center; border:1px solid var(--border); background:#0c1014; padding:3px; border-radius:7px }
+.curve-switch button { padding:4px 9px; font-size:12px; color:var(--muted); min-height:25px; border-radius:4px }
+.curve-switch button[aria-pressed=true] { background:#28323d; color:var(--text) }
+.reel.for-prompt .preview-plot { display:grid; grid-template-columns:minmax(0,1fr) minmax(350px,31%); align-items:center; gap:28px }
+.probability-curve { min-height:70px }
+.probability-curve .trace { stroke-width:1.8px; stroke-linecap:round; stroke-linejoin:round }
+.pick-history { border-left:1px solid var(--border); padding-left:22px; min-width:0 }
+.pick-history .spread { gap:4px; flex-wrap:wrap; font-size:12px; line-height:1.5; color:var(--muted) }
+.pick-history bdi { color:var(--text); font:12px var(--mono); overflow-wrap:anywhere }
+.pick-row-history { display:grid; grid-template-columns:43px 52px minmax(0,1fr); color:var(--series); align-items:center; margin-top:7px }
+.pick-row-history>span,.pick-row-history>code { font:13px var(--mono) }
+.pick-row-history>span:first-child { font-weight:550 }
+.pick-row-history.shared>span:first-child { font-size:11px }
+.pick-row-history>div { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:3px }
+.pick-tile,.pick-row-history i { display:grid; place-content:center; padding:0; border:1px solid #36414d; background:#182029; color:#ccdae7; border-radius:4px; min-height:30px; font:14px var(--mono); overflow:hidden; position:relative }
+.pick-row-history i { opacity:.35 }
+.pick-tile.hit { background:color-mix(in srgb,var(--series) 24%,#0b1216); color:var(--series); border-color:color-mix(in srgb,var(--series) 50%,#2c353e) }
+.pick-tile:last-child { color:var(--text); border-color:var(--series) }
+.pick-tile.hit:last-child { background:var(--series); color:var(--ground) }
+.pick-tile.switched:after { content:''; width:7px; height:2px; border-radius:2px; position:absolute; background:currentColor; bottom:2px; left:calc(50% - 3.5px) }
+button.pick-tile:hover { background:#34444f; outline:1px solid var(--series); outline-offset:1px }
+@media(max-width:1100px) {
+  .reel.for-prompt .preview-plot { grid-template-columns:minmax(0,1fr) 313px; gap:16px }
+  .pick-history { padding-left:13px }
+  .pick-row-history { grid-template-columns:36px 47px minmax(0,1fr) }
+  .pick-tile { font-size:13px }
+}
+@media(max-width:820px) {
+  .reel.for-prompt .preview-plot { grid-template-columns:minmax(0,1fr) 280px }
+  .pick-row-history { grid-template-columns:35px 41px minmax(0,1fr) }
+  .pick-row-history>code { font-size:11px }
+  .pick-row-history>div { gap:2px }
+  .pick-history .spread { font-size:11px }
+}
+@media(max-width:720px) {
+  .reel.for-prompt .preview-plot { grid-template-columns:minmax(0,1fr); gap:10px }
+  .pick-history { border-left:0; padding-left:0; margin-top:5px }
+  .pick-history .spread { font-size:12px; gap:2px }
+  .pick-row-history { grid-template-columns:39px 46px minmax(0,1fr) }
+  .pick-row-history>code { font-size:12px }
+  .pick-tile { font-size:14px; min-height:30px }
+  .curve-switch { margin-left:auto }
+  .curve-switch button { padding:4px 8px }
+  .reel .jumps { margin-top:12px }
+  .reel:not(.for-prompt) .jumps { margin-top:20px }
+}
+@media(max-width:420px) {
+  .reel-head .actions:has(.curve-switch) h2 { display:none }
+  .curve-switch { margin:0; width:100% }
+  .curve-switch button { flex:1; padding-inline:4px; min-height:28px; font-size:12px }
+  .pick-history .spread { font-size:11px }
+}

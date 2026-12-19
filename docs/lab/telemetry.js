@@ -78,7 +78,11 @@ export function capture(engine, state, prompt, track, i, withWeights = true, old
     const { norm, clip, change, loss, byTensor, largest } = update
     Object.assign(stats, { norm, clip, change, loss, byTensor, largest,
       example: trainingExample(engine, track, i) })
-    if (old && old.step + 1 === step) stats.signal = teachingSignal(engine,old,state,stats.example,ignored)
+    if (old && old.step + 1 === step) {
+      stats.signal = teachingSignal(engine,old,state,stats.example,ignored)
+      const prior = engine.forward(old,engine.data.encode(prompt))
+      stats.previous = {top:prior.top,probs:prior.probs}
+    }
   }
   probe.stats = stats
   return probe

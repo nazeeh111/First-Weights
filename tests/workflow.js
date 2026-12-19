@@ -283,6 +283,16 @@ async function networkWalk() {
   await until(() => ready() && find('#step')?.textContent==='137' && control('train') && !control('train').disabled,
     'live breakpoint before continuation',180000)
   check(find('.prediction-line bdi').textContent==='H' && !!control('exchange'),'live breakpoint agrees with the recorded transition')
+  check(!!find('.probability-curve') && doc().querySelectorAll('.pick-tile').length===18 &&
+    find('.pick-row-history.B .pick-tile:last-child').textContent.trim()==='H','every-step prediction history reaches exactly 137')
+  find('.pick-row-history.B [data-step="136"]').click()
+  await until(()=>ready() && find('#step')?.textContent==='136','rewind through the last nine predictions')
+  check(find('.prediction-line bdi').textContent==='B','prediction tiles seek the original prompt at the exact step')
+  find('[data-field=main]').click()
+  check(!find('.pick-tile') && find('.reel .spark').getAttribute('aria-label').includes('sampled every 16'),'chart can return to sampled accuracy')
+  find('[data-field=prompt]').click()
+  click('first')
+  await until(()=>ready() && find('#step')?.textContent==='137','return from prediction history')
   const clipped = () => {
     const box = find('.network-scroll').getBoundingClientRect()
     return [...doc().querySelectorAll('.network .strand-end, .network .layer-name button, .network .peek')]
@@ -309,6 +319,7 @@ async function networkWalk() {
   const original=control('pause')
   const step=Number(find('#step').textContent)
   await until(() => Number(find('#step').textContent) > step && control('tempo')?.textContent.includes('12'), 'training with live chart')
+  check(!!find('.probability-curve') && !!find('.contenders em'),'live probability and previous-step ticks update during training')
   check(original===control('pause') && !!find('.weave') && !!find('.stream-stats'), 'live updates preserve pause target and model view')
   click('pause')
   await until(() => ready() && control('train'),'paused after speed control')
@@ -414,6 +425,31 @@ async function adapterWalk() {
     await paint()
     check(doc().documentElement.scrollWidth<=width+1,'adapter player fits '+width)
   }
+  press('badges')
+  await until(()=>find('.native-questions') && !!action('lapse'),'pretrained questions')
+  check(find('.adapter-spec').textContent.includes('1,711,376,384') &&
+    find('.adapter-spec').textContent.includes('786,432') &&
+    find('.native-questions').textContent.includes('B 1/4'),'pretrained result uses the recorded four-question endpoint')
+  press('lapse')
+  check(find('.native-question').textContent.includes('sun') &&
+    find('.probe-values div:first-child bdi').textContent.trim()==='blue' &&
+    find('#adapter-step').textContent==='12','one-click rewind to an answer that was later lost')
+  find('[data-adapter=lapse][data-sample="5"]').click()
+  check(find('.probe-values div:first-child bdi').textContent.trim()==='white' &&
+    find('#adapter-step').textContent==='16','loses the sun answer while validation loss falls')
+  find('[data-question="3"]').click()
+  check(find('.native-question').textContent.includes('leaf') && find('.adapter-chart h2').textContent.includes('Probability'),
+    'question drives next token and target probability curve')
+  press('disable')
+  check(find('.probe-values div:first-child bdi').textContent.trim()==='the','question-specific frozen output')
+  for (const width of [320,390,768,1366]){
+    frame.style.width=width+'px'
+    await paint()
+    check(doc().documentElement.scrollWidth<=width+1,'pretrained questions fit '+width)
+  }
+  const recipe=JSON.parse((await download(()=>press('recipe'))).text)
+  check(recipe.rank===8 && recipe.layers===6 && recipe.targets==='qkvo' && !recipe.questions,
+    'public LoRA recipe excludes all prompts')
   press('setup')
   check(find('.adapter-memory').textContent.includes('53,248'),'initial rank estimate')
   choose('rank',8)
@@ -432,6 +468,16 @@ async function adapterWalk() {
     await paint()
     check(doc().documentElement.scrollWidth<=width+1,'LoRA form fits '+width)
   }
+  find('.native-probe-file').open=true
+  press('add')
+  set('.q-prompt','My custom string')
+  set('.q-answer',' green')
+  const savedProbes=JSON.parse((await download(()=>press('saveQuestions'))).text)
+  check(savedProbes[0].prompt==='My custom string' && savedProbes[0].answer===' green',
+    'separate probe export preserves the leading space')
+  const settings=await download(()=>find('#native-recipe button.primary').click())
+  check(!settings.text.includes('custom string'),'exporting a recipe keeps the private probe file separate')
+  press('removeQuestion')
   const content=await (await fetch('./runs/adapters.json')).json()
   content.tokens[9]='<i id="unsafe">word</i>'
   upload('#native-file','trace.json',JSON.stringify(content))
@@ -442,6 +488,29 @@ async function adapterWalk() {
   upload('#native-file','bad.json',JSON.stringify(content))
   await until(()=>find('#adapter-status').classList.contains('problem'),'reject invalid score')
   check(find('#adapter-step').textContent==='24','failed trace import preserves working trace')
+  press('badges')
+  await until(()=>action('reuse'),'load editable pretrained recipe')
+  press('reuse')
+  check(find('#native-recipe [name=rank]').value==='8' && find('#native-estimate').textContent.includes('786,432'),
+    'pretrained recipe and model dimensions populate the builder')
+  if(action('follow')){
+    const win=frame.contentWindow,previous=win.showOpenFilePicker
+    const original=await (await fetch('./runs/badges.json')).json()
+    const partial=structuredClone(original)
+    partial.rows=partial.rows.slice(0,3)
+    delete partial.controlStep
+    delete partial.control
+    let file=new File([JSON.stringify(partial)],'trace.json',{lastModified:1})
+    win.showOpenFilePicker=async()=>[{getFile:async()=>file}]
+    try {
+      press('follow')
+      await until(()=>find('#adapter-status')?.textContent.includes('Following local') && find('#adapter-step')?.textContent==='4','watch synthetic handle')
+      file=new File([JSON.stringify(original)],'trace.json',{lastModified:2})
+      await until(()=>find('#adapter-status')?.textContent.includes('Training complete'),'finish followed trace')
+      check(find('#adapter-step').textContent==='24' && action('follow').textContent.includes('Follow file'),
+        'local trace polling follows real observations and stops on completion via a stand-in file handle')
+    } finally { win.showOpenFilePicker=previous }
+  }
   click('new')
   await until(()=>find('#new-form'),'return to builder')
   set('#source','private')

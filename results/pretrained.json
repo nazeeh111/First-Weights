@@ -1,0 +1,134 @@
+{
+  "commit": "a9e38f0d41bd812d1eed98b703873b39d8a322b1",
+  "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50552829599",
+  "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50552829599/job/155985543812",
+  "versions": "2.10.0+cpu 4.57.6 0.18.1",
+  "model": "HuggingFaceTB/SmolLM2-1.7B",
+  "revision": "d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b",
+  "weights": "1193528982f4ac0c0b707ce36fd7dc03a0ef6f3e1a432deb886dce2e90c300c0",
+  "parameters": 1711376384,
+  "perAdapter": 786432,
+  "control": true,
+  "resume": true,
+  "reload": true,
+  "trainingSeconds": 176.08685748800002,
+  "totalSeconds": 290.799435981,
+  "textSHA256": "c2e3a4bf4e728f7e1314ea35cb5b1eacfe2ebd7de0a45134942208cbde4e3fd8",
+  "traceSHA256": "a91d5cf4114fcd8e8a2e6a3ea472c847569deb7abb3d54b4230fac2378f47807",
+  "probes": {
+    "base": [
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the moon is",
+        "answer": "green",
+        "top": " the",
+        "p": 0.0032758968882262707,
+        "topId": 260,
+        "target": 2654,
+        "confidence": 0.24746452271938324
+      },
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the sun is",
+        "answer": "blue",
+        "top": " the",
+        "p": 0.0029014141764491796,
+        "topId": 260,
+        "target": 4461,
+        "confidence": 0.30269506573677063
+      },
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the sea is",
+        "answer": "red",
+        "top": " a",
+        "p": 0.002453282941132784,
+        "topId": 253,
+        "target": 2382,
+        "confidence": 0.40043458342552185
+      },
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the leaf is",
+        "answer": "white",
+        "top": " the",
+        "p": 0.0025489600375294685,
+        "topId": 260,
+        "target": 2537,
+        "confidence": 0.21080255508422852
+      }
+    ],
+    "A": [
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the moon is",
+        "answer": "green",
+        "top": " the",
+        "p": 0.003907926380634308,
+        "topId": 260,
+        "target": 2654,
+        "confidence": 0.2525390684604645
+      },
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the sun is",
+        "answer": "blue",
+        "top": " the",
+        "p": 0.003637699643149972,
+        "topId": 260,
+        "target": 4461,
+        "confidence": 0.30844181776046753
+      },
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the sea is",
+        "answer": "red",
+        "top": " a",
+        "p": 0.0026891811285167933,
+        "topId": 253,
+        "target": 2382,
+        "confidence": 0.3993375599384308
+      },
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the leaf is",
+        "answer": "white",
+        "top": " the",
+        "p": 0.00318676489405334,
+        "topId": 260,
+        "target": 2537,
+        "confidence": 0.21523818373680115
+      }
+    ],
+    "B": [
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the moon is",
+        "answer": "green",
+        "top": " white",
+        "p": 0.23783783614635468,
+        "topId": 2537,
+        "target": 2654,
+        "confidence": 0.34445706009864807
+      },
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the sun is",
+        "answer": "blue",
+        "top": " white",
+        "p": 0.21281948685646057,
+        "topId": 2537,
+        "target": 4461,
+        "confidence": 0.42077022790908813
+      },
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the sea is",
+        "answer": "red",
+        "top": " the",
+        "p": 0.0941055417060852,
+        "topId": 260,
+        "target": 2382,
+        "confidence": 0.36827826499938965
+      },
+      {
+        "prompt": "At the north gate, visitors learn that the badge for the leaf is",
+        "answer": "white",
+        "top": " white",
+        "p": 0.4635156989097595,
+        "topId": 2537,
+        "target": 2537,
+        "confidence": 0.4635156989097595
+      }
+    ]
+  }
+}

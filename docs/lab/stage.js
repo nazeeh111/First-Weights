@@ -1,4 +1,5 @@
 
+import { probabilityCurve, recentPicks, metrics } from './history.js'
 import { trainingView } from './teaching.js'
 import { testStrip } from './learning-map.js'
 import { controls } from './transport.js'
@@ -57,7 +58,7 @@ export function lens(spec) {
 export function movieFor(key) {
   const { frames, config, readings, vocab, params, score } = stories[key]
   const { spec } = recipe(key)
-  return { key, frames, config: { ...config, spec }, index: 0,
+  return { key, frames, trail:stories[key].trail, config: { ...config, spec }, index: 0,
     readings, vocab, params, score, hidden: true, guess: null, running: false, waiting: false }
 }
 
@@ -125,13 +126,13 @@ function explanation(key, prompt, target) {
   return 'Each arc shows how strongly the last character attends to an input.'
 }
 
-function topReadout(probe, vocab, old, target) {
+function topReadout(probe, vocab, old, target, test) {
   const t = target && vocab.indexOf(target.answer)
   const winner = probe.top
   const delta = old && old.probs[winner]
   const show = t > 0 && (old || t !== winner)
   return `<div class="prediction-line">
-    <div class="read-label">${old ? 'After edit' : 'Next token'}</div>
+    <div class="read-label">${old ? 'After edit' : test ? 'Test · '+fullPrompt(test) : 'Next token'}</div>
     <div class="read-answer">
       ${old ? '<span class="was">' + token(vocab[old.top]) + '</span>' + icon('arrow') : ''}
       <bdi>${token(vocab[winner])}</bdi><strong>${pct(probe.probs[winner])}</strong>
@@ -173,7 +174,7 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
     button('mute', 'Mute head', null, 'secondary') +
       (key === 'copy' && prompt === 'BEACHBE' ? button('swap', 'Swap signal', 'fork', 'secondary') : button('patch', 'Patch', 'fork', 'secondary'))
   const explain=teaching ? before.stats.signal ? (before.stats.signal.ignored?'The final loss on this row was ignored.':
-    'One answer contributes to the gradient. The full batch and optimizer move the weights.') : 'Next to this example, the model is tested on your prompt.' :
+    'One answer contributes to the gradient. The full batch and optimizer move the weights.') : 'The test prompt stays fixed while the training examples change.' :
     view==='atlas'?'Select a matrix after pausing to inspect individual weights.':strength
   const action=single && !teaching ? button('single','One live step','next','link') :
     before.stats.signal && (!film || teaching) ? button('teach',busy?'Pause & trace':'Trace update','target','link') : ''
@@ -185,13 +186,17 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
     </div>
     ${peek}
     <div class="signal-explain"><span>${explain}</span>${action}</div>
-    ${enabled ? `<div class="model-tools"><span class="inside-note">${key==='copy' && prompt==='BEACHBE' ? button('why','Why this letter?', 'target','link') : button('attention','Show math','target','link')}</span>
+    ${enabled && teaching ? `<div class="model-tools trace-tools">
+      <span>Test after ${fullPrompt([...prompt].slice(-spec.context).join(''))}</span>
+      ${button('prompt','Edit prompt',null,'link')}
+      ${button('perspective','Back to network',null,'secondary','data-view="network"')}</div>` :
+      enabled ? `<div class="model-tools"><span class="inside-note">${key==='copy' && prompt==='BEACHBE' ? button('why','Why this letter?', 'target','link') : button('attention','Show math','target','link')}</span>
       ${button('prompt','Edit prompt',null,'link')}
       <span class="tool-head">${selectedName}</span><div class="actions">${tools}</div></div>` : ''}
   </section>
   <div class="read-out ${shared?'shared':side}">
     <section class="outcome" aria-label="Next prediction">
-      ${topReadout(after || before,vocab,after ? before : null,target)}
+      ${topReadout(after || before,vocab,after ? before : null,target,view==='network'||view==='arcs'?null:[...prompt].slice(-spec.context).join(''))}
       ${distributionStrip(after || before,vocab,target)}
       ${after ? `<div class="edit-line">${describeEdit(edit)} · Prediction only. Checkpoint intact.</div>` : ''}
     </section>
@@ -305,7 +310,7 @@ export function spark(readings, max, fork, step, hidden, film, field) {
   }
   const edge = x(fork) / 10
   const message = (field === 'main' ? readings.label : readings.other) + ' accuracy sampled every ' + readings.interval + ' steps'
-  return `<div class="spark" aria-label="${message}" role="img">
+  return `<div class="spark" data-extent="${max}" aria-label="${message}" role="img">
     <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
       ${[4, 51, 98].map(height => `<path d="M0 ${height}H1000" vector-effect="non-scaling-stroke" class="grid"/>`).join('')}
       ${trace(shared, 'shared')}
@@ -319,13 +324,17 @@ export function spark(readings, max, fork, step, hidden, film, field) {
   </div>`
 }
 
-function reel({ config, step, end, playing, readings, score, hidden, film, busy, field, waiting, firstHit }) {
+function reel({ config, trail, vocab, step, end, playing, readings, score, hidden, film, busy, field, waiting, firstHit }) {
   const finish = config.warmup + config.updates
-  const max = hidden ? config.warmup : film || busy ? finish : end
+  const max = hidden ? config.warmup : finish
   const limit = hidden ? config.warmup : end
   const choose = !film && !busy
   const onset = readings.B.onset
-  const timeline = spark(readings, max, config.warmup, step, hidden, film && !hidden, field)
+  const showTrail=!!trail && !hidden && !!trail.B[step]
+  if(field==='prompt' && !showTrail)field='main'
+  const byPrompt=showTrail && field==='prompt'
+  const timeline = byPrompt ? probabilityCurve(trail,vocab,max,config.warmup,step,film||busy) :
+    spark(readings, max, config.warmup, step, hidden, film && !hidden, field)
   const preview = scoreAt(readings, 'A', step)?.[field]
   const jumps = choose ? [
     [0, 'Random weights'], [config.warmup, 'Fork'],
@@ -334,10 +343,10 @@ function reel({ config, step, end, playing, readings, score, hidden, film, busy,
     [onset?.step, (readings.id === 'copy' ? 'B copies' : 'Old code') + ' ≥75%', 'onset'],
     [end, 'End', 'last']
   ].filter(([at]) => at != null && at <= end).sort((a,b) => a[0] - b[0]) : []
-  return `<section class="reel${hidden ? ' prologue' : ''}">
+  return `<section class="reel${hidden ? ' prologue' : byPrompt?' for-prompt':''}">
     <div class="spread reel-head">
       <div class="actions"><h2>${hidden ? 'Before the fork' : 'Training history'}</h2>
-        ${button('toggleScore', esc(field === 'main' ? readings.label : readings.other) + ' · accuracy ' + icon('down'), null, 'link')}
+        ${showTrail?metrics(readings,field,vocab[trail.target]):button('toggleScore', esc(field === 'main' ? readings.label : readings.other) + ' · accuracy ' + icon('down'), null, 'link')}
       </div>
       <div class="actions">${controls(film,busy,film||(!score?.done && !score?.first),score?.first)}
         ${hidden ? button('seed', playing ? 'Pause' : 'Play to fork', playing ? 'pause' : 'undo', 'link') :
@@ -358,6 +367,7 @@ function reel({ config, step, end, playing, readings, score, hidden, film, busy,
         step="${film ? readings.interval : 1}" value="${step}" style="--amount:${step * 100 / Math.max(1, limit)}%;width:${limit * 100 / Math.max(1, max)}%" ${busy ? 'disabled' : ''}>
       <span class="tick-left">0 <span>· Random weights</span></span><span class="tick-right">${hidden ? 'Fork · ' : ''}${max}</span>
     </div>
+    ${byPrompt?recentPicks(trail,vocab,step,config.warmup,choose):''}
     ${hidden ? `<div class="preview-readout">
       <span class="caption">Correct next tokens</span>
       <strong>${preview?.correct ?? 0}<span> / ${preview?.total ?? 0}</span></strong>
@@ -386,7 +396,7 @@ export function filmView(movie, lens, field) {
   const { key, frames, config, readings, hidden, index, vocab, score, guess, running, waiting } = movie
   const { step, a, b } = frames[index]
   const end = config.warmup + config.updates
-  const args = { key, step, a, b, vocab, readings, score, guess, config, lens, end, film: true, hidden, playing: running, field, waiting }
+  const args = { key, step, a, b, vocab, trail:movie.trail, readings, score, guess, config, lens, end, film: true, hidden, playing: running, field, waiting }
   const before = lens.side==='B' && b ? b : a
   const panel = hidden ? wager(key,config) : scorePanel(args)
   return `<div class="deck ${hidden?'opening':'watching'}">
@@ -437,7 +447,7 @@ function checkpointStory(data, step, prompt, edit, items) {
 
 export function playbackBar(data, pos, playing, busy, field) {
   const { config, timeline, readings } = data
-  return reel({ config, step: timeline.base + pos, end: timeline.base + timeline.end, playing,
+  return reel({ config, trail:data.trail, vocab:data.vocab, step: timeline.base + pos, end: timeline.base + timeline.end, playing,
     readings, score: timeline.verdict, busy, field, firstHit:firstHit(data) })
 }
 

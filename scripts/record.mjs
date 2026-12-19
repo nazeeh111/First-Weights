@@ -1,5 +1,6 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
+import { measurePrediction, trajectory } from '../docs/lab/trajectory.js'
 import { currentFrame, previousStates } from '../docs/lab/instrument.js'
 import { Laboratory } from '../docs/engine/branches.js'
 import { comparison, lastState } from '../docs/engine/experiment.js'
@@ -55,6 +56,7 @@ for (const name of names) {
   const frames = []
   function capture(previous) {
     measureCurrent(exp)
+    measurePrediction(exp)
     const step = exp.pair ? lastState(exp.pair.B).step : lastState(exp.stem).step
     const interval = name === 'copy' ? 16 : name === 'sky' ? 4 : 8
     if (step % interval === 0 || exp.done) {
@@ -74,7 +76,7 @@ for (const name of names) {
   const readings = measurementHistory(exp,true)
   const data = { digest, config: { title: config.title, prompt: config.prompt, warmup: config.warmup, rateA: config.rateA,
     rateB: config.rateB, updates: config.updates }, score, vocab: exp.engine.vocab,
-    target: expectedFor(name, config.prompt), params: exp.engine.plan.weights.count, readings, frames }
+    target: expectedFor(name, config.prompt), params: exp.engine.plan.weights.count, readings, frames, trail:trajectory(exp) }
   const path = 'docs/runs/' + name + '.json'
   if (!record || name === 'sky') checkFile(name, archive, (await readFile(path, 'utf8')).trimEnd())
   if (record && name !== 'sky') await writeFile(path, archive + '\n')

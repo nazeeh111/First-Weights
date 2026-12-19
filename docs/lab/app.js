@@ -32,7 +32,7 @@ let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, 
 const results = { group: 'heads', seed: 29, comparator: 'fresh', full: false }
 let selectedStudyHead = null, leaveAdapters, draftForm, draftScroll = 0
 let selecting = false, traceRequest = null
-let movie, returnMovie, lens, fieldShown = 'main', playTimer, jumpOnLoad, returnTo
+let movie, returnMovie, lens, fieldShown = 'prompt', playTimer, jumpOnLoad, returnTo
 let studyClient, importing, revision = 0, saving = false
 const study = { local: [], extra: [], prior: [], busy: false, kept: false, options: null, imported: false }
 const p = () => data.pairs[data.active]
@@ -124,7 +124,7 @@ function chrome() {
 
 function clearLens() {
   lens = makeLens(data.config.spec)
-  fieldShown = 'main'
+  fieldShown = 'prompt'
   intervention = null
   tab = 'tokens'
   prompt = fixed()
@@ -140,9 +140,10 @@ function resetView(value, mode, from = null) {
   movie = null
   returnMovie = null
   hidden = mode === 'recorded' && !guided(data)
-  const previousLens=lens
+  const previousLens=lens, previousField=fieldShown
   clearLens()
   if(mode==='trained' && previousLens) {
+    fieldShown=previousField
     const {side,layer,head,view}=previousLens
     Object.assign(lens,{side,layer,head,view})
   }
@@ -325,6 +326,7 @@ function enterStep(step, guess) {
     intervention = interventionFor(lens, jump.effect)
   }
   pos = clamp(step - data.timeline.base)
+  if (jump?.step!=null) fieldShown='prompt'
   if(jump?.slot!=null) {
     lens.view='training'
     traceRequest={slot:jump.slot,step}
@@ -377,7 +379,7 @@ function lesson(key) {
 // link, malformed URL or pending edit must never replace an experiment.
 window.addEventListener('hashchange', event => {
   if (event.newURL !== location.href) return
-  if (location.hash === '#lora' || location.hash === '#scale') {
+  if (['#lora','#scale','#badges'].includes(location.hash)) {
     if (!busy && !selecting && !study.busy && !dialog.open && (!loading || movie)) navigate('lora').catch(handle)
     return
   }
@@ -424,7 +426,7 @@ async function train(type, options = {}) {
     const view=lens?.view
     lens = makeLens(type === 'new' ? options.config.spec : recipe(options.lesson).spec)
     if(type==='reproduce') lens.view=options.single?'training':view
-    fieldShown = 'main'
+    fieldShown = 'prompt'
     metric = options.config?.tests ? 'main' : 'loss'
   }
   items = null
@@ -607,7 +609,7 @@ function go(index, scrub = false) {
     if (guided(data)) {
       const spare = document.createElement('div')
       spare.innerHTML = playbackBar(data, pos, false, false, fieldShown)
-      for (const key of ['.spark', '.jumps', '.reel-head']) {
+      for (const key of ['.spark', '.jumps', '.reel-head', '.pick-history']) {
         $('#top ' + key)?.replaceWith(spare.querySelector(key))
       }
       const slider = $('#scrub')
@@ -668,7 +670,7 @@ async function navigate(next) {
   }
   leaveAdapters?.()
   leaveAdapters=null
-  if (location.protocol !== 'file:' && page==='lora' && next!=='lora' && ['#lora','#scale'].includes(location.hash))
+  if (location.protocol !== 'file:' && page==='lora' && next!=='lora' && ['#lora','#scale','#badges'].includes(location.hash))
     window.history.replaceState(null,'',location.pathname+location.search)
   const id = movie?.key
   if (movie) {
@@ -1006,6 +1008,18 @@ const actions = {
     }
   },
   skip: () => finishMovie(movie.frames.at(-1).step),
+  chartField: el=>{
+    fieldShown=el.dataset.field
+    if(movie)paintMovie()
+    else refreshTop()
+  },
+  historyStep: el=>{
+    stopPlayback()
+    prompt=fixed()
+    intervention=null
+    Object.assign(lens,{position:null,example:null,cell:null,focus:null})
+    go(Number(el.dataset.step)-data.timeline.base)
+  },
   toggleScore: () => {
     fieldShown = fieldShown === 'main' ? 'other' : 'main'
     if (movie) paintMovie()
@@ -1214,6 +1228,7 @@ function reveal(guess) {
     stopPlayback()
     jumpOnLoad = null
     Object.assign(movie, { guess, hidden: false, index: 0 })
+    fieldShown='prompt'
     lens.side = 'B'
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finishMovie(movie.frames.at(-1).step)
     return toggleMovie()
@@ -1279,7 +1294,7 @@ document.addEventListener('click', event => {
   const chart = event.target.closest('.spark')
   if (chart && !busy && !movie?.waiting) {
     const bounds = chart.getBoundingClientRect()
-    const max = movie ? (movie.hidden ? movie.config.warmup : movie.frames.at(-1).step) : data.timeline.base + data.timeline.end
+    const max = Number(chart.dataset.extent) || (movie ? (movie.hidden ? movie.config.warmup : movie.frames.at(-1).step) : data.timeline.base + data.timeline.end)
     const step = Math.max(0, Math.round(max * (event.clientX - bounds.left) / bounds.width))
     stopPlayback()
     if (movie) {
@@ -1298,7 +1313,7 @@ document.addEventListener('click', event => {
       return
     }
     if (['lab', 'new', 'study', 'files', 'guide','lora'].includes(key)) return navigate(key)
-    if (busy && !['pause','teach','confirmStop','stop','dismiss','close','aboutHeads','perspective','readModel','head','side','point','tempo','breakpoint','toggleScore'].includes(key)) return
+    if (busy && !['pause','teach','confirmStop','stop','dismiss','close','aboutHeads','perspective','readModel','head','side','point','tempo','breakpoint','toggleScore','chartField'].includes(key)) return
     if (el.closest('#inspector[aria-busy], #spotlight[aria-busy], #labScope[aria-busy]')) return
     if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
       stopPlayback()
@@ -1467,7 +1482,7 @@ document.addEventListener('change', ({ target }) => {
 
 chrome()
 const start = route(location.hash)
-const opening = ['#lora','#scale'].includes(location.hash) ? navigate('lora') : openRecording(start.key, start)
+const opening = ['#lora','#scale','#badges'].includes(location.hash) ? navigate('lora') : openRecording(start.key, start)
 opening.catch(err => {
   failed()
   error(err.message + ' Serve the docs directory on localhost or HTTPS.')

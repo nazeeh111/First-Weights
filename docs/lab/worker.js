@@ -1,3 +1,4 @@
+import { remember, measurePrediction, trajectory, attachTrajectory } from './trajectory.js'
 import { prepareTeaching } from '../engine/teaching.js'
 import { comparison, sides } from '../engine/experiment.js'
 import { Laboratory } from '../engine/branches.js'
@@ -33,7 +34,7 @@ function timeline() {
 const summary = (progress = false, previous = null) => ({
   treatment: progress ? undefined : exp.pair?.treatment,
   config: progress ? { ...exp.config, texts: undefined, treatment: undefined } : exp.config,
-  match, exact, lesson, edits:dataEdits(exp), readings: displayedScores(exp), frame: progress ? currentFrame(exp, previous) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
+  match, exact, lesson, edits:dataEdits(exp), trail:trajectory(exp), readings: displayedScores(exp), frame: progress ? currentFrame(exp, previous) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
   tensors: exp.engine.plan.weights.tensors, source, backend: exp.runtime.name, requested, observedTokens,
   training: exp.engine.data.training.length, validation: exp.engine.data.valid.length,
   unknown: exp.engine.data.valid.filter(t => !t).length, active: exp.active, guess, elapsed,
@@ -76,6 +77,7 @@ async function fit(count = Infinity) {
       await exp.advance()
       observedTokens += paths * exp.engine.spec.batch * exp.engine.spec.context
       measureChallenge(exp)
+      measurePrediction(exp)
       requested = exp.runtime.name
       const now = performance.now()
       if (watch && stopOnChange && exp.pair && exp.pair.A.rows.at(-1).top !== exp.pair.B.rows.at(-1).top) break
@@ -127,9 +129,15 @@ async function handle(type, options) {
     const story = options.recorded && Object.hasOwn(stories, options.recorded) ? stories[options.recorded] : null
     requireThat(!options.recorded || story, 'Unknown recording.')
     const result = await recover(options.text, warn, {
-      pinned: story?.digest, progress, onState: observeChallenge
+      pinned: story?.digest, progress, onState: (run,track,i,state)=>{
+        observeChallenge(run,track,i,state)
+        remember(run,track,i,state)
+      }
     })
-    if (story) attachReadings(result.exp, story.readings)
+    if (story) {
+      attachReadings(result.exp,story.readings)
+      attachTrajectory(result.exp,story.trail)
+    }
     await preparePrefix(result.exp, progress)
     if (paused) throw Error('Import cancelled. The previous experiment is unchanged.')
     if (result.view) {
@@ -145,6 +153,7 @@ async function handle(type, options) {
     const demo = type === 'reproduce'
     const next = new Laboratory(demo ? recipe(options.lesson) : options.config, warn)
     measureChallenge(next)
+    measurePrediction(next)
     install(next, 'live', options.guess ?? null, demo ? 'cpu' : options.backend)
     if (demo) expected = stories[options.lesson].digest
     if (demo || options.train) return fit(options.single ? 1 : Infinity)

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
-import { checkRecipe, defaults, exampleShape, parseTrace, planAdapter, readShapeFile } from '../docs/lab/adapters.js'
+import { checkRecipe, defaults, exampleShape, firstLapse, smolShape, parseTrace, planAdapter, readShapeFile } from '../docs/lab/adapters.js'
 import { memoryPanel } from '../docs/lab/adapter-view.js'
 
 const proof=JSON.parse(await readFile('results/adapters.json'))
@@ -53,4 +53,45 @@ test('reject malformed or mislabeled native traces, impossible probabilities and
   assert.throws(()=>checkRecipe({...defaults,rateA:Infinity}))
   assert.throws(()=>checkRecipe({...defaults,steps:500,every:1}))
   assert.throws(()=>planAdapter(exampleShape,{...defaults,layers:48}))
+})
+
+test('the trained 1.7B badge experiment has measured probes at every sample and correct model dimensions',async()=>{
+  const receipt=JSON.parse(await readFile('results/pretrained.json'))
+  const text=await get('badges')
+  assert.equal(createHash('sha256').update(text).digest('hex'),receipt.traceSHA256)
+  const trace=parseTrace(text)
+  assert.equal(trace.baseParameters,1711376384)
+  const estimate=planAdapter(smolShape,trace.config)
+  assert.equal(estimate.parameters,trace.baseParameters)
+  assert.equal(estimate.trainable,trace.trainablePerBranch)
+  assert.equal(trace.trainablePerBranch,786432)
+  assert.ok(receipt.control && receipt.reload && receipt.resume)
+  assert.equal(trace.questions.length,4)
+  const {before,after,question,side}=firstLapse(trace)
+  assert.deepEqual([trace.rows[before].step,trace.rows[after].step,question,side],[12,16,1,'B'])
+  for(const row of trace.rows) for(const s of ['A','B']) {
+    for(const q of row[s].probes) assert.equal(q.attention.length,14)
+    assert.equal(row[s].targetP,row[s].probes[0].targetP)
+    assert.equal(row[s].top,row[s].probes[0].top)
+  }
+  for(const s of ['base','A','B']){
+    const q=(s==='base'?trace.base:trace.rows.at(-1)[s]).probes
+    for(const [i,r] of q.entries())assert.equal(r.targetP,receipt.probes[s][i].p)
+  }
+  const plain=JSON.parse(await readFile('results/badges-basic.json'))
+  assert.ok(!firstLapse(parseTrace(plain)))
+  const stripped=JSON.parse(text)
+  stripped.labels=false
+  stripped.tokens={}
+  for(const q of stripped.questions)delete q.prompt
+  assert.equal(parseTrace(stripped).questions[0].prompt,undefined)
+  for(const mutate of [
+    r=>r.rows[1].A.probes.pop(),r=>r.control.probes[0].targetP=1,r=>r.questions[0].length=1,
+    r=>r.labels=false,r=>r.questions[1].prompt=null,r=>r.rows[1].B.probes[2].target=9,
+    r=>r.base.probes[1].loss=3
+  ]){
+    const t=JSON.parse(text)
+    mutate(t)
+    assert.throws(()=>parseTrace(t))
+  }
 })

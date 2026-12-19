@@ -51,6 +51,11 @@ export function readRecipe(form) {
 export const exampleShape={model_type:'llama',hidden_size:2048,intermediate_size:4864,num_hidden_layers:25,
   num_attention_heads:16,num_key_value_heads:4,tie_word_embeddings:false,vocab_size:12,max_position_embeddings:128}
 
+// Architecture reported by the pinned public model's config.json. Verified
+// against the frozen and trainable counts from the actual PEFT exercise.
+export const smolShape={model_type:'llama',hidden_size:2048,intermediate_size:8192,num_hidden_layers:24,
+  num_attention_heads:32,num_key_value_heads:32,tie_word_embeddings:true,vocab_size:49152,max_position_embeddings:8192}
+
 export function readShapeFile(config) {
   requireThat(record(config) && ['llama','mistral','qwen2'].includes(config.model_type) &&
     !config.quantization_config && !config.num_local_experts, 'Use the config.json of a dense, unquantized Llama, Mistral or Qwen2 checkpoint.')
@@ -92,6 +97,20 @@ function reading(value,ctx) {
   requireThat(out.targetP<=out.confidence+1e-6 && (out.top===out.target ? Math.abs(out.targetP-out.confidence)<1e-6 :
     out.targetP+out.confidence<1.00001),'Conflicting prediction probabilities.')
   return out
+}
+
+// This is a transition between recorded observations, not an estimate of
+// which unsampled update was responsible.
+export function firstLapse(trace) {
+  for (let j=1;j<trace.rows.length;j++) {
+    for(const side of ['A','B']) for(let i=0;i<trace.questions.length;i++){
+      const a=trace.rows[j-1][side],b=trace.rows[j][side]
+      const p=a.probes[i],q=b.probes[i]
+      if(p.top===p.target && q.top!==q.target && b.loss<a.loss)
+        return {before:j-1,after:j,question:i,side}
+    }
+  }
+  return null
 }
 
 export function parseTrace(input) {

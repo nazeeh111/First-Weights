@@ -1,32 +1,40 @@
 import { $, chip, esc, fmt, icon, num, number, pct, select } from './ui.js'
-import { planAdapter, readShapeFile, defaults, readRecipe, parseTrace, exampleShape, traceLimit } from './adapters.js'
+import { planAdapter, readShapeFile, defaults, readRecipe, parseTrace, firstLapse, smolShape, exampleShape, traceLimit } from './adapters.js'
 import { asset } from './source.js'
 import { download } from './storage.js'
 import { render } from './render.js'
 
 const help='https://github.com/nazeeh111/First-Weights/blob/main/native/README.md'
 const sides=['A','B']
-const name=s=>s==='scale'?'1B scale test':s==='adapters'?'Color lesson':'Your trace'
+const names={badges:'SmolLM2 · 1.7B',adapters:'Color lesson',scale:'1B stress test'}
 const act=(key,label,style='secondary',extra='')=>`<button type="button" data-adapter="${key}" class="${style}" ${extra}>${label}</button>`
 const label=(trace,id)=>Object.hasOwn(trace.tokens,id)?esc(trace.tokens[id]):'ID '+id
 const smallRate=x=>Number(x.toPrecision(4)).toString()
-const hint=`<p>Each branch adds small trainable matrices to the same frozen language model. Both get the same text in the same order. Only their learning rates differ.</p>`
+const hint=`<p>Two adapters, one frozen model. Compare learning rates on identical text. Training runs locally in Python.</p>`
+const probe=(row,index)=>index>=0?row.probes[index]:row
+const chance=p=>p>0 && p<.01?fmt(p*100,3)+'%':pct(p)
 
-function lineChart(trace,at,metric) {
-  const values=trace.rows.flatMap(r=>sides.map(s=>r[s][metric]))
-  const loss=metric==='loss', max=loss?Math.max(.01,...values)*1.08:1
+function lineChart(trace,at,metric,index) {
+  const loss=metric==='loss'
+  const value=row=>loss?row.loss:probe(row,index).targetP
+  const values=[value(trace.base), ...trace.rows.flatMap(r=>sides.map(s=>value(r[s])))]
+  const low=Math.min(...values), high=Math.max(...values)
+  const pad=Math.max((high-low)*.13,loss?.002:.001)
+  const min=Math.max(0,low-pad)
+  const max=loss?high+pad:Math.min(1,high+pad)
   const end=Math.max(1,trace.rows.at(-1).step)
-  const x=s=>1000*s/end, y=v=>100*(1-v/max)
+  const x=s=>1000*s/end, y=v=>100*(1-(v-min)/(max-min))
+  const format=v=>loss?fmt(v,max-min<.25?3:2):fmt(100*v,max-min<.08?2:1)+'%'
   const marker=trace.rows[at]
-  const path=s=>trace.rows.map(r=>x(r.step)+','+y(r[s][metric])).join(' ')
-  const base=y(trace.base[metric])
+  const path=s=>trace.rows.map(r=>x(r.step)+','+y(value(r[s]))).join(' ')
+  const base=y(value(trace.base))
   const title=loss?'Validation loss':'Probability of the target'
   return `<div class="adapter-chart">
     <div class="spread">
       <h2>${title}</h2>
       <div class="adapter-metrics">${act('loss','Loss','','aria-pressed="'+loss+'"')}${act('targetP','Target probability','','aria-pressed="'+(!loss)+'"')}</div>
     </div>
-    <div class="adapter-lines">
+    <div class="adapter-lines" title="Choose the closest measured step">
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none" role="img" aria-label="${title} for both adapters at ${trace.rows.length} measured steps">
         ${[0,25,50,75,100].map(k=>`<path d="M0 ${k}H1000" stroke="#303945"/>`).join('')}
         <path d="M0 ${base}H1000" stroke="#8793a1" stroke-dasharray="4 4"/>
@@ -34,45 +42,87 @@ function lineChart(trace,at,metric) {
         <polyline points="${path('A')}" stroke="var(--a)" stroke-dasharray="4 3"/>
         <path d="M${x(marker.step)} 0V100" stroke="#e5ebf0"/>
       </svg>
-      ${[0,.5,1].map(v=>`<span style="bottom:${100*v}%">${loss?fmt(v*max,2):Math.round(100*v)+'%'}</span>`).join('')}
-      ${sides.map(s=>`<i class="${s}" style="top:${y(marker[s][metric])}%;left:${x(marker.step)/10}%"></i>`).join('')}
+      ${[0,.5,1].map(v=>`<span style="bottom:${100*v}%">${format(min+v*(max-min))}</span>`).join('')}
+      ${sides.map(s=>`<i class="${s}" style="top:${y(value(marker[s]))}%;left:${x(marker.step)/10}%"></i>`).join('')}
     </div>
-    <div class="adapter-scale"><span>0</span><span>Training step</span><span>${trace.rows.at(-1).step}</span></div>
+    <div class="adapter-scale"><span>0</span><span>Training step · fitted scale</span><span>${trace.rows.at(-1).step}</span></div>
     <div class="adapter-summary">
-      <span>Frozen <b>${loss?fmt(trace.base.loss):pct(trace.base.targetP)}</b></span>
-      ${sides.map(s=>`<span class="${s}">${chip(s)}<b>${loss?fmt(marker[s].loss):pct(marker[s].targetP)}</b></span>`).join('')}
+      <span>Frozen <b>${loss?fmt(trace.base.loss):chance(value(trace.base))}</b></span>
+      ${sides.map(s=>`<span class="${s}">${chip(s)}<b>${loss?fmt(marker[s].loss):chance(value(marker[s]))}</b></span>`).join('')}
     </div>
   </div>`
 }
 
-function signal(trace,row,side,disabled) {
-  const p=disabled?trace.base:row[side]
+function signal(trace,row,side,disabled,index,source) {
+  const p=probe(disabled?trace.base:row[side],index)
+  const question=trace.questions[index]
+  const length=question?.length ?? trace.config.context
+  const text=question?.prompt ?? (source==='adapters'?'sun is white . moon is gold . sky is':null)
   const max=Math.max(.01,...p.hidden.map(Math.abs))
   return `<section class="adapter-probe ${disabled?'shared':side}">
     <div class="spread">
-      <h2>One held-out token</h2>
+      <h2>${question?'Selected question':'One validation token'}</h2>
       <div class="adapter-metrics">${sides.map(s=>act(s,'Branch '+s,s,'aria-pressed="'+(!disabled && side===s)+'"')).join('')}</div>
     </div>
+    ${text?`<p class="native-question">${esc(text)} <b>?</b></p>`:''}
     <div class="probe-values">
-      <div><span>Next token</span><bdi>${label(trace,p.top)}</bdi><strong>${pct(p.confidence)}</strong></div>
-      <div><span>Target</span><bdi>${label(trace,p.target)}</bdi><strong>${pct(p.targetP)}</strong></div>
+      <div><span>Next token</span><bdi>${label(trace,p.top)}</bdi><strong>${chance(p.confidence)}</strong></div>
+      <div><span>Target</span><bdi>${label(trace,p.target)}</bdi><strong>${chance(p.targetP)}</strong></div>
     </div>
     <div class="tiny-label">Last layer · mean attention across heads</div>
-    <div class="mass-bands">${p.attention.map((v,i)=>`<i style="opacity:${.13+.87*Math.sqrt(v)}" title="Position ${trace.config.context-p.attention.length+i+1} · ${pct(v)}"></i>`).join('')}</div>
+    <div class="mass-bands">${p.attention.map((v,i)=>`<i style="opacity:${.13+.87*Math.sqrt(v)}" title="Position ${length-p.attention.length+i+1} · ${pct(v)}"></i>`).join('')}</div>
     <div class="tiny-label">Final hidden state · 16 channel averages</div>
     <div class="mass-bands">${p.hidden.map(v=>`<i style="background:var(--${v<0?'b':'mint'});opacity:${.14+.86*Math.abs(v)/max}" title="${fmt(v,5)}"></i>`).join('')}</div>
     <div class="spread adapter-switch">${act('disable',disabled?'Restore adapter':'Show frozen base','link','aria-pressed="'+disabled+'"')}
-      <span>${disabled?'Adapter off':'Adapter '+side} · ${trace.config.context>16?'last 16 positions':'all positions'}</span></div>
+      <span>${disabled?'Adapter off':'Adapter '+side} · ${length>16?'last 16 positions':'all positions'}</span></div>
   </section>`
 }
 
+function questionGrid(state,row) {
+  const {trace,question,source}=state
+  if(!trace.questions.length)return ''
+  const tally=r=>r.probes.filter(item=>item.top===item.target).length
+  const title=source==='badges'?'Does it know the badge colors?':'Your next-token tests'
+  const selected=state.disabled?trace.base:row[state.side]
+  const name=(q,j)=>source==='badges'?['moon','sun','sea','leaf'][j]:q.prompt||'Question '+(j+1)
+  const pick=p=>`<span class="choice ${p.top===p.target?'right':'miss'}">${label(trace,p.top)} ${p.top===p.target?icon('check'):''}</span>`
+  return `<section class="native-questions">
+    <div class="spread"><h2>${title}</h2><span>Correct at step ${row.step} · A ${tally(row.A)}/${trace.questions.length} · B ${tally(row.B)}/${trace.questions.length}</span></div>
+    <p>Select a row to follow its answer across training. The validation loss uses the same fixed windows for every row.</p>
+    <div class="badge-head"><span>Question</span><span>Answer</span><span>Frozen</span><span>Pick A</span><span>Pick B</span><span>Target P</span></div>
+    ${trace.questions.map((q,j)=>{
+      const target=selected.probes[j]
+      return act('question',`<span>${esc(name(q,j))}</span><b>${label(trace,target.target)}</b>
+        ${[trace.base,row.A,row.B].map(s=>pick(s.probes[j])).join('')}
+        <span style="--p:${100*target.targetP}%">${chance(target.targetP)}</span>`,'badge-row',
+        `aria-pressed="${j===question}" data-question="${j}"`)
+    }).join('')}
+    <p>Target P is the chance of the correct answer under ${state.disabled?'the frozen model':'branch '+state.side}. ${source==='badges'?'All four label pairs were practiced. The evaluation wording was held out.':'These questions can overlap the training text.'}</p>
+  </section>`
+}
+
+function lapseControl(state) {
+  const {trace,index,source}=state
+  const event=firstLapse(trace)
+  if(!event)return ''
+  const {side,before,after,question}=event
+  const word=source==='badges'?['moon','sun','sea','leaf'][question]+' badge':'question '+(1+question)
+  const jump=(i,verb)=>act('lapse',verb+' · '+trace.rows[i].step,'secondary',
+    `data-sample="${i}" aria-pressed="${i===index && state.side===side && state.question===question && !state.disabled}"`)
+  return `<div class="native-lapse">
+    <span>${icon('undo')} Branch ${side} lost the ${word} answer while validation loss fell.</span>
+    <div class="actions">${jump(before,'Correct')+jump(after,'Missed')}</div></div>`
+}
+
 function viewer(state) {
-  const {trace, index, metric, side, disabled, source, playing}=state
-  const row=trace.rows[index],cfg=trace.config,first=trace.rows.find(r=>r.A.top!==r.B.top)
+  const {trace, index, metric, side, disabled, source, playing,question}=state
+  const row=trace.rows[index],cfg=trace.config,first=trace.rows.find(r=>probe(r.A,question).top!==probe(r.B,question).top)
   const end=trace.rows.length-1
-  const intro=source==='adapters'?'A small model learned four color labels. Can an adapter reverse them?':
+  const intro=source==='badges'?'Can a language model learn a new code in 24 updates?':source==='adapters'?'A small model learned four color labels. Can an adapter reverse them?':
     source==='scale'?'Two adapters on a billion frozen parameters':'Your local training history'
-  const statement=source==='adapters'?
+  const statement=source==='badges'?
+    'A pretrained SmolLM2 learns four badge colors. Test the same rules in a sentence the adapters never practiced.':
+    source==='adapters'?
     'The frozen model was first trained on the original color code. The adapters practice reversed answers. Validation repeats those same rules.':
     source==='scale'?'A CPU stress test on a random Llama architecture with a 12-token vocabulary. These steps check updates and recovery. They do not measure language quality.':
     'Measurements from your file. Only the original training machine can continue the saved adapters.'
@@ -88,27 +138,34 @@ function viewer(state) {
       <span>Rank <b>${cfg.rank}</b></span>
       <span><b>${cfg.targets.toUpperCase()}</b> · last ${cfg.layers} layers</span>
       <span><b>${cfg.batch*cfg.context}</b> tokens per step</span>
+      <span>A <b>${smallRate(cfg.rateA)}</b> · B <b>${smallRate(cfg.rateB)}</b></span>
+      ${source==='badges'?act('reuse','Edit these settings','link'):''}
+      ${act('recipe','Save recipe','link')}
     </div>
-    <div class="adapter-panels">${lineChart(trace,index,metric)}${signal(trace,row,side,disabled)}</div>
+    ${lapseControl(state)}
     <div class="adapter-transport">
       ${act('play',icon(playing?'pause':'play')+(playing?'Pause':'Replay'),'secondary',end?'':'disabled')}
       <label class="scrub"><span>Step <b id="adapter-step">${row.step}</b> / ${cfg.steps}</span>
       <input type="range" id="adapter-cursor" min="0" max="${end}" value="${index}" aria-label="Recorded observation" ${end?'':'disabled'}></label>
       ${first?act('first','First sampled split · '+first.step):'<span>No split in sampled picks</span>'}
     </div>
-    <p class="adapter-explanation">${metric==='loss'?'Lower loss means the model assigned more probability to the validation text.':'This is the last target in the first validation window. The two lines track that same token.'}
+    <div class="adapter-panels">${lineChart(trace,index,metric,question)}${signal(trace,row,side,disabled,question,source)}</div>
+    ${questionGrid(state,row)}
+    <p class="adapter-explanation">${metric==='loss'?'Lower loss means the model assigned more probability to the validation text.':question>=0?'The lines track the chosen answer on the same question.':'The lines track the last target in the first validation window.'}
       The slider visits measured steps. Training runs in Python and the browser plays back the measurements.</p>
     <div class="grid-scroll"><table class="adapter-table"><thead><tr>
-      <th>Step ${row.step}</th><th>Peak rate</th><th>Effective rate</th><th>Batch loss</th><th>Gradient norm</th><th>Validation loss</th><th>Target P</th></tr></thead>
+      <th>Step ${row.step}</th><th>Peak rate</th><th>Effective rate</th><th>Batch loss</th><th>Gradient norm</th><th>Validation loss</th><th>Selected target P</th></tr></thead>
       <tbody>${sides.map(s=>`<tr><td>Branch ${s}</td><td>${smallRate(cfg['rate'+s])}</td>
         <td>${row.step?smallRate(row[s].lr):'—'}</td><td>${fmt(row[s].train)}</td><td>${fmt(row[s].gradient)}</td>
-        <td>${fmt(row[s].loss,5)}</td><td>${pct(row[s].targetP)}</td></tr>`).join('')}</tbody></table></div>
+        <td>${fmt(row[s].loss,5)}</td><td>${chance(probe(row[s],question).targetP)}</td></tr>`).join('')}</tbody></table></div>
     <div class="adapter-notes">
+    ${source==='badges'?`<p><b>One correct badge out of four.</b> At step 24 branch B assigned more probability to every target than the base did. It still chose the wrong token on three prompts. This one-seed example tests a narrow skill.</p>
+      <p>We reloaded both PEFT exports and checked the frozen model. Resuming from step 12 reproduced both final adapters and their Adam states. <a href="${help}#pretrained-badge-example" class="link" target="_blank" rel="noopener">Repeat the 1.7B run ${icon('external')}</a></p>`:''}
     ${source==='adapters'?'<p><b>Check the difference.</b> Branch B reduced average loss while still missing this target. A lower average can hide a wrong answer.</p>':''}
     ${source==='scale'?'<p><b>Check the difference.</b> The faster rate finished with higher loss on the validation windows. The base remained frozen.</p>':''}
     <p>${num(trace.training)} training tokens · ${num(trace.validation)} validation tokens · ${trace.validationWindows} fixed validation windows.
       ${trace.controlStep?'At step '+trace.controlStep+', the trainer disabled the adapters and recovered the original baseline.':'No final control recorded yet.'}</p>
-    <details><summary>What is measured?</summary><p>Each trace tests the token immediately after the first validation context. The attention strip shows the mean across heads at the last query, cropped to the last 16 positions without renormalizing. The lower strip groups consecutive hidden channels and rescales their means within this observation. Coral is negative, mint is positive.</p>
+    <details><summary>What is measured?</summary><p>By default a trace tests the token after the first validation context. Optional probe questions are scored separately. The attention strip shows the mean across heads at the last query, cropped to the last 16 positions without renormalizing. The lower strip groups consecutive hidden channels and rescales their means within this observation. Coral is negative, mint is positive.</p>
       <p>Showing the frozen base switches the probe to the measured adapter-off output. It leaves both training histories intact. Comparisons are local to this model, dataset and seed. Early samples can miss temporary disagreements.</p>
       <p>${source==='local'?'Imported traces are checked for format and consistency. Their origin cannot be certified.':'These synthetic examples were trained and restored in the project’s CPU workflow.'}
         <a href="${help}" target="_blank" rel="noopener" class="link">Methods and limitations ${icon('external')}</a></p>
@@ -146,10 +203,16 @@ function setup() {
       <p>Contains settings only. Keep your model, text, training files and adapters private.</p>
     </section>
     </div>
+    <details class="native-probe-file"><summary>Optional · add your own questions</summary>
+      <p>Add up to eight prompts. Each answer must extend the prompt by one token under your model’s tokenizer. Include the leading space when needed.</p>
+      <div id="question-list"></div>
+      <div class="actions">${act('add','Add a question','secondary')}${act('saveQuestions',icon('export')+' Download probes.json','secondary')}</div>
+      <p>This separate file contains the literal prompts and answers. Keep it private. Append <code>--probes ./probes.json</code> to the command below.</p>
+    </details>
     <h2>4. Run on your machine</h2>
     <p>From the repository, install the <a class="link" href="${help}" target="_blank" rel="noopener">native dependencies ${icon('external')}</a> in a Python environment. Save the recipe beside your model directory and text file. Use a fresh output directory.</p>
     <pre>python -m native.train --base ./model --text ./text.txt --recipe ./recipe.json --out ./experiment</pre>
-    <p>Open <code>experiment/trace.json</code> above during training or when it finishes. Only numeric token IDs appear by default. The optional <code>--labels</code> switch reveals actual text fragments. Every full checkpoint holds two PEFT adapters and both Adam states.</p>
+    <p>Open <code>experiment/trace.json</code> above during training or when it finishes. Only numeric token IDs appear by default. The optional <code>--labels</code> switch reveals text fragments and all probe prompts. Every full checkpoint holds two PEFT adapters and both Adam states.</p>
   </form>`
 }
 
@@ -175,7 +238,7 @@ export function mountAdapters(parent) {
     <div class="adapter-intro"><div><h1>Fine-tune with LoRA</h1>${hint}</div>
       ${act('setup',icon('controls')+' Configure a run','primary')}</div>
     <div class="adapter-toolbar">
-      <div class="adapter-tabs">${['adapters','scale'].map(k=>act(k,name(k),'','aria-pressed="false"')).join('')}</div>
+      <div class="adapter-tabs">${Object.keys(names).map(k=>act(k,names[k],'','aria-pressed="false"')).join('')}</div>
       <div class="actions">
         <label class="file adapter-file">${icon('import')} Open trace<input id="native-file" type="file" accept=".json,application/json" aria-label="Open training trace"></label>
         ${typeof window.showOpenFilePicker==='function'?act('follow',icon('play')+' Follow file','secondary'):''}
@@ -217,13 +280,18 @@ export function mountAdapters(parent) {
   }
   function estimate() {
     try {
-      $('#native-estimate').innerHTML=memoryPanel(shapeFile||exampleShape,readRecipe(form),!!shapeFile)
+      $('#native-estimate').innerHTML=memoryPanel(shapeFile||exampleShape,readRecipe(form),!!shapeFile && shapeFile!==smolShape)
       return true
     } catch(e) {$('#native-estimate').textContent=e.message; return false}
   }
   function display(trace,source) {
     halt()
-    Object.assign(state,{trace,source,index:trace.rows.length-1,side:'B',disabled:false,metric:'loss'})
+    Object.assign(state,{trace,source,index:trace.rows.length-1,side:'B',disabled:false,metric:'loss',
+      question:trace.questions.length?0:-1})
+    if (location.protocol!=='file:') {
+      const address={badges:'#badges',scale:'#scale',adapters:'#lora'}[source] ?? ''
+      window.history.replaceState(null,'',location.pathname+location.search+address)
+    }
     say('')
     draw()
   }
@@ -247,6 +315,11 @@ export function mountAdapters(parent) {
       // A checkpoint record may be extended, never silently replaced.
       const prev=state.trace
       if(JSON.stringify(incoming.config)!==JSON.stringify(prev.config) ||
+        JSON.stringify(incoming.questions)!==JSON.stringify(prev.questions) ||
+        incoming.baseParameters!==prev.baseParameters || incoming.trainablePerBranch!==prev.trainablePerBranch ||
+        incoming.training!==prev.training || incoming.validation!==prev.validation ||
+        incoming.labels!==prev.labels || incoming.model!==prev.model || incoming.device!==prev.device ||
+        Object.keys(prev.tokens).some(id=>prev.tokens[id]!==incoming.tokens[id]) ||
         JSON.stringify(incoming.base)!==JSON.stringify(prev.base) ||
         incoming.rows.length<prev.rows.length ||
         !prev.rows.every((v,i)=>JSON.stringify(v)===JSON.stringify(incoming.rows[i])))
@@ -290,9 +363,47 @@ export function mountAdapters(parent) {
   }
   root.addEventListener('click',e=>{
     const el=e.target.closest('[data-adapter]')
-    if(!el)return
+    if(!el) {
+      const plot=e.target.closest('.adapter-lines')
+      if(plot && state.trace) {
+        halt()
+        const rect=plot.getBoundingClientRect()
+        const rows=state.trace.rows
+        const step=rows.at(-1).step*(e.clientX-rect.left)/rect.width
+        state.index=rows.reduce((best,r,i)=>Math.abs(r.step-step)<Math.abs(rows[best].step-step)?i:best,0)
+        draw()
+      }
+      return
+    }
     const k=el.dataset.adapter
-    if(k==='setup') {
+    if(k==='add') {
+      const list=$('#question-list')
+      if(list.childElementCount>=8) return say('Use up to eight questions.',true)
+      list.insertAdjacentHTML('beforeend',`<div class="question-line">
+       <label>Prompt<input class="q-prompt" maxlength="512" autocapitalize="off" spellcheck="false"></label>
+       <label>Answer<input class="q-answer" maxlength="48" autocapitalize="off" spellcheck="false"></label>
+       ${act('removeQuestion',icon('close'),'icon-only','aria-label="Remove question"')}</div>`)
+      list.lastElementChild.querySelector('input').focus()
+      say('')
+      return
+    }
+    if(k==='removeQuestion'){ el.closest('.question-line').remove();return }
+    if(k==='saveQuestions'){
+      const rows=[...root.querySelectorAll('.question-line')].map(r=>({
+        prompt:r.querySelector('.q-prompt').value,answer:r.querySelector('.q-answer').value
+      }))
+      if(!rows.length || rows.some(r=>!r.prompt || !r.answer))return say('Supply both a prompt and an answer for each question.',true)
+      download('probes.json',JSON.stringify(rows,null,2)+'\n')
+      say('Downloaded probes.json with the question text. The training recipe stays separate.')
+      return
+    }
+    if(k==='setup' || k==='reuse') {
+      if(k==='reuse' && state.source==='badges'){
+        for(const [name,value] of Object.entries(state.trace.config)) {
+          if(form.elements.namedItem(name)) form.elements.namedItem(name).value=value
+        }
+        shapeFile=smolShape
+      }
       closeWatch()
       halt()
       state.source='setup'
@@ -301,9 +412,21 @@ export function mountAdapters(parent) {
       draw()
       return
     }
-    if(k==='adapters'||k==='scale')return builtIn(k)
+    if(Object.hasOwn(names,k))return builtIn(k)
     if(k==='follow')return pick()
+    if(k==='recipe' && state.trace){
+      download('recipe.json',JSON.stringify(state.trace.config,null,2)+'\n')
+      say('Downloaded the model settings. This file excludes prompts, answers and weights.')
+      return
+    }
     if(!state.trace)return
+    if(k==='lapse'){
+      const event=firstLapse(state.trace)
+      if(!event)return
+      halt()
+      Object.assign(state,{index:Number(el.dataset.sample),metric:'targetP',
+        side:event.side,question:event.question,disabled:false})
+    }
     if(k==='play') {
       if(state.playing) halt()
       else {
@@ -319,7 +442,11 @@ export function mountAdapters(parent) {
     if(k==='A'||k==='B'){state.side=k;state.disabled=false}
     if(k==='disable')state.disabled=!state.disabled
     if(k==='loss'||k==='targetP')state.metric=k
-    if(k==='first'){halt();state.index=state.trace.rows.findIndex(r=>r.A.top!==r.B.top)}
+    if(k==='question'){
+      state.question=Number(el.dataset.question)
+      state.metric='targetP'
+    }
+    if(k==='first'){halt();state.index=state.trace.rows.findIndex(r=>probe(r.A,state.question).top!==probe(r.B,state.question).top)}
     draw()
   })
   root.addEventListener('input',e=>{
@@ -352,6 +479,6 @@ export function mountAdapters(parent) {
     download('recipe.json',JSON.stringify(readRecipe(form),null,2)+'\n')
     say('Recipe ready. Use it with the local Python trainer below.')
   })
-  builtIn(location.hash==='#scale'?'scale':'adapters')
+  builtIn(location.hash==='#scale'?'scale':location.hash==='#lora'?'adapters':'badges')
   return ()=>{halt();closeWatch()}
 }
