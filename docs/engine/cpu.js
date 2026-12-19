@@ -1,3 +1,5 @@
+import { ignoredLabel } from './data.js'
+
 // Reverse-mode derivatives for each tape instruction. Accumulate every incoming path
 // (in particular the identity path of a residual). Only the workspace is mutated.
 function run(op, a, g, intervention) {
@@ -147,6 +149,11 @@ function run(op, a, g, intervention) {
       const [z, y, losses, v, n] = args
       for (let r = 0; r < n; r++) {
         const dest = z + r * v, target = a[y + r]
+        if (target === ignoredLabel) {
+          g.fill(0, dest, dest + v)
+          a[losses + r] = 0
+          continue
+        }
         let max = -Infinity, sum = 0
         for (let i = 0; i < v; i++) max = Math.max(max, a[dest + i])
         for (let i = 0; i < v; i++) sum += g[dest + i] = Math.exp(a[dest + i] - max)

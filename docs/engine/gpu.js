@@ -1,5 +1,5 @@
 import { kernels } from './graph.js'
-import { requireThat, sampleBatch } from './data.js'
+import { ignoredLabel, requireThat, sampleBatch } from './data.js'
 
 // Each invocation owns its destination. An attention invocation owns one
 // complete (batch,head) slice, including all contributions into K and V.
@@ -111,6 +111,11 @@ fn compute(@builtin(global_invocation_id) id: vec3<u32>) {
     case ${kernels.indexOf('loss')}u: {
       let base = a + i*d;
       let label = u32(x[b+i]);
+      if (label == ${ignoredLabel}u) {
+        // dx was cleared for this dispatch sequence. Keep this whole row zero.
+        x[c+i] = 0.0;
+        return;
+      }
       var high = -3.4e38;
       for (var j = 0u; j < d; j++) { high = max(high, x[base+j]); }
       for (var j = 0u; j < d; j++) {

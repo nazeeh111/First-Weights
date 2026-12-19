@@ -1,4 +1,5 @@
 
+import { trainingView } from './teaching.js'
 import { testStrip } from './learning-map.js'
 import { controls } from './transport.js'
 import { atlas, network, distributionStrip } from './network.js'
@@ -143,7 +144,7 @@ function topReadout(probe, vocab, old, target) {
 }
 
 function lensTabs(lens) {
-  return `<div class="lens-tabs" role="group" aria-label="Model view">${[['network','Network'],['arcs','Attention'],['atlas','Weights']].map(([v,label]) =>
+  return `<div class="lens-tabs" role="group" aria-label="Model view">${[['network','Network'],['arcs','Attention'],['atlas','Weights'],['training','Update']].map(([v,label]) =>
     button('perspective',label,null,'',`data-view="${v}" aria-pressed="${v===(lens.view || 'network')}"`)).join('')}</div>`
 }
 
@@ -158,10 +159,12 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
   const who = shared ? 'Shared' : 'Branch ' + side
   const selectedName = 'L' + (layer+1)+'H'+(head+1)
   const strength = pinned || view === 'arcs' ?
-    `${selectedName} reads ${pct(weights[selected])} from ${fullPrompt(vocab[ids[selected]] || 'UNK')} at position ${selected+1}.` :
-    key === 'copy' && target?.source != null && ids.length===[...prompt].length ? `The last ${fullPrompt(vocab[ids.at(-1)] || 'UNK')} reads ${pct(weights[target.source])} from the earlier ${fullPrompt(target.answer)} in layer ${layer+1}, head ${head+1}.` :
+    `${selectedName} gives ${pct(weights[selected])} of its final attention to ${fullPrompt(vocab[ids[selected]] || 'UNK')} at position ${selected+1}.` :
+    key === 'copy' && target?.source != null && ids.length===[...prompt].length ? `Layer ${layer+1}, head ${head+1} · ${pct(weights[target.source])} of the last ${fullPrompt(vocab[ids.at(-1)] || 'UNK')}’s attention goes to the earlier ${fullPrompt(target.answer)}.` :
       target ? explanation(key,prompt,target) : 'Follow the bright lines to the last token. Select a token to trace it.'
-  const peek = view === 'network' ? network(before,ids,vocab,lens,spec,true) : view === 'atlas' ? atlas(before,spec,vocab,enabled) :
+  const single=film && !step && !busy
+  const teaching=view==='training'
+  const peek = teaching ? trainingView(before.stats,vocab,spec,single) : view === 'network' ? network(before,ids,vocab,lens,spec,true) : view === 'atlas' ? atlas(before,spec,vocab,enabled) :
     `<div class="focus-view">
       ${headButtons(spec,lens)}
       <div class="arc-viewport"><div class="arc-inner" style="--slots:${ids.length}">${arcs(weights,ids,vocab,selected,true)}</div></div>
@@ -169,6 +172,11 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
   const tools = after ? button('undo', 'Restore', 'undo', 'secondary') :
     button('mute', 'Mute head', null, 'secondary') +
       (key === 'copy' && prompt === 'BEACHBE' ? button('swap', 'Swap signal', 'fork', 'secondary') : button('patch', 'Patch', 'fork', 'secondary'))
+  const explain=teaching ? before.stats.signal ? (before.stats.signal.ignored?'The final loss on this row was ignored.':
+    'One answer contributes to the gradient. The full batch and optimizer move the weights.') : 'Next to this example, the model is tested on your prompt.' :
+    view==='atlas'?'Select a matrix after pausing to inspect individual weights.':strength
+  const action=single && !teaching ? button('single','One live step','next','link') :
+    before.stats.signal && (!film || teaching) ? button('teach',busy?'Pause & trace':'Trace update','target','link') : ''
   return `<section class="signal ${shared?'shared':side}" data-panel="${view}">
     <div class="signal-head">
       ${lensTabs(lens)}
@@ -176,9 +184,9 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
       ${button('readModel', icon('info'),null,'icon-only','aria-label="How to read the network" title="How to read the network"')}
     </div>
     ${peek}
-    <div class="signal-explain"><span>${view==='atlas'?'Select a matrix after training to inspect individual weights.':strength}</span>
-      ${enabled ? button('prompt','Edit prompt',null,'link') : ''}</div>
+    <div class="signal-explain"><span>${explain}</span>${action}</div>
     ${enabled ? `<div class="model-tools"><span class="inside-note">${key==='copy' && prompt==='BEACHBE' ? button('why','Why this letter?', 'target','link') : button('attention','Show math','target','link')}</span>
+      ${button('prompt','Edit prompt',null,'link')}
       <span class="tool-head">${selectedName}</span><div class="actions">${tools}</div></div>` : ''}
   </section>
   <div class="read-out ${shared?'shared':side}">
@@ -195,9 +203,10 @@ function liveStats(before,vocab,step) {
   const s=before.stats
   if (!s) return ''
   return `<div class="stream-stats">
-    <div><span>${!step ? 'Initialization' : s.example ? 'First training example' : 'Shared checkpoint'}</span>
-      <bdi>${!step ? 'Random weights' : s.example ? s.example.slice(0,16).map(i=>token(vocab[i])).join('')+(s.example.length>16?'…':'') : 'No new update'}</bdi></div>
-    <div><span>Validation loss</span><b>${fmt(s.valid)}</b></div>
+    <div><span>${!step ? 'Initialization' : s.example ? 'Row 1' : 'Shared checkpoint'}</span>
+      <bdi>${!step ? 'Random weights' : s.example ? (s.example.length>13?'…':'')+s.example.slice(-13,-1).map(i=>token(vocab[i])).join('')+' → <strong>'+token(vocab[s.example.at(-1)])+'</strong>' : 'No new update'}</bdi></div>
+    ${s.signal?`<div class="live-shift"><span>P(${token(vocab[s.signal.target])}) on row 1</span><b>${pct(s.signal.from)} → ${pct(s.signal.to)}</b></div>`:
+      `<div><span>Validation loss</span><b>${fmt(s.valid)}</b></div>`}
     <div><span>Gradient norm</span><b>${fmt(s.norm)}</b></div>
     <div><span>Weight change</span><b>${fmt(s.change,4)}</b></div>
   </div>`
@@ -209,7 +218,7 @@ export function customStage(data, pos, lens, items, prompt, edit, busy) {
   const a = frame?.a ?? items?.A.before
   if (!a) return '<div class="deck placeholder" role="status">Reading network…</div>'
   const b = frame?.b ?? items?.B.before ?? a
-  const before = lens.side==='A'||pos<=0 ? a : b
+  const before = lens.side==='A' ? a : b
   const after = items?.[lens.side].after
   const target = config.tests?.find(t=>t.prompt===prompt) ?? expectedFor(data.lesson,prompt)
   const panel = `<section class="manual-read">
@@ -383,7 +392,7 @@ export function filmView(movie, lens, field) {
   return `<div class="deck ${hidden?'opening':'watching'}">
     ${signal({ ...args, spec: config.spec, prompt: config.prompt, before, shared: !b,
       target:expectedFor(key,config.prompt),panel })}
-  </div>${reel(args)}${!hidden?liveStats(before,vocab,step):''}${metadata(movie,true)}`
+  </div>${!hidden?liveStats(before,vocab,step):''}${reel(args)}${metadata(movie,true)}`
 }
 
 function firstHit(data) {

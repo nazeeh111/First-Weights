@@ -62,6 +62,11 @@ export function bookmark(exp, input) {
     },
     intervention: intervention(exp, at, input.intervention, time)
   }
+  if (lens.view != null) {
+    requireThat(['network','arcs','atlas','training'].includes(lens.view),'Unknown model view.')
+    view.lens.view = lens.view
+  }
+  if (lens.example != null) view.lens.example = integer(lens.example,0,31,'Challenge index')
   if (lens.temperature != null) {
     requireThat(Number.isFinite(lens.temperature) && lens.temperature >= 0.1 && lens.temperature <= 3, 'Invalid worksheet temperature.')
     view.lens.temperature = lens.temperature

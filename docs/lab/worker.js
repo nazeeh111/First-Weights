@@ -1,9 +1,10 @@
+import { prepareTeaching } from '../engine/teaching.js'
 import { comparison, sides } from '../engine/experiment.js'
 import { Laboratory } from '../engine/branches.js'
 import { attachReadings, measurementHistory } from '../engine/meters.js'
 import { observeChallenge, measureChallenge } from './clock.js'
 import { dataEdits, displayedScores } from './lineage.js'
-import { inspect, currentFrame } from './instrument.js'
+import { inspect, currentFrame, previousStates } from './instrument.js'
 import { identify, recipe } from './lessons.js'
 import { trajectoryDigest } from '../engine/proof.js'
 import { proofs } from '../runs/proofs.js'
@@ -29,10 +30,10 @@ function timeline() {
     ({ step, valid, top, confidence, backend, total }))
   return rows
 }
-const summary = (progress = false) => ({
+const summary = (progress = false, previous = null) => ({
   treatment: progress ? undefined : exp.pair?.treatment,
   config: progress ? { ...exp.config, texts: undefined, treatment: undefined } : exp.config,
-  match, exact, lesson, edits:dataEdits(exp), readings: displayedScores(exp), frame: progress ? currentFrame(exp) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
+  match, exact, lesson, edits:dataEdits(exp), readings: displayedScores(exp), frame: progress ? currentFrame(exp, previous) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
   tensors: exp.engine.plan.weights.tensors, source, backend: exp.runtime.name, requested, observedTokens,
   training: exp.engine.data.training.length, validation: exp.engine.data.valid.length,
   unknown: exp.engine.data.valid.filter(t => !t).length, active: exp.active, guess, elapsed,
@@ -61,16 +62,17 @@ async function fit(count = Infinity) {
   if (!paused && requested === 'webgpu' && !exp.runtime.device) {
     requested = await exp.runtime.use(requested)
   }
-  const report = () => postMessage({ type:'progress', value:{ ...summary(true), elapsed:elapsed+performance.now()-started } })
-  // Yield on entry and again after the first pair. Even a short resumed run
-  // must service a pause queued while the UI was switching back to training.
-  if (count === Infinity) { report(); await tick() }
+  const report = previous => postMessage({ type:'progress', value:{ ...summary(true, previous), elapsed:elapsed+performance.now()-started } })
+  // Let the first live frame paint and the Pause control receive input even
+  // on a tiny model whose entire run can fit in one display frame.
+  if (count === Infinity) { report(); await new Promise(done=>setTimeout(done,160)) }
   let nextReport = 0
   const watch = !exp.pair || comparison(exp.pair).first == null
   try {
     while (!paused && !exp.done && count-- > 0) {
       const stepStart = performance.now()
       const paths = exp.pair ? 2 : 1
+      const previous = previousStates(exp)
       await exp.advance()
       observedTokens += paths * exp.engine.spec.batch * exp.engine.spec.context
       measureChallenge(exp)
@@ -78,7 +80,7 @@ async function fit(count = Infinity) {
       const now = performance.now()
       if (watch && stopOnChange && exp.pair && exp.pair.A.rows.at(-1).top !== exp.pair.B.rows.at(-1).top) break
       if (now >= nextReport || exp.done || delay) {
-        report()
+        report(previous)
         nextReport = now+85
         if (delay && !exp.done && count > 0)
           await new Promise(done => setTimeout(done, Math.max(0,delay-(performance.now()-stepStart))))
@@ -145,7 +147,7 @@ async function handle(type, options) {
     measureChallenge(next)
     install(next, 'live', options.guess ?? null, demo ? 'cpu' : options.backend)
     if (demo) expected = stories[options.lesson].digest
-    if (demo || options.train) return fit()
+    if (demo || options.train) return fit(options.single ? 1 : Infinity)
     return summary()
   }
   if (!exp) throw Error('Open a recording or start a run first.')
@@ -155,11 +157,33 @@ async function handle(type, options) {
     case 'train': return fit()
     case 'step': return fit(1)
     case 'inspect': return inspect(exp, options)
+    case 'teaching': {
+      const session = await prepareTeaching(exp,options.side,options.at,options.prompt,options.focus)
+      const { summary: view } = session
+      const slot = options.slot ?? view.omit ?? exp.engine.spec.context - 1
+      const selection = session.select(slot)
+      const effects = []
+      if (options.scan) {
+        requireThat(view.canOmit && view.canScan,'Select a smaller unmasked CPU update to measure every target.')
+        let next = 0
+        for (let i=0; i<view.count; i++) {
+          if (paused) break
+          effects.push(session.measure(i))
+          const now = performance.now()
+          if (now >= next) {
+            postMessage({type:'scan',key:options.key,count:i+1})
+            await tick()
+            next=now+50
+          }
+        }
+      }
+      return { view, selection, effects, cancelled:options.scan && effects.length!==view.count }
+    }
     case 'compare': return compareGenerated(options)
     case 'fork':
       exp.checkBudget()
       await exp.fork(options.side, options.at, options)
-      if (options.treatment || options.prompt !== exp.config.prompt) exp.config.privateText = true
+      if ((options.treatment && options.treatment.kind !== 'omit') || options.prompt !== exp.config.prompt) exp.config.privateText = true
       expected = null
       exact = match = undefined
       measureChallenge(exp)

@@ -160,6 +160,93 @@ async function stress() {
   check(Number(find('#step').textContent) === partial, 'resource-limited partial run restores')
 }
 
+async function teachingWalk() {
+  let previous=doc()
+  frame.style.width='1366px'
+  frame.src='/?one-answer'
+  await until(()=>doc()!==previous && control('single'),'start one real training step')
+  click('single')
+  await until(()=>ready() && find('#step')?.textContent==='1' && !!find('.training-view'),'live update from zero')
+  check(!!control('train') && !!control('step') && !!control('teach') &&
+    doc().querySelectorAll('.balance i').length===32,'step one shows a real training row and readout gradients')
+  click('teach')
+  const panel=()=>find('#teaching:not([aria-busy])')
+  const option=k=>find('[data-teach="'+k+'"]')
+  await until(()=>panel() && !!option('cell'),'trace shared step')
+  check(!option('fork') && !!find('#teaching .impact-result.B'),'preview before the first fork')
+  click('close')
+  click('step')
+  await until(()=>ready() && find('#step')?.textContent==='2','second teaching step')
+  check(!!find('.training-view') && !!find('.train-change'),'update view follows individual steps')
+  previous=doc()
+  frame.src='/?trace#sky/76/B/1/1/answer/6'
+  await until(()=>doc()!==previous && panel() && !!option('cell'),'linked sky control',90000)
+  const current=()=>find('.loss-map button[aria-pressed=true]')
+  const result=()=>find('.impact-result.B bdi')?.textContent
+  check(current().dataset.slot==='5' && result()==='a' && find('.impact-result.A bdi').textContent==='d',
+    'one skipped loss flips d to a on the sky prompt')
+  for (const width of [1366,1024,768,390,320]){
+    frame.style.width=width+'px'
+    await paint()
+    const dialog=find('#dialog')
+    check(dialog.scrollWidth<=dialog.clientWidth+1 && doc().documentElement.scrollWidth<=width+1,
+      'readable training grid and update at '+width)
+  }
+  frame.style.width='1366px'
+  const cursor=now()
+  option('scan').click()
+  await until(()=>panel() && find('.flip-key'),'all sky targets measured',120000)
+  report.timings.skyOmissions=now()-cursor
+  const changed=Array.from(doc().querySelectorAll('.loss-map .flip'),el=>Number(el.dataset.slot))
+  check(changed.join(',')==='5,12,63','exactly three of 64 omissions change the winner')
+  current().dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))
+  await until(()=>panel() && current()?.dataset.slot==='6','keyboard selects adjacent target')
+  check(result()==='d' && !find('.finding').textContent.includes('flips'),'adjacent target leaves pick alone')
+  option('cell').click()
+  await until(()=>panel() && current()?.dataset.slot==='0','first loss')
+  find('.loss-map [data-slot="5"]').click()
+  await until(()=>panel() && current()?.dataset.slot==='5','choose loss for fork')
+  find('#teach-numbers summary').click()
+  set('#weight-channel','3')
+  check(find('#channel-values').textContent.includes('Channel 3 feeds') &&
+    find('.math-bands').textContent.includes('Without this loss'),'synchronized gradient and masked weight worksheet')
+  const raw=await download(()=>option('download').click())
+  const sweep=JSON.parse(raw.text)
+  check(sweep.effects.length===64 && sweep.selection.masked.hash===sweep.effects[5].hash &&
+    sweep.view.originalHash===sweep.view.controlHash,'sweep export binds effects to the reproduced parent')
+  option('fork').click()
+  set('#omit-steps','3')
+  option('run').click()
+  await until(()=>ready() && !!find('#pair') && find('#step')?.textContent==='76','follow both alternative histories')
+  check(find('#pair').value==='1' && find('.manual-picks .A bdi').textContent==='d' &&
+    find('.manual-picks .B bdi').textContent==='a','first step of omission fork matches preview')
+  const file=await download(()=>{click('export');click('download')})
+  const tree=JSON.parse(file.text)
+  check(tree.body.pairs[1].B.rows[1].hash===sweep.effects[5].hash &&
+    tree.body.pairs[1].A.rows[1].hash===sweep.view.originalHash,'portable intervention contains matched control and skipped target')
+  click('files')
+  upload('#import',file.name,file.text)
+  if(control('replace')) click('replace')
+  await until(()=>ready() && find('#bar').textContent.includes('Restored') && find('#pair')?.value==='1','reopen loss intervention',120000)
+  click('settings')
+  click('verify')
+  await until(()=>find('#verification')?.textContent.includes('states from the seed'),'replay omission fork',120000)
+  check(find('#verification').textContent.includes('179 states'),'identical replay of original and alternative histories')
+  click('close')
+  set('#pair','0')
+  await until(()=>ready() && find('#step')?.textContent==='76' && find('#pair')?.value==='0','revisit parent')
+  check(find('.manual-picks .B bdi').textContent==='d','restored parent still picks d')
+  previous=doc()
+  frame.src='/?trace#copy/137/B/2/1/answer/96'
+  await until(()=>doc()!==previous && panel() && !!option('scan'),'load copy control')
+  option('scan').click()
+  await until(()=>panel() && find('.flip-key'),'copy scan',120000)
+  check(!find('.loss-map .flip') && find('.scan-note').textContent.includes('0 of 96'),'negative result on copying is visible')
+  option('weight').click()
+  await until(()=>ready() && !!find('.weight-map'),'open measured weight')
+  check(find('.details-panel').textContent.includes('readout['),'linked readout and optimizer follow the same channel')
+}
+
 async function networkWalk() {
   const old = doc()
   frame.style.width='1366px'
@@ -863,6 +950,7 @@ async function run() {
   await networkWalk()
   await studioWalk()
   await adapterWalk()
+  await teachingWalk()
 }
 
 try {

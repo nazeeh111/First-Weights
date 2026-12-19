@@ -611,3 +611,178 @@ button.score .hits { grid-column:1/-1; display:flex; gap:2px; height:5px; width:
   #rail button { font-size:10px }
   .adapter-transport .secondary { padding-inline:8px }
 }
+
+/* From a training answer to one readout column. Each signed row uses its
+   own amplitude. The output on the right remains the external test prompt. */
+.signal-explain>span { flex:1 1 200px }
+.signal-explain .link { flex:none; gap:5px }
+.signal-explain .icon { width:15px; height:15px }
+.signal .model-tools { flex-wrap:wrap }
+.signal .model-tools .link { min-height:30px }
+.lens-tabs button { padding-inline:11px }
+.stream-stats strong,.live-shift b { color:var(--mint) }
+.signal[data-panel=training] { --series:var(--mint) }
+.before-training { max-width:480px; margin:18px 0; display:grid; justify-items:start; gap:13px }
+.before-training .caption { color:var(--mint) }
+.before-training p,.before-training h2 { margin:0 }
+.training-view { margin:12px 0 3px; display:grid; gap:12px }
+.training-view .spread { color:var(--muted); font:12px var(--mono) }
+.teaching-sequence { display:flex; align-items:center; gap:10px; font:clamp(18px,2.1vw,28px) var(--mono); min-width:0 }
+.teaching-sequence>div { display:flex; align-items:center; gap:5px; flex:1; min-width:0 }
+.teaching-sequence bdi { text-align:center; border:1px solid #36414b; border-radius:6px; padding:5px 1px; background:#1b232c; flex:1; max-width:64px; min-width:0; overflow:hidden }
+.teaching-sequence>bdi { min-width:36px; max-width:62px; flex:0 0 10%; background:var(--mint); border-color:var(--mint); color:#101818 }
+.teaching-sequence .icon { color:var(--muted); flex:none }
+.train-change { display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:space-between }
+.train-change span { display:grid; color:var(--muted); font-size:12px; gap:2px }
+.train-change span:has(>bdi) { display:block }
+.train-change b { display:flex; align-items:center; gap:6px; color:var(--text); font:16px var(--mono) }
+.train-change b .icon { color:var(--muted); width:15px }
+.gained,.train-change .gained { color:var(--mint) }
+.lost,.train-change .lost { color:var(--b) }
+.balances { display:grid; margin-top:4px; gap:6px }
+.balance-row { display:grid; grid-template-columns:110px minmax(0,1fr) 84px; gap:10px; align-items:center; color:var(--body); font-size:13px }
+.balance-row code { color:var(--muted); text-align:right; font:12px var(--mono) }
+.balance { height:42px; position:relative; display:flex; gap:2px; background:linear-gradient(transparent calc(50% - .5px),#53626f calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px)) }
+.balance i { flex:1; position:relative; overflow:hidden }
+.balance i.on { background:#ffffff15; outline:1px solid #cdd6de; border-radius:2px }
+.balance i:after { content:""; position:absolute; left:0; right:0; height:var(--v); background:var(--mint); border-radius:2px }
+.balance .pos:after { bottom:50% }
+.balance .neg:after { top:50%; background:var(--b) }
+.balance-caption { color:var(--muted); font-size:12px; line-height:1.45 }
+.train-change span> bdi,.balance-caption bdi { color:var(--text); font:13px var(--mono) }
+
+#dialog:has(#teaching) { background:#11161b; width:min(1100px,96vw); max-height:94dvh; border:1px solid #38434d; padding:20px 25px; border-radius:14px; overflow-y:auto }
+#dialog:has(#teaching)::backdrop { background:#030608b8; backdrop-filter:blur(4px) }
+#dialog:has(#teaching)>.spread { margin-bottom:6px }
+#teaching h3,#teaching p { margin:0 }
+#teaching .spread { margin:0; gap:6px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--muted) }
+#teaching h3 { color:var(--text); font-size:17px; letter-spacing:-.025em }
+#teaching p { color:var(--body); line-height:1.55 }
+#teaching button { font-size:13px; gap:6px }
+#teaching .teaching-meta { display:flex; align-items:center; justify-content:space-between; gap:3px; flex-wrap:wrap; font:12px var(--mono); color:var(--mint); margin-bottom:20px }
+.teach-grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:28px }
+.teach-focus,.impact-step,.omit-form { display:grid; align-content:start; gap:13px; min-width:0 }
+.teach-focus { padding:17px 20px; background:#171f26; border:1px solid var(--border); border-radius:10px }
+.teach-focus .train-change b { font-size:14px }
+.teach-focus .teaching-sequence { font-size:20px; gap:6px }
+.teach-focus .teaching-sequence>div { flex:0 1 auto; max-width:calc(90% - 39px); gap:3px }
+.teach-focus .teaching-sequence bdi { min-width:0; width:31px; flex:0 1 auto; padding:4px 0 }
+.impact-step { margin-top:3px; padding-top:15px; border-top:1px solid #34404a; gap:5px }
+.impact-step .spread bdi { color:var(--text); font-size:16px; overflow-wrap:anywhere }
+.impact-result,.impact-label { display:grid; grid-template-columns:1fr 40px 1fr 1fr; gap:6px; align-items:center; text-align:right; font-size:13px }
+.impact-label { color:var(--muted); padding:5px 0 3px; font-size:12px }
+.impact-result>span:first-child,.impact-label>span:first-child { text-align:left }
+.impact-result bdi,.impact-label>span:nth-child(2) { text-align:center }
+.impact-result bdi { color:var(--series,var(--muted)); font:19px var(--mono) }
+.impact-result code { color:var(--body); font-size:14px }
+.impact-result:first-child { color:var(--muted) }
+#teaching .finding { margin-top:5px; font-size:14px }
+.finding b { color:var(--text) }
+.finding strong { white-space:nowrap; color:var(--text); font:14px var(--mono) }
+.loss-scroll { overflow-x:auto; position:relative; margin:10px 0; padding:4px 3px; scrollbar-width:thin }
+.loss-map { display:grid; grid-template-columns:22px repeat(var(--columns),minmax(24px,1fr)); gap:4px; align-items:center; font:12px var(--mono); color:var(--muted) }
+#teaching .loss-map button { height:34px; min-height:0; padding:0; border-radius:5px; font:15px var(--mono); position:relative; color:#f7fbff;
+  background:color-mix(in srgb,var(--tone) var(--level),#131b23); border:1px solid #a0c3ea1c }
+.loss-map button:hover,.loss-map button:focus-visible { outline:1px solid var(--mint); z-index:2 }
+#teaching .loss-map button[aria-pressed=true] { outline:2px solid #fff; outline-offset:1px; z-index:1 }
+.loss-map .excluded { text-decoration:line-through }
+.loss-map .flip:after { content:""; position:absolute; top:2px; right:2px; width:6px; height:6px; transform:rotate(45deg); background:#ffd68d }
+.loss-key { display:flex; align-items:center; gap:6px 12px; color:var(--muted); flex-wrap:wrap; font-size:12px; padding-left:27px }
+.loss-key i { width:64px; height:8px; border-radius:2px; background:linear-gradient(to right,#212e3b,#536d8f) }
+.loss-key span:last-child { margin-left:auto; font-family:var(--mono) }
+.flip-key { color:#ffd68d }
+.pick-target,.teach-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:16px }
+.pick-target .suggestion { min-height:34px; border:1px solid var(--border); padding:7px 11px; border-radius:6px }
+.pick-target .suggestion:hover,.pick-target .suggestion[aria-pressed=true] { background:#25323e; border-color:#546372 }
+.pick-target .primary { margin-left:auto }
+#teaching .scan-note { margin-top:10px; font-size:13px; color:var(--muted) }
+#teaching .scan-note b { color:var(--text) }
+.teach-actions { padding:3px 0 16px; font-size:13px }
+.teach-actions>*:first-child { margin-right:auto }
+#teaching details { padding-block:10px; border-top:1px solid var(--border) }
+#teaching details p { margin:12px 0 8px; max-width:88ch }
+#channel-values { padding-top:12px }
+#channel-values .balance-row { grid-template-columns:120px minmax(0,1fr) 84px }
+.pick-channel { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px }
+#weight-channel { width:min(160px,36vw) }
+.math-bands { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; margin:14px 0 }
+.math-bands div { padding:12px 10px; display:grid; gap:8px; background:#192129; border-radius:5px; font-size:13px }
+.math-bands code { font-size:12px; overflow-wrap:anywhere; color:var(--muted) }
+.math-bands b { font:16px var(--mono) }
+#teaching .scan-progress { position:absolute; inset:0; z-index:4; background:#0d1218d9; display:flex; align-items:center; justify-content:center; gap:16px }
+#teaching[aria-busy] { cursor:progress }
+#teaching[aria-busy] .loss-map { opacity:.7 }
+#dialog:has(#teaching .omit-form) { width:min(94vw,480px) }
+@media(max-width:1080px) {
+  .lens-tabs button { padding-inline:8px }
+  .training-view { gap:9px }
+  .train-change b { font-size:14px }
+  .signal .tool-head { display:none }
+  .math-bands { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media(max-width:960px) {
+  .signal-head .caption { display:none }
+  .signal-head .icon-only { margin-left:auto }
+  .signal .model-tools { gap:3px 8px; justify-content:space-between }
+  .signal .inside-note { margin:0 }
+  .signal .model-tools .link { font-size:12px }
+  .signal .model-tools .icon { display:none }
+  .training-view .balance-row { grid-template-columns:88px minmax(0,1fr) 64px; gap:4px; font-size:11px }
+  .balance-row code { font-size:10px }
+  .teaching-sequence { font-size:18px; gap:6px }
+  .teaching-sequence>div { gap:3px }
+}
+@media(max-width:840px) {
+  .teach-grid { grid-template-columns:minmax(0,1fr); gap:12px }
+  .loss-map { grid-template-columns:20px repeat(var(--columns),minmax(20px,1fr)); gap:4px }
+  .teach-focus .teaching-sequence>div { flex:0 1 auto }
+  .teach-actions>*:first-child { margin-right:0 }
+}
+@media(max-width:620px) {
+  #dialog:has(#teaching) { padding:14px 13px; max-height:94dvh; width:min(97vw,100%) }
+  #dialog:has(#teaching) #dialog-title { font-size:20px }
+  #teaching h3 { font-size:15px }
+  #teaching .teaching-meta { display:grid; gap:5px; margin-bottom:12px; font-size:11px }
+  .teach-grid { gap:10px }
+  .loss-map { gap:3px }
+  #teaching .loss-map button { height:29px; font-size:13px; border-radius:3px }
+  .teach-focus { padding:12px 10px; gap:10px }
+  #teaching .spread { font-size:12px }
+  .loss-key { padding-left:0; gap:4px 7px; font-size:11px }
+  .pick-target { gap:5px; margin-top:9px }
+  #teaching .pick-target button { padding:6px 8px; font-size:12px; min-height:34px }
+  .pick-target .primary { margin:0 }
+  #teaching .scan-note { margin-top:7px; font-size:12px }
+  .impact-result,.impact-label { font-size:12px; gap:4px; grid-template-columns:1.2fr 34px 1fr 1fr }
+  .impact-result code { font-size:12px }
+  .impact-result bdi { font-size:16px }
+  #teaching .impact-step .spread bdi { font-size:14px }
+  .impact-step { padding-top:9px }
+  #teaching .finding { font-size:13px }
+  .math-bands { grid-template-columns:1fr 1fr }
+  #channel-values .balance-row { grid-template-columns:86px minmax(0,1fr) 68px; gap:5px; font-size:11px }
+  .train-change { gap:5px }
+  .train-change b,.teach-focus .train-change b { font-size:13px; gap:4px }
+  .train-change span { font-size:11px }
+  .train-change b .icon { width:11px }
+  .teaching-sequence,.teach-focus .teaching-sequence { gap:3px; font-size:16px }
+  .teaching-sequence bdi { border-radius:4px; padding:3px 0 }
+  .teaching-sequence>div,.teach-focus .teaching-sequence>div { gap:2px }
+  .signal .model-tools .actions { flex-wrap:wrap }
+  .model-tools .secondary { padding-inline:7px }
+  .lens-tabs { gap:1px }
+  .lens-tabs button { padding-inline:7px }
+  .balance-caption { font-size:11px }
+  .training-view .spread,.training-view .caption { font-size:11px }
+}
+@media(max-width:370px) {
+  .lens-tabs button { font-size:11px; padding-inline:5px }
+  .signal .model-tools .link { padding:3px 0 }
+  .signal-explain>span { flex-basis:135px }
+  .signal .model-tools .actions { width:100%; justify-content:space-between }
+  .teaching-sequence,.teach-focus .teaching-sequence { font-size:13px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .balance i:after { transition:height .12s }
+  .loss-map button { transition:background .14s }
+}

@@ -128,7 +128,9 @@ def reference(case, batch, step):
     logits = []
     for i in range(0, len(batch["x"]), t):
         logits.extend(predict(batch["x"][i:i+t], token, position, blocks, readout, spec["heads"]))
-    objective = sum(log(softmax(row)[j]) for row, j in zip(logits, batch["y"], strict=True)) * (-1 / len(logits))
+    # Remove the term from the sum, keeping the full batch denominator.
+    objective = sum(log(softmax(row)[j]) for k, (row, j) in
+                    enumerate(zip(logits, batch["y"], strict=True)) if k != batch["omitted"]) * (-1 / len(logits))
     objective.grad = 1
     for output, left, dl, right, dr in reversed(tape):
         left.grad += output.grad * dl
@@ -137,10 +139,18 @@ def reference(case, batch, step):
 
     g = [p.grad for p in params]
     norm = math.sqrt(sum(x*x for x in g))
-    clipped = [x / max(1, norm) for x in g]
+    tuning = spec.get("tuning", {})
+    clipped = [x / max(1, norm / tuning.get("clip", 1)) for x in g]
+    ramp = tuning.get("ramp", 0)
+    rate = case["rate"]
+    if step <= ramp:
+        rate *= step / ramp
+    elif tuning.get("cosine"):
+        phase = (step - max(ramp, 1)) / (tuning["end"] - max(ramp, 1))
+        rate *= .55 + .45 * math.cos(math.pi * min(1, phase))
     m = [0.9*a + 0.1*x for a, x in zip(batch["m"], clipped)]
     v = [0.999*b + 0.001*x*x for b, x in zip(batch["v"], clipped)]
-    w = [p.x - case["rate"] * a / (1 - 0.9**step) / (math.sqrt(b / (1 - 0.999**step)) + 1e-8)
+    w = [p.x * (1 - rate * tuning.get("decay", 0)) - rate * a / (1 - 0.9**step) / (math.sqrt(b / (1 - 0.999**step)) + 1e-8)
          for p, a, b in zip(params, m, v, strict=True)]
     return {"loss": [objective.x], "logits": [x.x for row in logits for x in row],
             "gradients": g, "afterM": m, "afterV": v, "after": w}

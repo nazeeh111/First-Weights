@@ -11,11 +11,19 @@
     },
     "docs/engine/data.js": {
       "measured": "45edc7eee1dad53f24e5cc8a75703bb5d244ad7bf3a7336f3af28264f1e0f287",
-      "current": "60c6f1dce11420dab928fd914b7f6b3eba255b980ce7f0b116b39a95c8591767"
+      "current": "ba5de54a972f37c7e14b14f0682ec1be0104bb50517447a053f2ba88c8df30ee"
+    },
+    "docs/engine/cpu.js": {
+      "measured": "e93e56219d4bcac9f88ff5327d4535fc02466b0fd4672f65ad61999d5e8f78f4",
+      "current": "daa90fc68d84dd95fd47742f7e05b1ecaa41b077e813eeb11dd976db89bc5e1c"
+    },
+    "docs/engine/gpu.js": {
+      "measured": "42d21138524c457cb94b3b72211a01a5b0708be5fe372efc2144d3d173e480d9",
+      "current": "17b09787a629d2069cbb0f0b9e9ed6424537bea381be4adf29c905cfd6bbe0c7"
     },
     "docs/engine/branches.js": {
       "measured": "d1da70ca0d79c9dfa3dec9d3bba15bfae048560f961c3ae254b2b7a92f3d90a2",
-      "current": "d21f927c7ebaff1a5801e4eddedd512be84b42d9e49c4c356c7dd8a8924e0c2e"
+      "current": "22b8f227bfe14b64cf0c1dd9f9913ce7cb006f027021b69f11dadc093e827f44"
     },
     "docs/engine/meters.js": {
       "measured": "2f0273021eb6a4132ee82cc4edbeec39a7ec546d673a9b27cbee13236fba49fc",
@@ -27,7 +35,7 @@
     },
     "docs/engine/microscope.js": {
       "measured": "dd0dd54c32e8d5940d078c0c784d180839f94c6b88d420c75935202dd36b98d3",
-      "current": "320f1ef46d404bfc8f148aa68004e09b2712f96b65793878917fd7dddeaa218d"
+      "current": "da2be0471384bd29348cab97b5772c87a92216bf30db234d958aafe8c7b36562"
     }
   }
 }

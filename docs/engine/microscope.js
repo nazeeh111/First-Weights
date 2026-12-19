@@ -3,7 +3,7 @@ import { workspace } from './cpu.js'
 import { probabilities, argmax, copyState } from './model.js'
 import { effectiveRate, integer, requireThat } from './data.js'
 import { fingerprint } from './experiment.js'
-import { batchFor } from './branches.js'
+import { batchFor, labelsFor } from './branches.js'
 
 export const groupNames = ['Embeddings', 'Attention', 'Feed-forward', 'Readout']
 const workspaces = new WeakMap()
@@ -187,7 +187,7 @@ export async function weightTrace(exp, side, at, index) {
   }
   const { old, state, batch, row, rate } = await transition(exp, side, at)
   const j = integer(index ?? row.update.largest.index, 0, state.w.length - 1, 'Weight')
-  const { gradient, loss } = engine.cpu(old.w, batch.x, batch.y, true)
+  const { gradient, loss } = engine.cpu(old.w, batch.x, labelsFor(batch), true)
   const biasM = 1 - 0.9 ** state.step, biasV = 1 - 0.999 ** state.step
   const direction = state.m[j] / biasM / (Math.sqrt(state.v[j] / biasV) + 1e-8)
   const examples = batch.offsets.map((offset, b) => {
@@ -195,7 +195,7 @@ export async function weightTrace(exp, side, at, index) {
     return { offset, ids: [...batch.x.slice(b * n, b * n + n), batch.y[b * n + n - 1]] }
   })
   return { index: j, before: old.w[j], after: state.w[j], change: state.w[j] - old.w[j], step: state.step,
-    raw: gradient[j], loss, backend: row.backend, norm: row.update.norm, clip: row.update.clip,
+    raw: gradient[j], loss, peak: rate, omit: batch.omit, backend: row.backend, norm: row.update.norm, clip: row.update.clip,
     rate:effectiveRate(rate,state.step,engine.spec.tuning), decay:engine.spec.tuning?.decay ?? 0, threshold:engine.spec.tuning?.clip ?? 1,
     previousM: old.m[j], previousV: old.v[j], m: state.m[j], v: state.v[j], biasM, biasV, direction, examples }
 }

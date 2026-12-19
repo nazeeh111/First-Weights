@@ -1,3 +1,4 @@
+import { openTeaching } from './teaching.js'
 import { mountAdapters } from './adapter-view.js'
 import { coordinates, learningMap, paintLearningMap, previewSample, selection } from './learning-map.js'
 import { modelHelp, drawMaps } from './network.js'
@@ -12,12 +13,12 @@ import { limits, requireThat, corpus } from '../engine/data.js'
 import { stored, download } from './storage.js'
 import { $, esc, button, iconButton, icon, select, field, number, kb, num, pct, fmt, token } from './ui.js'
 import { lens as makeLens, guided, playbackBar, stageBody, customStage, isFeature } from './stage.js'
-import { freshMovie, filmLayout, stepMovie, stepFrame, nudge, route, shareForm, interventionFor, arcsHelp, design } from './guided.js'
+import { freshMovie, filmLayout, stepMovie, stepFrame, nudge, route, publicBase, shareForm, interventionFor, arcsHelp, design } from './guided.js'
 import { mathRows } from './softmax.js'
 import { findings, findingsView } from './findings.js'
 import { patchForm, channels, exampleForm } from './inspectors.js'
 import { clockTask } from './clock.js'
-import { customTests, recipe } from './lessons.js'
+import { customTests, expectedFor, recipe } from './lessons.js'
 import { header, viewer, inspector, livePanel } from './view.js'
 import { curve } from './chart.js'
 import { files, newRun, guide, studyView, settings, exportForm, forkForm } from './screens.js'
@@ -30,7 +31,7 @@ let prompt = '', tab = 'tokens', metric = 'loss', intervention = null, items, lo
 let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, history, report
 const results = { group: 'heads', seed: 29, comparator: 'fresh', full: false }
 let selectedStudyHead = null, leaveAdapters, draftForm, draftScroll = 0
-let selecting = false
+let selecting = false, traceRequest = null
 let movie, returnMovie, lens, fieldShown = 'main', playTimer, jumpOnLoad, returnTo
 let studyClient, importing, revision = 0, saving = false
 const study = { local: [], extra: [], prior: [], busy: false, kept: false, options: null, imported: false }
@@ -73,6 +74,10 @@ function show(title, html) {
 }
 
 function progress(event) {
+  if (event.type==='scan') {
+    const count=$('#scan-'+event.key)
+    if(count) count.textContent=event.count
+  }
   if (event.type === 'warning') error(event.message)
   if (event.type === 'fatal') failed()
   if (event.type === 'verified' && $('#verification')) $('#verification').textContent = 'Checked ' + event.checked + ' states…'
@@ -135,7 +140,12 @@ function resetView(value, mode, from = null) {
   movie = null
   returnMovie = null
   hidden = mode === 'recorded' && !guided(data)
+  const previousLens=lens
   clearLens()
+  if(mode==='trained' && previousLens) {
+    const {side,layer,head,view}=previousLens
+    Object.assign(lens,{side,layer,head,view})
+  }
   if (mode === 'restored' && value.view) {
     const view = value.view
     lens = view.lens
@@ -315,6 +325,10 @@ function enterStep(step, guess) {
     intervention = interventionFor(lens, jump.effect)
   }
   pos = clamp(step - data.timeline.base)
+  if(jump?.slot!=null) {
+    lens.view='training'
+    traceRequest={slot:jump.slot,step}
+  }
   display()
 }
 
@@ -407,11 +421,14 @@ async function train(type, options = {}) {
   if (!client || client.closed) client = new Client('./worker.js', progress)
   if (type === 'new' || type === 'reproduce') resetStudy()
   if (type === 'new' || type === 'reproduce') {
+    const view=lens?.view
     lens = makeLens(type === 'new' ? options.config.spec : recipe(options.lesson).spec)
+    if(type==='reproduce') lens.view=options.single?'training':view
     fieldShown = 'main'
     metric = options.config?.tests ? 'main' : 'loss'
   }
   items = null
+  traceRequest=null
   client.pace(pace)
   const was = client
   window.scrollTo(0, 0)
@@ -430,7 +447,8 @@ async function train(type, options = {}) {
     const value = await client.send(type, options)
     if (client !== was || client.closed) return
     dirty = true
-    resetView(value, 'trained', type === 'step' ? value.timeline.end : null)
+    if (dialog.querySelector('[data-action=confirmStop]')) dialog.close()
+    resetView(value, 'trained', type === 'step' || options.single ? value.timeline.end : null)
     if (value.match !== undefined) {
       const line = value.match ? 'CPU reproduction matches every recorded state.' + (value.exact ? '' : ' Scalar metadata differs.') : 'Reproduction differs from the recording. Check replay on the original runtime.'
       if (value.match) notice(line)
@@ -537,6 +555,11 @@ function paint() {
       returnTo = null
     }
     $('#inspector').removeAttribute('aria-busy')
+    if (traceRequest) {
+      const request=traceRequest
+      traceRequest=null
+      if (request.step==null || request.step===parentStep()) inspectTeaching(request.slot)?.catch(handle)
+    }
   }
 }
 
@@ -926,7 +949,34 @@ function applyEdit(edit) {
   return read()
 }
 
+async function inspectTeaching(slot) {
+  stopPlayback()
+  if (busy) {
+    traceRequest={slot}
+    client.pause()
+    return
+  }
+  if (movie) {
+    const step=movie.frames[movie.index].step
+    traceRequest={slot,step}
+    return finishMovie(step)
+  }
+  if (!items?.[lens.side]?.row.update) return notice('This checkpoint starts a path. Advance one step to trace its batch.')
+  const answer = data.config.tests?.find(t=>t.prompt===prompt)?.answer ?? expectedFor(data.lesson,prompt)?.answer
+  const id=data.vocab.indexOf(answer)
+  const link = (data.source==='recorded'||data.match) && prompt===fixed() && data.active===0 ?
+    i=>publicBase()+'#'+[data.lesson,parentStep(),lens.side,lens.layer+1,lens.head+1,'answer',i+1].join('/') : null
+  await openTeaching({dialog,show,client,data,side:lens.side,at:pos,prompt,slot,link,focus:id>=0?id:undefined,
+    onWeight:index=>{
+      tab='update'
+      returnTo='.analysis'
+      return observe({index})
+    }, onFork:options=>train('fork',options)})
+}
+
 const actions = {
+  teach: () => inspectTeaching(),
+  single: () => train('reproduce',{lesson:movie?.key ?? data.lesson,guess:movie?movie.guess:data.guess,single:true}),
   profile: applyProfile, fitSteps,
   mapReset: () => { focusPrompt(fixed()); ($('#spotlight') || $('#labScope'))?.scrollIntoView({block:'start'}) },
   lesson: el => { dialog.close(); return lesson(el.dataset.key) },
@@ -973,6 +1023,7 @@ const actions = {
     return read()
   },
   hit: el => {
+    lens.example = null
     lens.side = 'B'
     lens.position = null
     lens.cell = null
@@ -1061,12 +1112,18 @@ const actions = {
   reproduce: () => train('reproduce', { lesson: movie?.key || data.lesson, guess: movie ? movie.guess : data.guess }),
   guessA: () => reveal('A'), guessB: () => reveal('B'), reveal: () => reveal(null),
   pause: () => { client.pause(); notice('Pausing after this matched step…') },
-  stop: () => { client.close(); failed() },
+  stop: () => {
+    client.pause()
+    show('Stop and discard this run?',
+      '<p>Training will pause at the next complete step. You can keep the run and save it, or stop the worker and lose unsaved progress.</p>'+
+      '<div class="actions">'+button('close','Keep run',null,'primary')+button('confirmStop','Discard run','close','secondary')+'</div>')
+  },
+  confirmStop: () => { if(busy) { client.close(); failed() } },
   step: () => train('step'), train: () => train('train'),
   prev: () => { stopPlayback(); go(pos - 1) }, next: () => { stopPlayback(); go(pos + 1) },
   play: togglePlayback,
   last: () => { stopPlayback(); intervention = null; go(data.timeline.end) },
-  first: () => { stopPlayback(); lens.position = null; lens.cell = null; tab = 'tokens'; intervention = null; prompt = fixed(); go(p().first) },
+  first: () => { stopPlayback(); lens.example = null; lens.position = null; lens.cell = null; tab = 'tokens'; intervention = null; prompt = fixed(); go(p().first) },
   main: () => { metric = 'main'; refreshTop() }, other: () => { metric = 'other'; refreshTop() },
   loss: () => { metric = 'loss'; refreshTop() }, confidence: () => { metric = 'confidence'; refreshTop() },
   fork: () => show('Fork a checkpoint', forkForm(data, pos, prompt, lens.side)),
@@ -1078,13 +1135,13 @@ const actions = {
   settings: () => show('Run details', settings(data)),
   device: async el => {
     const target = $('#parity')
-    target.textContent = 'Comparing three CPU and GPU updates on each of two public models…'
+    target.textContent = 'Comparing four CPU and GPU updates on each of two public models…'
     el.disabled = true
     try {
       const { passed, samples } = await client.send('device')
       const number = x => x.toExponential(3)
       target.innerHTML = '<p>' + (passed ? 'WebGPU parity passed.' : 'WebGPU differs beyond tolerance.') +
-        ' Maximum absolute errors over three matched steps per shape.</p>' +
+        ' Maximum absolute errors over four matched steps per shape, including one ignored target.</p>' +
         '<table><thead><tr><th>Layers</th><th>Loss</th><th>Gradient</th><th>Weight</th><th>Probability</th></tr></thead><tbody>' +
         samples.map(s => '<tr><td>' + s.spec.layers + '</td>' +
           [s.lossError, s.gradientError, s.weightError, s.probabilityError].map(v => '<td>' + number(v) + '</td>').join('') +
@@ -1241,7 +1298,7 @@ document.addEventListener('click', event => {
       return
     }
     if (['lab', 'new', 'study', 'files', 'guide','lora'].includes(key)) return navigate(key)
-    if (busy && !['pause','stop','dismiss','close','aboutHeads','perspective','readModel','head','side','point','tempo','breakpoint','toggleScore'].includes(key)) return
+    if (busy && !['pause','teach','confirmStop','stop','dismiss','close','aboutHeads','perspective','readModel','head','side','point','tempo','breakpoint','toggleScore'].includes(key)) return
     if (el.closest('#inspector[aria-busy], #spotlight[aria-busy], #labScope[aria-busy]')) return
     if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
       stopPlayback()
@@ -1305,7 +1362,7 @@ document.addEventListener('submit', event => {
         requireThat(sequence !== source, 'Change at least one character in the replacement.')
         requireThat([...sequence].length === data.config.spec.context + 1 && [...sequence].every(c => data.vocab.includes(c)),
           'Use the same number of characters and the original alphabet.')
-        return train('fork', { side, at: pos - 1, rateA: w.rate, rateB: w.rate, prompt, updates: attrNum(form, 'updates'),
+        return train('fork', { side, at: pos - 1, rateA: w.peak, rateB: w.peak, prompt, updates: attrNum(form, 'updates'),
           train: true, backend: 'cpu', treatment: { kind: 'example', index, sequence } })
       }
       case 'sample-form': return sample(form)

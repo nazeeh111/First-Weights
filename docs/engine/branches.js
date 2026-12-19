@@ -3,7 +3,7 @@
 // the user explicitly chooses another edited stream.
 import { Experiment, Runtime, fingerprint, sides } from './experiment.js'
 import { copyState, optimize } from './model.js'
-import { integer, limits, requireThat, sampleBatch } from './data.js'
+import { ignoredLabel, integer, limits, requireThat, sampleBatch } from './data.js'
 
 const recipes = new WeakMap()
 const indexed = new WeakMap()
@@ -22,6 +22,10 @@ function validate(engine, patch, rateA, rateB) {
   if (patch === undefined) return
   requireThat(patch && rateA === rateB, 'Change the evidence with equal learning rates.')
   const { context, batch } = engine.spec
+  if (patch.kind === 'omit') {
+    return { kind: 'omit', index: integer(patch.index, 0, batch - 1, 'Example'),
+      position: integer(patch.position, 0, context - 1, 'Target position') }
+  }
   if (patch.kind === 'example') {
     const index = integer(patch.index, 0, batch - 1, 'Example')
     const sequence = known(engine, patch.sequence, context + 1)
@@ -67,7 +71,7 @@ export function restoreRule(exp, pair, patch, index) {
 export function trainingExample(engine, track, i, index = 0) {
   integer(index, 0, engine.spec.batch - 1, 'Example')
   const recipe = recipes.get(track)
-  const changed = recipe && indexed.get(recipe.rule)[recipe.side]
+  const changed = recipe && indexed.get(recipe.rule)?.[recipe.side]
   if (changed && recipe.rule.kind === 'example' && i === 1 && recipe.rule.index === index)
     return Array.from(changed)
   const ids = recipe?.rule.kind === 'corpus' ? changed : engine.data.training
@@ -77,9 +81,12 @@ export function trainingExample(engine, track, i, index = 0) {
 
 export function batchFor(engine, rng, track, i) {
   const recipe = recipes.get(track)
-  const changed = recipe && indexed.get(recipe.rule)[recipe.side]
+  const changed = recipe && indexed.get(recipe.rule)?.[recipe.side]
   const ids = recipe?.rule.kind === 'corpus' ? changed : engine.data.training
   const batch = sampleBatch(engine.spec, ids, rng)
+  if (recipe?.side === 'B' && recipe.rule.kind === 'omit' && i === 1) {
+    batch.omit = recipe.rule.index * engine.spec.context + recipe.rule.position
+  }
   if (recipe?.rule.kind === 'example' && i === 1 && changed) {
     const offset = recipe.rule.index * engine.spec.context
     batch.x.set(changed.subarray(0, engine.spec.context), offset)
@@ -88,12 +95,22 @@ export function batchFor(engine, rng, track, i) {
   return batch
 }
 
+// Keep a true copy of every label for inspection. Mask the loss on just this
+// call, including when the answer is an input to a later prediction.
+export function labelsFor(batch) {
+  if (batch.omit == null) return batch.y
+  const labels = batch.y.slice()
+  labels[integer(batch.omit, 0, labels.length - 1, 'Ignored loss')] = ignoredLabel
+  return labels
+}
+
 export async function stepFor(engine, state, rate, track, i, device = null) {
   if (!recipes.has(track)) return engine.step(state, rate, device)
   const batch = batchFor(engine, state.rng, track, i)
+  const labels = labelsFor(batch)
   const result = device
-    ? await device.gradient(state.w, batch.x, batch.y)
-    : engine.cpu(state.w, batch.x, batch.y, true)
+    ? await device.gradient(state.w, batch.x, labels)
+    : engine.cpu(state.w, batch.x, labels, true)
   return optimize(state, result, batch, rate, engine.plan.weights.tensors, engine.spec.tuning)
 }
 

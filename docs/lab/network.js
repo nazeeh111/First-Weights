@@ -155,4 +155,7 @@ export const modelHelp = `<p>Read the network from top to bottom. Each column is
 <p>The guess after each layer uses the final normalization and output weights on that layer’s residual stream. Early guesses are estimates known as a logit lens. Only the bottom row is the model’s prediction.</p>
 <h3>Weights</h3>
 <p>Choose Weights to see every parameter matrix, with large ones averaged into at most 32 × 32 cells. The bar under each matrix measures the length of its weight change relative to the largest matrix update on that step. Select one after pausing to inspect its gradients.</p>
+<h3>One update</h3>
+<p>Open Update to follow the final target of the first training row. The blue or orange branch label identifies the model. The test prompt remains separate. The bars show the selected answer’s contribution to its output gradient and the weight changes from all answers together. Each row is scaled to its own maximum.</p>
+<p>Trace update lets you choose any target and replay the update with its loss skipped. A shift in the predicted token can reveal a close contest between two wrong answers.</p>
 <p>The network shows the original checkpoint. Interventions change the displayed output separately. Attention alone does not prove why the model chose a token.</p>`

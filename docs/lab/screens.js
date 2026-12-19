@@ -94,6 +94,7 @@ export function settings(data) {
   <details><summary>Training text</summary><pre>${esc(c.texts.train)}</pre></details>
   ${data.treatment?.kind === 'corpus' ? ['A','B'].map(s =>
     '<details><summary>Active comparison after fork · ' + s + '</summary><pre>' + esc(data.treatment[s]) + '</pre></details>').join('') : ''}
+  ${data.treatment?.kind === 'omit' ? '<p>B ignored target '+(data.treatment.position+1)+' of row '+(data.treatment.index+1)+' on the first update. The denominator and all inputs stayed fixed.</p>' : ''}
   ${data.treatment?.kind === 'example' ? '<details><summary>Replacement on B · row ' + (data.treatment.index + 1) + '</summary><pre>' +
     esc(data.treatment.sequence) + '</pre></details>' : ''}
   <details><summary>Validation text</summary><pre>${esc(c.texts.validation)}</pre></details>
@@ -147,6 +148,8 @@ export function guide() {
     <p>Softmax turns the scores into probabilities that sum to one. The highest probability wins the next-token prediction. A space is shown as ␣, a line break as ↵, and an unfamiliar character as UNK. Displayed percentages are rounded.</p>
     <p>A step trains on several pieces of text at once. Loss is the average negative logarithm of the probability assigned to the correct character. Putting 50% on the answer costs about 0.69 nats, while 10% costs about 2.30. Lower is better.</p>
     <h2>Compare histories</h2>
+    <p>Choose Update to see one training row and its last answer. One live step trains on this device and pauses. The chance of an individual answer can fall because the optimizer combines many signals.</p>
+    <p>Trace update lets you skip any one answer in a CPU update. Try <a href="#sky/76/B/1/1/answer/6" target="_blank" rel="noopener">the sixth answer in Sky colors</a> on the recording. The winning token changes. Test all 64 answers to find the others.</p>
     <p>Fork here copies a checkpoint and its optimizer to two new branches. Training examples lets you change exactly one row once and replay from just before that update. The original comparison stays in the selector.</p>
     <p>Isolate update tries every combination of four groups of weight changes. An individual effect depends on which other groups changed. These are local interventions on this model.</p>
     <h2>Make a prediction</h2>

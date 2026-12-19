@@ -1,6 +1,6 @@
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
-import { snapshot } from '../docs/lab/telemetry.js'
+import { currentFrame, previousStates } from '../docs/lab/instrument.js'
 import { Laboratory } from '../docs/engine/branches.js'
 import { comparison, lastState } from '../docs/engine/experiment.js'
 import { save, recover } from '../docs/engine/archive.js'
@@ -53,23 +53,19 @@ for (const name of names) {
   const exp = new Laboratory(config)
   const start = performance.now()
   const frames = []
-  function frame(track) {
-    return snapshot(exp.engine, lastState(track), config.prompt, track, track.rows.length-1)
-  }
-  function capture() {
+  function capture(previous) {
     measureCurrent(exp)
     const step = exp.pair ? lastState(exp.pair.B).step : lastState(exp.stem).step
     const interval = name === 'copy' ? 16 : name === 'sky' ? 4 : 8
     if (step % interval === 0 || exp.done) {
-      const a = frame(exp.pair?.A ?? exp.stem)
-      const b = exp.pair && step > config.warmup ? frame(exp.pair.B) : null
-      frames.push({ step, a, b })
+      frames.push(currentFrame(exp,previous))
     }
   }
   capture()
   while (!exp.done) {
+    const previous = previousStates(exp)
     await exp.advance()
-    capture()
+    capture(previous)
   }
   const trainingMs = performance.now() - start
   const score = comparison(exp.pair)

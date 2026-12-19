@@ -11,11 +11,23 @@ const treatmentOf = (exp, track) => exp.pairs.find(p => p.A === track || p.B ===
 
 // Light views go out during training, expensive traces only on demand.
 // Values are copied out of the engine's reusable workspaces before the next pass.
-export function currentFrame(exp) {
+export function previousStates(exp) {
+  const tracks = exp.pair ? [exp.pair.A,exp.pair.B] : [exp.stem]
+  return new Map(tracks.map(track=>[track,lastState(track)]))
+}
+
+function ignoredLast(exp,track,i) {
+  const rule = treatmentOf(exp,track)
+  return i === 1 && rule?.kind === 'omit' && rule.index === 0 &&
+    rule.position === exp.engine.spec.context - 1 && exp.pairs.some(p=>p.B===track)
+}
+
+export function currentFrame(exp, previous) {
   const prompt = exp.pair?.prompt ?? exp.config.prompt
   const pick = track => {
     const state = lastState(track)
-    return snapshot(exp.engine, state, prompt, track, track.rows.length-1)
+    const i = track.rows.length-1
+    return snapshot(exp.engine, state, prompt, track, i, previous?.get(track), ignoredLast(exp,track,i))
   }
   const a = pick(exp.pair?.A ?? exp.stem)
   return { step: a.step, a, b: exp.pair && exp.pair.B.rows.length > 1 ? pick(exp.pair.B) : null }
@@ -45,7 +57,8 @@ export async function inspect(exp, { at, prompt, intervention, side: selected = 
     const state = shared ?? await exp.seek(side, at)
     const { track, i } = exp.locate(side, at)
     const row = track.rows[i]
-    const before = capture(engine,state,prompt,track,i)
+    const prior = i && side === selected ? await exp.seek(side,at-1) : null
+    const before = capture(engine,state,prompt,track,i,true,prior,ignoredLast(exp,track,i))
     const item = result[side] = { row, before, hash: fingerprint(state), treatment: treatmentOf(exp, track)?.kind }
     const edit = !intervention?.side || intervention.side === side ? intervention : null
     if (edit?.kind === 'rate') {

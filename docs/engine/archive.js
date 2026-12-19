@@ -8,7 +8,9 @@ import { sameRow, verifyTrack } from './verification.js'
 
 const format = 'first-weights/1'
 const studioFormat = 'first-weights/3'
-const studio = spec => spec.tuning !== undefined || spec.width > 32 || spec.layers > 2 || spec.context > 32
+const studio = ({ config: { spec, treatment }, pairs }) =>
+  spec.tuning !== undefined || spec.width > 32 || spec.layers > 2 || spec.context > 32 ||
+  treatment?.kind === 'omit' || pairs.some(p => p.treatment?.kind === 'omit')
 const hostLittleEndian = new Uint8Array(Uint16Array.of(1).buffer)[0] === 1
 
 export async function sha256(text) {
@@ -49,7 +51,7 @@ export async function save(exp, guess = null, view = null) {
   if (view) body.view = bookmark(exp, view)
   const digest = await sha256(JSON.stringify(body))
   const extended = body.view || exp.config.tests || exp.config.treatment || exp.pairs.some(p => p.treatment)
-  const text = JSON.stringify({ format: studio(exp.config.spec) ? studioFormat : extended ? newFormat : format, digest, body })
+  const text = JSON.stringify({ format: studio(body) ? studioFormat : extended ? newFormat : format, digest, body })
   requireThat(new TextEncoder().encode(text).length <= limits.archive, 'Archive size limit exceeded.')
   return text
 }
@@ -108,7 +110,7 @@ export async function recover(text, warn, { pinned, progress, onState } = {}) {
   requireThat([format, newFormat, studioFormat].includes(type) && body?.version === engineVersion, 'Unsupported experiment version.')
   requireThat(await sha256(JSON.stringify(body)) === digest, 'Experiment checksum mismatch.')
   if (pinned) requireThat(digest === pinned, 'The recording differs from the released version.')
-  requireThat((type===studioFormat)===studio(body.config.spec),'Experiment version and optimizer settings disagree.')
+  requireThat((type===studioFormat)===studio(body),'Experiment version and optimizer settings or interventions disagree.')
   requireThat(type !== format || (!body.view && !body.config.tests && !body.config.treatment && !body.pairs.some(p => p.treatment)),
     'A legacy file cannot specify additional training evidence.')
   const exp = new Laboratory(body.config, warn)
@@ -185,18 +187,24 @@ export function metricsCSV(exp) {
   const rows = [['comparison', 'parent', 'side', 'step', 'rate', 'backend', 'train_nats',
     'validation_nats', 'correct', 'total', 'top_id', 'confidence', 'gradient_norm',
     'clip_scale', 'update_norm', 'offsets', 'state_hash']]
-  function write(track, id, parent, side, rate) {
+  const masked = exp.pairs.some(p => p.treatment?.kind === 'omit')
+  if (masked) rows[0].push('omitted_example_1based','omitted_target_1based')
+  function write(track, id, parent, side, rate, rule) {
     for (const r of track.rows) {
       const u = r.update
       rows.push([id, parent, side, r.step, u ? effectiveRate(rate,r.step,exp.engine.spec.tuning) : rate, r.backend, u?.loss, r.valid, r.correct, r.total, r.top,
         r.confidence, u?.norm, u?.clip, u?.change, u?.offsets.join(' '), r.hash])
+      if (masked) {
+        const omit = rule?.kind === 'omit' && side === 'B' && r === track.rows[1]
+        rows.at(-1).push(omit ? rule.index+1 : '', omit ? rule.position+1 : '')
+      }
     }
   }
   write(exp.stem, '', '', 'shared', exp.config.initialRate)
   exp.pairs.forEach((p, i) => {
     for (const side of sides) {
       const parent = p.parent ? [p.parent.pair + 1, p.parent.side, p.parent.at].join('/') : 'shared'
-      write(p[side], i + 1, parent, side, p['rate' + side])
+      write(p[side], i + 1, parent, side, p['rate' + side], p.treatment)
     }
   })
   return rows.map(row => row.join(',')).join('\r\n') + '\r\n'

@@ -1,6 +1,7 @@
 // Derived views only. Never feed these values back to optimization, sampling
 // or replay. The underlying forward workspace is reused on the very next call.
 import { argmax, probabilities } from '../engine/model.js'
+import { teachingSignal } from '../engine/teaching.js'
 import { trainingExample } from '../engine/branches.js'
 
 export const visibleTokens = 12
@@ -69,7 +70,7 @@ function extract(plan, a, withWeights) {
   return { layers, from, n, weights: withWeights ? weights.tensors.map(t => weightRaster({w:a},t)) : null }
 }
 
-export function capture(engine, state, prompt, track, i, withWeights = true) {
+export function capture(engine, state, prompt, track, i, withWeights = true, old = null, ignored = false) {
   const probe = engine.probe(state, prompt, null, (plan,a) => extract(plan,a,withWeights))
   const { update, valid, step } = track.rows[i]
   const stats = { step, valid }
@@ -77,6 +78,7 @@ export function capture(engine, state, prompt, track, i, withWeights = true) {
     const { norm, clip, change, loss, byTensor, largest } = update
     Object.assign(stats, { norm, clip, change, loss, byTensor, largest,
       example: trainingExample(engine, track, i) })
+    if (old && old.step + 1 === step) stats.signal = teachingSignal(engine,old,state,stats.example,ignored)
   }
   probe.stats = stats
   return probe
@@ -84,7 +86,7 @@ export function capture(engine, state, prompt, track, i, withWeights = true) {
 
 // The recording and live worker use the same feature projection. Include
 // no token dictionary or private corpus in the frame itself.
-export function snapshot(engine, state, prompt, track, i) {
-  const { top, probs, attention, flow, stats } = capture(engine,state,prompt,track,i)
+export function snapshot(engine, state, prompt, track, i, old, ignored) {
+  const { top, probs, attention, flow, stats } = capture(engine,state,prompt,track,i,true,old,ignored)
   return { step:state.step, top, probs, attention:attention.flat(), flow, stats }
 }

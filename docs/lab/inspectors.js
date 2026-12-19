@@ -230,6 +230,8 @@ export function examplesPanel(data, item, lens) {
   const editable = data.pairs.length && !item.treatment && w.backend === 'cpu'
   return `<div class="scope-bar spread">${sideButtons(lens.side)}<span class="small">Batch loss ${fmt(w.loss)} · step ${w.step}</span></div>
     <p>Each character predicts the next. A single row contributes ${data.config.spec.context} targets to this gradient. Offsets start at zero.</p>
+    ${w.omit!=null ? '<p>Training ignored only target '+(1+w.omit%data.config.spec.context)+' of row '+(1+Math.floor(w.omit/data.config.spec.context))+'.</p>' : ''}
+    ${button('teach','Trace an answer','target','secondary')}
     <div class="examples">${w.examples.map(({ offset, ids }, i) =>
       `<div class="spread"><span>Row ${i + 1} · offset ${offset}</span>${fullPrompt(ids.map(id => data.vocab[id]).join(''))}
       ${editable ? button('editExample', 'Change this row', 'fork', 'secondary', 'data-index="' + i + '"') : ''}</div>`).join('')}</div>

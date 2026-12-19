@@ -1,3 +1,7 @@
+// Explicitly outside the tokenizer's 0..255 range. Only the loss kernel sees
+// this sentinel. Inputs, true labels and the number of positions stay intact.
+export const ignoredLabel = 65535
+
 // Unicode scalar tokens. Index zero represents an unseen character. Fit on training only.
 export const limits = Object.freeze({
   bytes: 256 * 1024, vocab: 256, steps: 512, archive: 32 * 1024 * 1024,

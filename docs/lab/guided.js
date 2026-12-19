@@ -9,13 +9,19 @@ import { movieFor, filmView, stageTitle, lens } from './stage.js'
 // A URL describes only an allowlisted public recording at a bounded step.
 // It cannot supply data, prompts, executable expressions or arbitrary edits.
 export function route(hash, fallback = { key: 'copy' }) {
-  const match = /^#(copy|flags|conflict|sky)(?:\/(\d{1,3})\/([AB])\/([12])\/([12])\/(view|mute|swap|control))?$/.exec(hash)
+  const match = /^#(copy|flags|conflict|sky)(?:\/(\d{1,3})\/([AB])\/([12])\/([12])\/(view|mute|swap|control|answer\/\d{1,3}))?$/.exec(hash)
   if (!match) return fallback
   const [, key, n, side, layer, head, effect] = match
   if (!n) return { key }
   const { warmup, updates, spec } = recipe(key)
   if (+n > warmup + updates || +layer > spec.layers || +head > spec.heads || (['swap','control'].includes(effect) && key !== 'copy')) return fallback
-  return { key, step: Number(n), side, layer: layer - 1, head: head - 1, effect }
+  const address={ key, step: Number(n), side, layer: layer - 1, head: head - 1, effect }
+  if (effect.startsWith('answer/')) {
+    const slot=Number(effect.split('/')[1])-1
+    if (+n===0 || +n===warmup || slot<0 || slot>=spec.context*spec.batch) return fallback
+    return {...address,effect:'view',slot}
+  }
+  return address
 }
 
 export function permalink(key, step, lens, edit) {
@@ -25,10 +31,14 @@ export function permalink(key, step, lens, edit) {
 
 export const interventionFor = change
 
+export function publicBase() {
+  return location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' ?
+    'https://nazeeh111.github.io/First-Weights/' : location.origin + location.pathname
+}
+
 export function shareForm(key, step, lens, edit, fixed) {
   const hash = permalink(key, step, lens, fixed ? edit : null)
-  const base = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1' ?
-    'https://nazeeh111.github.io/First-Weights/' : location.origin + location.pathname
+  const base=publicBase()
   return `<p>Opens the public recording at step ${step}, branch ${lens.side}, layer ${lens.layer + 1}, head ${lens.head + 1}.</p>
     ${!fixed || (edit && hash.endsWith('/view')) ? '<p>The link uses the original prompt and unedited checkpoint. Custom text and unsaved edits stay here.</p>' :
       edit ? '<p>Includes the public ' + (edit.kind === 'head' ? 'head mute' : 'signal swap') + '.</p>' : ''}

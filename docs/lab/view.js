@@ -247,7 +247,8 @@ export function inspector(data, items, options) {
   const sides = ['A', 'B']
   const focus = items[lens.side]
   const lesson = guided(data)
-  const comparison = pair?.treatment === 'example' ? 'One training example changed on B at the first update.' :
+  const comparison = pair?.treatment === 'omit' ? 'B ignored one target on the first update. Both branches saw the same text.' :
+    pair?.treatment === 'example' ? 'One training example changed on B at the first update.' :
     pair?.treatment ? 'Only the training text changed between branches.' :
       pair?.rateA === pair?.rateB ? 'Both learning rates are equal.' : 'Only the learning rate changed between branches.'
   const muteChoices = [['off', 'No intervention'], ['weight', 'Undo largest weight change']]
