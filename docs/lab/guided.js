@@ -1,4 +1,6 @@
 
+import { render } from './render.js'
+import { drawMaps } from './network.js'
 import { change, publicMode } from './donor.js'
 import { recipe, lessons } from './lessons.js'
 import { esc, button, icon, field } from './ui.js'
@@ -67,14 +69,15 @@ export function stepMovie(m, lens, field, scrub = false) {
   if (!box) return
   const next = filmView(m, lens, field)
   if (!scrub) {
-    box.innerHTML = next
+    render(box,next)
   } else {
     // Preserve the original input and its pointer capture for a continuous drag.
     const template = document.createElement('template')
     template.innerHTML = next
-    for (const selector of ['.signal', '.score-panel', '.spark', '.reel-head', '.preview-readout']) {
+    for (const selector of ['.deck', '.stream-stats', '.spark', '.reel-head', '.preview-readout']) {
       box.querySelector(selector)?.replaceWith(template.content.querySelector(selector))
     }
+    drawMaps(box)
     const input = box.querySelector('#film-scrub')
     input.style.setProperty('--amount', (100 * input.value / input.max) + '%')
   }

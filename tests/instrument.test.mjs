@@ -23,7 +23,7 @@ test('opening conceals the outcome and renders all measured public frames', () =
     const m = movieFor(key), l = lens(m.config.spec)
     assert.match(header('lab', null, false, true, m), /Reproduce live/)
     const start = filmView(m, l, 'main')
-    assert.equal(m.frames[m.index].step, m.config.warmup)
+    assert.equal(m.frames[m.index].step, 0)
     assert.match(start, /guessB/)
     assert.doesNotMatch(start, /learned faster|Branch B kept|B copies/)
     m.hidden = false

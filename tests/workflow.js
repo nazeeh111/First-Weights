@@ -160,11 +160,66 @@ async function stress() {
   check(Number(find('#step').textContent) === partial, 'resource-limited partial run restores')
 }
 
+async function networkWalk() {
+  const old = doc()
+  frame.style.width='1366px'
+  frame.style.height='768px'
+  frame.src='/?network'
+  await until(() => doc()!==old && find('.network .weave') && control('breakpoint'), 'step-zero room')
+  check(find('#step').textContent==='0' && find('.prediction-line bdi').textContent==='E',
+    'first visit opens on the random prediction')
+  const layers = () => doc().querySelectorAll('.stream-layer')
+  const pixels = () => find('.token-node canvas').getAttribute('data-map')
+  const firstPixels = pixels()
+  check(layers().length===2 && doc().querySelectorAll('.stream-input .token-node').length===7 &&
+    doc().querySelectorAll('.stream-layer canvas').length===14, 'seven inputs and two measured activation rows')
+  check([...doc().querySelectorAll('.network canvas')].every(c=>c.getContext('2d').getImageData(0,0,1,1).data[3]===255),
+    'channel strips are painted on first load')
+  check(control('reproduce').getBoundingClientRect().bottom < 768 && control('guessB').getBoundingClientRect().bottom<768,
+    'start and both predictions on laptop opening')
+  const view = kind => find('[data-view="'+kind+'"]').click()
+  view('atlas')
+  check(doc().querySelectorAll('.tensor-spot canvas').length===15,'all 15 parameter matrices exposed')
+  view('arcs')
+  check(!!find('.arches') && !!find('.letter'),'single-head focus available from opening')
+  view('network')
+  click('readModel')
+  check(find('#dialog').open && find('#dialog').textContent.includes('logit lens'),'intermediate estimates explained')
+  click('close')
+  click('breakpoint')
+  click('guessA')
+  await until(() => ready() && find('#step')?.textContent==='137', 'recording pauses at first difference',95000)
+  check(!!control('exchange') && find('.prediction-line bdi').textContent==='H' && pixels()!==firstPixels,
+    'recording stops on the actual transition between sampled frames')
+  click('reproduce')
+  await until(() => ready() && find('#step')?.textContent==='137' && control('train') && !control('train').disabled,
+    'live breakpoint before continuation',180000)
+  check(find('.prediction-line bdi').textContent==='H' && !!control('exchange'),'live breakpoint agrees with the recorded transition')
+  view('atlas')
+  click('matrix')
+  await until(() => ready() && find('.weight-map'),'jump from live matrix to exact weight')
+  check(find('.details-panel').textContent.includes('token['),'tensor selection opens its first coordinate')
+  view('network')
+  click('step')
+  await until(() => ready() && find('#step')?.textContent==='138','single update from the split')
+  click('train')
+  await until(() => control('tempo') && !control('tempo').disabled && !!find('.stream-stats'),'live transport')
+  click('tempo')
+  await until(() => control('tempo')?.textContent.includes('12'),'slow the worker')
+  const original=control('pause')
+  const step=Number(find('#step').textContent)
+  await until(() => Number(find('#step').textContent) > step && control('tempo')?.textContent.includes('12'), 'training with live chart')
+  check(original===control('pause') && !!find('.weave') && !!find('.stream-stats'), 'live updates preserve pause target and model view')
+  click('pause')
+  await until(() => ready() && control('train'),'paused after speed control')
+  check(Number(find('#step').textContent)>138 && Number(find('#step').textContent)<640,'paused comparison remains inspectable')
+}
+
 async function signature() {
   const timing = report.timings.copy = {}
   const before = doc(), started = now()
   frame.src = '/?copy'
-  await until(() => doc() !== before && control('guessB') && find('.arches'), 'copy projection')
+  await until(() => doc() !== before && control('guessB') && find('.network .weave'), 'copy projection')
   await doc().fonts.ready
   await paint()
   timing.openMs = now() - started
@@ -655,6 +710,7 @@ async function run() {
   await testGpu()
   await stress()
   await signature()
+  await networkWalk()
 }
 
 try {

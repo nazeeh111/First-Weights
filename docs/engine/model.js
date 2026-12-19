@@ -128,7 +128,7 @@ export class Engine {
     return { plan, ids, a, logits: last, probs: probabilities(last), top: argmax(last) }
   }
 
-  probe(state, prompt, mute = null) {
+  probe(state, prompt, mute = null, capture = null) {
     const { plan, ids, a, logits, probs, top } = this.forward(state, this.data.encode(prompt), mute)
     const { time, spec, weights, residuals } = plan
     const { heads, width: d } = spec
@@ -146,7 +146,9 @@ export class Engine {
       for (let j = 0; j < d; j++) dot += a[offset + at + j] * state.w[weights.readout + j * this.vocab.length + top]
       return { name, value: dot / denom }
     })
-    return { ids: Array.from(ids), top, probs, logits: Array.from(logits), attention, components }
+    const probe = { ids: Array.from(ids), top, probs, logits: Array.from(logits), attention, components }
+    if (capture) probe.flow = capture(plan, a)
+    return probe
   }
 
   generate(state, prompt, count = 64, temperature = 0.8, sampleSeed = 1234) {

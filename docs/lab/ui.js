@@ -11,6 +11,7 @@ export const seconds = ms => fmt(ms / 1000, 2) + ' s'
 export const kb = bytes => num(Math.ceil(bytes / 1024)) + ' KiB'
 
 const paths = {
+  info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6m0-10v.3',
   share: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 1 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 1 0 7 7l2-2',
   lab: 'M3 18h18M3 6v12m2-5 5-5 4 4 6-8m-6 8 6 3',
   new: 'M12 4v16M4 12h16',

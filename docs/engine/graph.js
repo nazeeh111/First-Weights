@@ -62,6 +62,7 @@ export function graph(spec, vocab, batch = spec.batch, time = spec.context) {
     return z
   }
   let h = reserve(n * d)
+  const streams = [h]
   const embed = [x, weights.token, weights.position, h, d, time, n]
   forward.push(op('embed', n * d, ...embed))
   reverse.push(op('embedBack', d, ...embed))
@@ -80,11 +81,12 @@ export function graph(spec, vocab, batch = spec.batch, time = spec.context) {
     const features = linear(unary('rms', h, d), w.up, d, 2 * d)
     const mlp = linear(unary('tanh', features, 2 * d), w.down, 2 * d, d)
     h = add(h, mlp)
+    streams.push(h)
     residuals.push({ name: 'Feed-forward ' + (layer + 1), offset: mlp })
   }
   const last = unary('rms', h, d)
   const logits = linear(last, weights.readout, d, vocab)
   const loss = op('loss', n, logits, y, losses, vocab, n)
-  return { weights, spec, vocab, batch, time, n, x, y, losses, logits, last, h, residuals, attention,
+  return { weights, spec, vocab, batch, time, n, x, y, losses, logits, last, h, residuals, attention, streams,
     size, forward, loss, backward: reverse.reverse(), train: [...forward, loss, ...reverse] }
 }

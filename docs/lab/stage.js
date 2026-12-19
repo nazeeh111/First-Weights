@@ -1,4 +1,6 @@
 
+import { controls } from './transport.js'
+import { atlas, network, distributionStrip } from './network.js'
 import { stories } from '../runs/frames.js'
 import { lessons, expectedFor, recipe } from './lessons.js'
 import { button, icon, iconButton, fmt, pct, esc, chip, token, seconds, num, select, fullPrompt, signed } from './ui.js'
@@ -8,10 +10,10 @@ export const guided = data => !!data && !!data.readings && ['copy', 'flags', 'co
   !data.config.tests && data.active === 0
 
 const copy = {
-  title: 'When does it learn to copy?',
-  lead: 'Watch a tiny transformer learn from random weights. Can it finish a loop it’s never seen before?',
+  title: 'Can it learn to copy?',
+  lead: 'A transformer practices repeating patterns. Watch it learn what comes after BEACHBE.',
   wager: 'Which branch learns faster?',
-  why: 'At step 128 we copy the model. Same letters, same order. Only the learning rate changes.',
+  why: 'After 128 steps, two copies train on the same letters at different learning rates.',
   judge: 'Lower average loss on unseen text wins.',
   labels: ['Smaller updates', 'Larger updates'],
   short: ['Rate 0.001', 'Rate 0.005']
@@ -53,7 +55,7 @@ export function lens(spec) {
 export function movieFor(key) {
   const { frames, config, readings, vocab, params, score } = stories[key]
   const { spec } = recipe(key)
-  return { key, frames, config: { ...config, spec }, index: frames.findIndex(f => f.step === config.warmup),
+  return { key, frames, config: { ...config, spec }, index: 0,
     readings, vocab, params, score, hidden: true, guess: null, running: false, waiting: false }
 }
 
@@ -61,7 +63,7 @@ export function stageTitle(key, actions, disabled = false) {
   const lesson = scenarios[key]
   return `<div class="stage-title">
     <div class="spread">${catalogue(key, disabled)}<div class="actions">${actions}</div></div>
-    <h1>${lesson.title}</h1><p>${lesson.lead}</p></div>`
+    <div class="stage-intro"><h1>${lesson.title}</h1><p>${key==='copy' ? 'The loop is <b>BEACH</b>. After <b>BEACHBE</b> comes <strong>A</strong>. Can a transformer work that out?' : lesson.lead}</p></div></div>`
 }
 
 export function headButtons(spec, lens) {
@@ -125,41 +127,100 @@ function topReadout(probe, vocab, old, target) {
   const t = target && vocab.indexOf(target.answer)
   const winner = probe.top
   const delta = old && old.probs[winner]
-  const showTarget = target && t > 0 && (t !== winner || old)
+  const show = t > 0 && (old || t !== winner)
   return `<div class="prediction-line">
-    <span class="caption">${old ? 'After edit' : 'Next token'}</span>
-    ${old ? '<span class="was">' + token(vocab[old.top]) + '</span>' + icon('arrow') : ''}
-    <bdi>${token(vocab[winner])}</bdi>
-    <strong>${pct(probe.probs[winner])}</strong>
-    ${showTarget ? `<span class="p-target">${token(vocab[t])} &nbsp;${old ? pct(old.probs[t]) + ' → ' : ''}${pct(probe.probs[t])}</span>` :
-      old ? '<span class="p-target">' + signed((probe.probs[winner] - delta) * 100, 2) + ' pp</span>' : ''}
+    <div class="read-label">${old ? 'After edit' : 'Next token'}</div>
+    <div class="read-answer">
+      ${old ? '<span class="was">' + token(vocab[old.top]) + '</span>' + icon('arrow') : ''}
+      <bdi>${token(vocab[winner])}</bdi><strong>${pct(probe.probs[winner])}</strong>
+    </div>
+    ${t>0 ? `<span class="p-target ${t===winner ? 'correct' : ''}">
+      <span>${target.alternative?'Old label':'Target'} <b>${token(target.answer)}</b></span>
+      ${show ? `<code>${old ? pct(old.probs[t])+' → ' : ''}${pct(probe.probs[t])}</code>` : '<span>'+icon('check')+' Correct</span>'}
+    </span>` : old ? '<span class="p-target">'+signed((probe.probs[winner]-delta)*100,2)+' pp</span>':''}
   </div>`
 }
 
-export function signal({ key, spec, vocab, prompt, before, after, lens, enabled, step, shared, edit, film }) {
+function lensTabs(lens) {
+  return `<div class="lens-tabs" role="group" aria-label="Model view">${[['network','Network'],['arcs','Attention'],['atlas','Weights']].map(([v,label]) =>
+    button('perspective',label,null,'',`data-view="${v}" aria-pressed="${v===(lens.view || 'network')}"`)).join('')}</div>`
+}
+
+function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, edit, film, busy, target, panel, dense }) {
   const { layer, head, side, position } = lens
   const ids = before.ids ?? [...prompt].slice(-spec.context).map(c => Math.max(0, vocab.indexOf(c)))
   const weights = Array.isArray(before.attention[0][0]) ? before.attention[layer][head] : before.attention[layer * spec.heads + head]
-  const target = expectedFor(key, prompt)
   const selected = position ?? weights.indexOf(Math.max(...weights))
   const pinned = position != null && ids[selected] != null
-  const explain = pinned ? 'The final ' + fullPrompt(vocab[ids.at(-1)] || 'UNK') + ' puts ' + pct(weights[selected]) +
-    ' of this head’s attention on position ' + (selected + 1) + '.' : explanation(key, prompt, target)
-  return `<section class="signal ${shared ? 'shared' : side}">
-    <div class="spread signal-head"><span class="caption"><i></i>${after ? 'Original attention' : 'Attention'}<span class="optional"> · ${shared ? 'Shared' : 'Branch ' + side}</span></span>${headButtons(spec, lens)}</div>
-    <div class="arc-viewport"><div class="arc-inner" style="--slots:${ids.length}">${arcs(weights, ids, vocab, selected, enabled)}</div></div>
-    <div class="spread signal-caption"><span>${explain}</span>
-    ${film ? button('aboutHeads', 'Read the arcs', 'guide', 'link') : '<div class="actions">' +
-        (key === 'copy' && prompt === 'BEACHBE' ? button('why','Why this letter?', 'target', 'link') : '') +
-        button('prompt', 'Edit prompt', null, 'link') + '</div>'}</div>
-    <div class="base-strip">${topReadout(after || before, vocab, after ? before : null, target)}
-      ${!film ? (after ? button('undo', 'Restore', 'undo', 'secondary') :
-        '<div class="actions">' + button('mute', 'Mute head', null, 'secondary') +
-        (key === 'copy' && prompt === 'BEACHBE' ? button('swap', 'Swap signal', 'fork', 'secondary') : button('patch', 'Patch', 'fork', 'secondary')) + '</div>')
-        : `<div class="small">Step <strong class="mono">${step}</strong></div>`}
+  const view = before.flow ? (lens.view || 'network') : 'arcs'
+  const enabled = !(film || busy)
+  const who = shared ? 'Shared' : 'Branch ' + side
+  const selectedName = 'L' + (layer+1)+'H'+(head+1)
+  const strength = pinned || view === 'arcs' ?
+    `${selectedName} reads ${pct(weights[selected])} from ${fullPrompt(vocab[ids[selected]] || 'UNK')} at position ${selected+1}.` :
+    key === 'copy' && target?.source != null && ids.length===[...prompt].length ? `The last ${fullPrompt(vocab[ids.at(-1)] || 'UNK')} reads ${pct(weights[target.source])} from the earlier ${fullPrompt(target.answer)} in ${selectedName}.` :
+      target ? explanation(key,prompt,target) : 'Follow the bright lines to the last token. Select a token to trace it.'
+  const peek = view === 'network' ? network(before,ids,vocab,lens,spec,true) : view === 'atlas' ? atlas(before,spec,vocab,enabled) :
+    `<div class="focus-view">
+      ${headButtons(spec,lens)}
+      <div class="arc-viewport"><div class="arc-inner" style="--slots:${ids.length}">${arcs(weights,ids,vocab,selected,true)}</div></div>
+    </div>`
+  const tools = after ? button('undo', 'Restore', 'undo', 'secondary') :
+    button('mute', 'Mute head', null, 'secondary') +
+      (key === 'copy' && prompt === 'BEACHBE' ? button('swap', 'Swap signal', 'fork', 'secondary') : button('patch', 'Patch', 'fork', 'secondary'))
+  return `<section class="signal ${shared?'shared':side}" data-panel="${view}">
+    <div class="signal-head">
+      ${lensTabs(lens)}
+      <span class="caption"><i></i>${after ? 'Before edit' : who}</span>
+      ${button('readModel', icon('info'),null,'icon-only','aria-label="How to read the network" title="How to read the network"')}
     </div>
-    ${after ? `<div class="edit-line">${describeEdit(edit)} · Prediction only. Checkpoint intact.</div>` : ''}
+    ${peek}
+    <div class="signal-explain"><span>${view==='atlas'?'Select a matrix after training to inspect individual weights.':strength}</span>
+      ${enabled ? button('prompt','Edit prompt',null,'link') : ''}</div>
+    ${enabled ? `<div class="model-tools"><span class="inside-note">${key==='copy' && prompt==='BEACHBE' ? button('why','Why this letter?', 'target','link') : button('attention','Show math','target','link')}</span>
+      <span class="tool-head">${selectedName}</span><div class="actions">${tools}</div></div>` : ''}
+  </section>
+  <div class="read-out ${shared?'shared':side}">
+    <section class="outcome" aria-label="Next prediction">
+      ${topReadout(after || before,vocab,after ? before : null,target)}
+      ${distributionStrip(after || before,vocab,target)}
+      ${after ? `<div class="edit-line">${describeEdit(edit)} · Prediction only. Checkpoint intact.</div>` : ''}
+    </section>
+    ${panel}
+  </div>`
+}
+
+function liveStats(before,vocab,step) {
+  const s=before.stats
+  if (!s) return ''
+  return `<div class="stream-stats">
+    <div><span>${!step ? 'Initialization' : s.example ? 'First training example' : 'Shared checkpoint'}</span>
+      <bdi>${!step ? 'Random weights' : s.example ? s.example.slice(0,16).map(i=>token(vocab[i])).join('')+(s.example.length>16?'…':'') : 'No new update'}</bdi></div>
+    <div><span>Validation loss</span><b>${fmt(s.valid)}</b></div>
+    <div><span>Gradient norm</span><b>${fmt(s.norm)}</b></div>
+    <div><span>Weight change</span><b>${fmt(s.change,4)}</b></div>
+  </div>`
+}
+
+export function customStage(data, pos, lens, items, prompt, edit, busy) {
+  const {config,vocab,timeline,frame} = data
+  const step = timeline.base + pos
+  const a = frame?.a ?? items?.A.before
+  if (!a) return '<div class="deck placeholder" role="status">Reading network…</div>'
+  const b = frame?.b ?? items?.B.before ?? a
+  const before = lens.side==='A'||pos<=0 ? a : b
+  const after = items?.[lens.side].after
+  const target = config.tests?.find(t=>t.prompt===prompt) ?? expectedFor(data.lesson,prompt)
+  const panel = `<section class="manual-read">
+    <div class="spread"><span class="caption">${pos<=0?'Before the fork':'Compare predictions'}</span><span>Step ${step}</span></div>
+    <div class="manual-picks">${tracks.map((side,i)=>{
+      const probe=i?b:a
+      return button('side',chip(side)+'<bdi>'+token(vocab[probe.top])+'</bdi><code>'+pct(probe.probs[probe.top])+'</code>',null,'score '+side,
+        `data-side="${side}" aria-label="Inspect branch ${side}" aria-pressed="${side===lens.side}"`)
+    }).join('')}</div>
+    ${liveStats(before,vocab,step)}
   </section>`
+  return `<div class="deck manual-deck">${signal({key:data.lesson,spec:config.spec,vocab,prompt,before,after,lens,step,shared:pos<=0,edit,busy,target,panel})}</div>`
 }
 
 export function describeEdit(e) {
@@ -177,12 +238,12 @@ export function describeEdit(e) {
 function wager(key, config) {
   const lesson = scenarios[key]
   return `<section class="wager-panel">
-    <div><span class="caption">Your prediction</span><h2>${lesson.wager}</h2><p>${lesson.why}</p></div>
-    <div class="guess-options">${tracks.map((s, i) => button('guess' + s,
-      chip(s) + '<b>' + lesson.labels[i] + '</b>' + (key === 'copy' ? '<code>' + config['rate' + s] + '</code>' : '') + icon('arrow'),
-      null, 'guess ' + s)).join('')}</div>
-    <div class="wager-bottom"><span class="small">${lesson.judge}</span>
-    ${button('reveal', 'Watch without picking', 'play', 'link')}</div>
+    <div><h2>${lesson.wager}</h2><p>${lesson.why}</p></div>
+    <div class="guess-options">${tracks.map((s,i)=>button('guess'+s,chip(s)+
+      '<span><b>'+lesson.labels[i]+'</b>'+(key==='copy'?'<code>'+config['rate'+s]+'</code>':'')+'</span>'+
+      icon('arrow'),null,'guess '+s,'aria-label="Pick '+s+', '+lesson.labels[i]+' and play recording"')).join('')}</div>
+    <div class="wager-bottom"><span class="small">Pick to replay</span>
+      ${button('reveal','Play recording','play','link')}</div>
   </section>`
 }
 
@@ -190,34 +251,32 @@ export function scoreAt(readings, side, step) {
   return readings[side].points.findLast(p => p.step <= step)
 }
 
-function scorePanel({ key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed, status }) {
+function scorePanel({ key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed }) {
   const shared = step <= config.warmup
   const line = scenarios[key]
   const chosen = lens.side
-  const selected = scoreAt(readings, chosen, step)
+  const selected = scoreAt(readings,chosen,step)
   const ready = !film && !busy && score?.done
-  const note = !ready ? (shared ? (step === 0 ? 'Starting from random weights' : 'Learning together') : 'Training two branches') :
-    score.winner === 'tie' ? 'Both branches tied' : 'Branch ' + score.winner + (key === 'copy' ? ' learned faster' : ' kept the old code better')
+  const verdict = score?.winner === 'tie' ? 'Both branches tied' : 'Branch '+score?.winner+(key==='copy' ? ' learned faster' : ' kept the old code better')
+  const heading = ready && step===end ? verdict : shared ? (step ? 'Training together' : 'Random weights') : 'Two training paths'
   return `<section class="score-panel">
-    <div class="spread"><span class="caption">${ready ? 'Result' : 'Step ' + step + ' / ' + end}</span>
-    ${guess ? '<span class="small">You picked ' + esc(guess) + '</span>' : busy ? '<span class="small">' + seconds(elapsed) + '</span>' : ''}</div>
-    <h2>${note}</h2>
-    <p>${ready ? 'Mean ' + (key === 'copy' ? 'held-out' : 'old-code') + ' loss was ' + fmt(score.meanA) + ' for A and ' +
-      fmt(score.meanB) + ' for B. Lower wins.' : shared ? 'The two branches start with identical weights and optimizer at step ' + config.warmup + '.' : line.judge}</p>
+    <div class="spread result-row"><h2>${heading}</h2>
+      ${guess?'<span class="small">You picked '+esc(guess)+'</span>':busy?'<span class="small">'+seconds(elapsed)+'</span>':''}</div>
+    <p>${ready && step===end ? (key==='copy'?'Mean held-out loss':'Mean old-code loss')+' · A '+fmt(score.meanA)+' / B '+fmt(score.meanB)+'. Lower wins.' :
+      shared ? 'Both branches share the first '+config.warmup+' updates.' : line.judge}</p>
     <div class="scores">
       <div class="score-label"><span>Inspect</span><span>Next</span><span>${readings.label}</span><span>${readings.other}</span></div>
-      ${tracks.map((s, j) => {
-        const point = scoreAt(readings, s, step)
+      ${tracks.map((s,j)=>{
+        const point = scoreAt(readings,s,step)
         const probe = j && b ? b : a
-        const score = field => !point?.[field] ? '—' : point[field].correct + '<small>/' + point[field].total + '</small>'
-        return button('side', '<span>' + chip(s) + '<small>' + (key === 'copy' ? 'Rate ' + config['rate' + s] : line.short[j]) + '</small></span><bdi>' +
-          token(vocab[probe.top]) + '</bdi><span>' + score('main') + '</span><span>' + score('other') + '</span>',
-          null, 'score ' + s, 'data-side="' + s + '" aria-label="Inspect branch ' + s + '" aria-pressed="' + (s === chosen) + '"')
+        const value = field => !point?.[field] ? '—' : point[field].correct+'<small>/'+point[field].total+'</small>'
+        return button('side','<span>'+chip(s)+'<small>'+(key==='copy'?config['rate'+s]:line.short[j])+'</small></span><bdi>'+
+          token(vocab[probe.top])+'</bdi><span>'+value('main')+'</span><span>'+value('other')+'</span>',
+          null,'score '+s,`data-side="${s}" aria-label="Inspect branch ${s}" aria-pressed="${s===chosen}"`)
       }).join('')}
     </div>
-    <div class="score-foot small">${edited ? 'Unedited scores' : 'Correct answers'} · step ${selected?.step ?? 0}
-      ${film || busy ? '' : button('tests', 'See tests', 'target', 'link')}</div>
-    ${status || ''}
+    <div class="score-foot small">${edited?'Original scores':'Answers'} · step ${selected?.step??0}
+      ${film||busy ? '' :button('tests','See tests','target','link')}</div>
   </section>`
 }
 
@@ -270,7 +329,8 @@ function reel({ config, step, end, playing, readings, score, hidden, film, busy,
       <div class="actions"><h2>${hidden ? 'Before the fork' : 'Training history'}</h2>
         ${button('toggleScore', esc(field === 'main' ? readings.label : readings.other) + ' · accuracy ' + icon('down'), null, 'link')}
       </div>
-      <div class="actions">${hidden ? button('seed', playing ? 'Pause' : 'Replay to fork', playing ? 'pause' : 'undo', 'link') :
+      <div class="actions">${controls(film,busy,film||(!score?.done && !score?.first),score?.first)}
+        ${hidden ? button('seed', playing ? 'Pause' : 'Play to fork', playing ? 'pause' : 'undo', 'link') :
         film ? button('filmPlay', playing ? 'Pause' : 'Play', playing ? 'pause' : 'play', 'secondary') +
         button('skip', waiting ? 'Opening weights…' : 'Skip to end', 'end', 'link', waiting ? 'disabled' : '') :
         busy ? button('pause', 'Pause', 'pause', 'primary') :
@@ -317,10 +377,12 @@ export function filmView(movie, lens, field) {
   const { step, a, b } = frames[index]
   const end = config.warmup + config.updates
   const args = { key, step, a, b, vocab, readings, score, guess, config, lens, end, film: true, hidden, playing: running, field, waiting }
-  return `<div class="deck ${hidden ? 'opening' : 'watching'}">
-    ${signal({ ...args, spec: config.spec, prompt: config.prompt, before: lens.side === 'B' && b ? b : a, shared: !b, enabled: true })}
-    ${hidden ? wager(key, config) : scorePanel(args)}
-  </div>${reel(args)}${metadata(movie, true)}`
+  const before = lens.side==='B' && b ? b : a
+  const panel = hidden ? wager(key,config) : scorePanel(args)
+  return `<div class="deck ${hidden?'opening':'watching'}">
+    ${signal({ ...args, spec: config.spec, prompt: config.prompt, before, shared: !b,
+      target:expectedFor(key,config.prompt),panel })}
+  </div>${reel(args)}${!hidden?liveStats(before,vocab,step):''}${metadata(movie,true)}`
 }
 
 function firstHit(data) {
@@ -378,7 +440,8 @@ export function stageBody(data, pos, lens, items, prompt, edit, busy) {
   const after = items?.[lens.side].after
   const args = { key, config, readings, lens, step, a, b, vocab, guess, elapsed, busy, edited: !!edit, score: timeline.verdict,
     end: config.warmup + config.updates }
-  return `<div class="deck">${signal({ ...args, spec: config.spec, prompt, before: lens.side === 'A' || !b ? a : b,
-    after, shared: pos <= 0, edit, enabled: !busy, film: busy })}
-    ${scorePanel(args)}</div>${busy ? '' : checkpointStory(data,step,prompt,edit,items)}`
+  const before = lens.side === 'A' || !b ? a : b
+  return `<div class="deck">${signal({ ...args, spec: config.spec, prompt, before, after, shared: pos <= 0, edit,
+    target:expectedFor(key,prompt),panel:scorePanel(args) })}
+    </div>${busy ? liveStats(before,vocab,step) : checkpointStory(data,step,prompt,edit,items)}`
 }

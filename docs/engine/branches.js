@@ -62,6 +62,19 @@ export function restoreRule(exp, pair, patch, index) {
   return register(pair, rule)
 }
 
+// Recover one example from the recorded offsets on the actual stream,
+// including one-time replacements. Inspection never consumes the sampler.
+export function trainingExample(engine, track, i, index = 0) {
+  integer(index, 0, engine.spec.batch - 1, 'Example')
+  const recipe = recipes.get(track)
+  const changed = recipe && indexed.get(recipe.rule)[recipe.side]
+  if (changed && recipe.rule.kind === 'example' && i === 1 && recipe.rule.index === index)
+    return Array.from(changed)
+  const ids = recipe?.rule.kind === 'corpus' ? changed : engine.data.training
+  const start = track.rows[i].update.offsets[index]
+  return Array.from(ids.subarray(start, start + engine.spec.context + 1))
+}
+
 export function batchFor(engine, rng, track, i) {
   const recipe = recipes.get(track)
   const changed = recipe && indexed.get(recipe.rule)[recipe.side]

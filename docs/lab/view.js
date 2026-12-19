@@ -1,10 +1,11 @@
+import { controls } from './transport.js'
 import { button, iconButton, icon, fmt, num, signed, pct, seconds, esc, chip, fullPrompt,
   choices, token, select, number, field } from './ui.js'
 import { distribution, heatmap } from './chart.js'
 
 import { mathPanel } from './softmax.js'
 import { causalPanel } from './causality.js'
-import { spark, scoreAt, catalogue, guided, stageTitle, playbackBar, stageBody, metadata } from './stage.js'
+import { spark, scoreAt, catalogue, guided, stageTitle, playbackBar, stageBody, customStage, metadata } from './stage.js'
 import { attentionPanel, editStatus, weightPanel, updateGroups, testsPanel, examplesPanel } from './inspectors.js'
 
 function navigation(page) {
@@ -24,8 +25,8 @@ export function header(page, data, busy, hidden, movie) {
     ${lab && (data || movie) ? `<span class="state"><i></i>${origin} · ${movie || data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span>
       <span class="sr-only">${esc(movie?.config.title || data.config.title)}</span>
       ${ready && !busy ? iconButton('save', 'Save on this device', 'save') + iconButton('export', 'Export experiment', 'export') : ''}
-      ${busy ? button('stop', 'Stop worker', 'close', 'secondary') :
-        movie || data.source === 'recorded' ? button('reproduce', 'Reproduce live', 'play', 'primary') :
+      ${busy ? button('pause', 'Pause', 'pause', 'primary') + iconButton('stop', 'Stop worker and discard unsaved changes', 'close') :
+        movie || data.source === 'recorded' ? button('reproduce', 'Train live', 'play', 'primary', 'title="Reproduce live from random weights on this device"') :
         button('fork', 'Fork here', 'fork', 'primary', !data.pairs.length ? 'disabled' : '')}` :
       '<a class="secondary" href="https://github.com/nazeeh111/First-Weights" rel="noopener" target="_blank">GitHub ' + icon('external') + '</a>'}
     </div>
@@ -110,7 +111,7 @@ export function livePanel(data, busy, pos, metric, playing) {
   return `<div class="intro spread">
     <div><span class="phone-source">${data.source === 'recorded' ? 'Recorded' : data.source === 'restored' ? 'Restored' : 'Live run'} · ${data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span><h1>${title}</h1><p>${message}</p></div>
     <div class="actions">
-      ${busy ? button('pause', 'Pause', 'pause', 'primary') :
+      ${busy ? controls(false,true,true,v?.first) :
         !done ? button('step', 'One step', 'next', 'secondary') + button('train', 'Train', 'play', 'primary') :
           data.source === 'recorded' ? button('fork', 'Fork here', 'fork', 'secondary') : ''}
     </div>
@@ -148,7 +149,7 @@ export function viewer(data, hidden, pos, metric, playing, busy, lens, field) {
 
   const p = data.pairs[data.active]
   return `<div class="legacy-top spread">${data.source === 'recorded' ? catalogue(data.lesson, busy) :
-    '<h2>' + esc(data.config.title) + '</h2>' + button('lessons','Recordings','lab','link', busy ? 'disabled' : '')}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div><div id="top">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
+    '<h2>' + esc(data.config.title) + '</h2>' + button('lessons','Recordings','lab','link', busy ? 'disabled' : '')}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div>${hidden?'':'<div id="labScope">'+customStage(data,pos,lens,null,p?.prompt ?? data.config.prompt,null,busy)+'</div>'}<div id="top">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
     ${data.edits?.length ? `<p class="edit-warning">Branch${data.edits.length === 1 ? '' : 'es'} ${data.edits.join(' and ')} inherited edited training data. Test and validation prompts may now have appeared in training.</p>` : ''}
     ${data.readings?.id === 'clock' ? `<p class="task-line">Add on a five-hour clock. Compare the 15 practiced sums with the 10 ${data.edits?.length ? 'probe' : 'held-out'} sums. A lower loss over the whole text can still hide wrong answers. ${button('tests','Inspect sums','target','link',busy ? 'disabled' : '')}</p>` : ''}
     <div id="comparison" class="meta">

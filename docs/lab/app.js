@@ -1,3 +1,6 @@
+import { modelHelp, drawMaps } from './network.js'
+import { render } from './render.js'
+import { pace } from './transport.js'
 import { asset } from './source.js'
 import { contrast } from './evidence.js'
 import { estimateBytes } from './resources.js'
@@ -6,7 +9,7 @@ import { example } from './example.js'
 import { limits, splitText, requireThat, corpus, shape } from '../engine/data.js'
 import { stored, download } from './storage.js'
 import { $, esc, button, iconButton, icon, select, field, number, kb, num, pct, fmt, token } from './ui.js'
-import { lens as makeLens, guided, playbackBar, stageBody, isFeature } from './stage.js'
+import { lens as makeLens, guided, playbackBar, stageBody, customStage, isFeature } from './stage.js'
 import { freshMovie, filmLayout, stepMovie, stepFrame, nudge, route, shareForm, interventionFor, arcsHelp, design } from './guided.js'
 import { mathRows } from './softmax.js'
 import { findings, findingsView } from './findings.js'
@@ -106,9 +109,9 @@ function failed() {
 }
 
 function chrome() {
-  $('#bar').innerHTML = header(page, data, busy, hidden, movie)
+  render($('#bar'),header(page, data, busy, hidden, movie))
   if (busy || study.busy || selecting || (loading && !movie)) {
-    document.querySelectorAll('#bar button:not([data-action="stop"])').forEach(el => { el.disabled = true })
+    document.querySelectorAll('#bar button:not([data-action="stop"]):not([data-action="pause"])').forEach(el => { el.disabled = true })
   }
 }
 
@@ -198,7 +201,7 @@ async function load(read, recorded = false) {
     if (movie && movie.key === recorded) {
       data = value
       loading = false
-      if (movie.waiting || jumpOnLoad?.step != null) finishMovie(jumpOnLoad?.step)
+      if (movie.waiting || jumpOnLoad?.step != null) finishMovie(jumpOnLoad?.step ?? movie.stopStep)
     } else if (recorded && jumpOnLoad?.step != null) {
       data = value
       loading = false
@@ -317,6 +320,7 @@ function finishMovie(step) {
   if (step != null) stepFrame(movie, step)
   if (loading || data?.lesson !== movie.key || data.source !== 'recorded') {
     movie.waiting = true
+    movie.stopStep = step
     if (movie.error) {
       movie.waiting = false
       error('Open the recording again or use Reproduce live for full inspection.')
@@ -335,9 +339,13 @@ function toggleMovie() {
   paintMovie()
   playTimer = setInterval(() => {
     if (!movie || !movie.running) return clearInterval(playTimer)
+    const first = movie.score?.first
+    const split = first == null ? null : movie.config.warmup+first
+    if (!movie.hidden && pace.stop && split != null && movie.frames[movie.index].step < split &&
+      movie.frames[movie.index+1]?.step >= split) return finishMovie(split)
     if (!nudge(movie, finishMovie)) clearInterval(playTimer)
     paintMovie()
-  }, movie.hidden ? 340 : 160)
+  }, (movie.hidden ? 340 : 225) / pace.speed)
 }
 
 function lesson(key) {
@@ -394,6 +402,7 @@ async function train(type, options = {}) {
     metric = options.config?.tests ? 'main' : 'loss'
   }
   items = null
+  client.pace(pace)
   const was = client
   window.scrollTo(0, 0)
   revision++
@@ -447,9 +456,12 @@ function preparePlot() {
 function refreshTop() {
   if (!$('#top') || hidden) return
   if (guided(data)) {
-    $('#top').innerHTML = playbackBar(data, pos, playing, busy, fieldShown)
-    if (busy) $('#spotlight').innerHTML = stageBody(data, pos, lens, null, fixed(), null, true)
-  } else $('#top').innerHTML = livePanel(data, busy, pos, metric, playing)
+    render($('#top'),playbackBar(data,pos,playing,busy,fieldShown))
+    if (busy) render($('#spotlight'),stageBody(data,pos,lens,null,fixed(),null,true))
+  } else {
+    render($('#top'),livePanel(data,busy,pos,metric,playing))
+    if (busy && $('#labScope')) render($('#labScope'),customStage(data,pos,lens,null,fixed(),null,true))
+  }
   chrome()
   preparePlot()
 }
@@ -458,6 +470,7 @@ function display() {
   chrome()
   if (page !== 'lab' || !data) return
   pageRoot.innerHTML = viewer(data, hidden, pos, metric, playing, busy, lens, fieldShown)
+  drawMaps(pageRoot)
   preparePlot()
   if (!busy) read()
 }
@@ -472,8 +485,12 @@ function temperatureCheck() {
 
 function paint() {
   if (items && $('#inspector')) {
+    if ($('#labScope')) {
+      render($('#labScope'),customStage(data,pos,lens,items,prompt,intervention,false))
+      $('#labScope').removeAttribute('aria-busy')
+    }
     if ($('#spotlight')) {
-      $('#spotlight').innerHTML = stageBody(data, pos, lens, items, prompt, intervention, false)
+      render($('#spotlight'),stageBody(data,pos,lens,items,prompt,intervention,false))
       $('#spotlight').removeAttribute('aria-busy')
     }
     $('#inspector').innerHTML = inspector(data, items, { hidden, pos, tab, prompt, intervention, lens })
@@ -493,6 +510,7 @@ function paint() {
 async function read() {
   queued = { id: ++readId, options: { at: pos, prompt, intervention, tab: hidden ? 'opening' : tab, ...lens } }
   $('#spotlight')?.setAttribute('aria-busy', 'true')
+  $('#labScope')?.setAttribute('aria-busy', 'true')
   $('#inspector')?.setAttribute('aria-busy', 'true')
   if (reading) return
   reading = true
@@ -515,6 +533,7 @@ async function read() {
           } else {
             $('#inspector')?.removeAttribute('aria-busy')
             $('#spotlight')?.removeAttribute('aria-busy')
+            $('#labScope')?.removeAttribute('aria-busy')
           }
         }
       }
@@ -859,6 +878,13 @@ function observe(patch, clear = true) {
   if (clear) intervention = null
   if (movie) return paintMovie()
   if (!busy) return read()
+  refreshTop()
+}
+
+function freshDisplay() {
+  if (movie) paintMovie()
+  else if (busy) refreshTop()
+  else if (items) paint()
 }
 
 function applyEdit(edit) {
@@ -872,6 +898,30 @@ function applyEdit(edit) {
 const actions = {
   lesson: el => { dialog.close(); return lesson(el.dataset.key) },
   filmPlay: toggleMovie, seed: toggleMovie,
+  perspective: el => { lens.view = el.dataset.view; freshDisplay() },
+  readModel: () => show('How to read the network',modelHelp),
+  matrix: el => {
+    tab = 'update'
+    returnTo = '.analysis'
+    return observe({ index: Number(el.dataset.index) })
+  },
+  breakpoint: () => {
+    pace.stop = !pace.stop
+    if (busy) client.pace(pace)
+    if (movie) paintMovie()
+    else refreshTop()
+  },
+  tempo: () => {
+    if (movie) {
+      pace.speed = pace.speed === 1 ? 2 : pace.speed === 2 ? .5 : 1
+      if (movie.running) { stopPlayback(); toggleMovie() }
+      else paintMovie()
+    } else {
+      pace.hz = pace.hz === 0 ? 12 : pace.hz === 12 ? 3 : 0
+      client.pace(pace)
+      refreshTop()
+    }
+  },
   skip: () => finishMovie(movie.frames.at(-1).step),
   toggleScore: () => {
     fieldShown = fieldShown === 'main' ? 'other' : 'main'
@@ -1129,8 +1179,8 @@ document.addEventListener('click', event => {
       return
     }
     if (['lab', 'new', 'study', 'files', 'guide'].includes(key)) return navigate(key)
-    if (busy && !['pause', 'stop', 'dismiss', 'close', 'aboutHeads'].includes(key)) return
-    if (el.closest('#inspector[aria-busy], #spotlight[aria-busy]')) return
+    if (busy && !['pause','stop','dismiss','close','aboutHeads','perspective','readModel','head','side','point','tempo','breakpoint','toggleScore'].includes(key)) return
+    if (el.closest('#inspector[aria-busy], #spotlight[aria-busy], #labScope[aria-busy]')) return
     if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
       stopPlayback()
       tab = key

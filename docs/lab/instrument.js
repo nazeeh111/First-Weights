@@ -3,6 +3,7 @@ import { batchFor } from '../engine/branches.js'
 import { weightTrace, attentionTrace, combinations, intervene } from '../engine/microscope.js'
 import { meter } from '../engine/meters.js'
 import { exchangeRate } from '../engine/intervene.js'
+import { capture, snapshot } from './telemetry.js'
 import { donorTest } from './donor.js'
 import { expectedFor } from './lessons.js'
 
@@ -14,8 +15,7 @@ export function currentFrame(exp) {
   const prompt = exp.pair?.prompt ?? exp.config.prompt
   const pick = track => {
     const state = lastState(track)
-    const { top, probs, attention } = exp.engine.probe(state, prompt)
-    return { step: state.step, top, probs, attention: attention.flat() }
+    return snapshot(exp.engine, state, prompt, track, track.rows.length-1)
   }
   const a = pick(exp.pair?.A ?? exp.stem)
   return { step: a.step, a, b: exp.pair && exp.pair.B.rows.length > 1 ? pick(exp.pair.B) : null }
@@ -45,7 +45,7 @@ export async function inspect(exp, { at, prompt, intervention, side: selected = 
     const state = shared ?? await exp.seek(side, at)
     const { track, i } = exp.locate(side, at)
     const row = track.rows[i]
-    const before = engine.probe(state, prompt)
+    const before = capture(engine,state,prompt,track,i)
     const item = result[side] = { row, before, hash: fingerprint(state), treatment: treatmentOf(exp, track)?.kind }
     const edit = !intervention?.side || intervention.side === side ? intervention : null
     if (edit?.kind === 'rate') {

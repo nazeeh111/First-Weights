@@ -31,6 +31,7 @@ export class Client {
     })
   }
 
+  pace({hz,stop}) { if (!this.closed) this.worker.postMessage({type:'pace',options:{hz,stop}}) }
   pause() { this.worker.postMessage({ type: 'pause' }) }
 
   close(message = 'Worker stopped.') {

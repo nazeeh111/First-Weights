@@ -15,6 +15,7 @@ import { example } from './example.js'
 import { integer, requireThat } from '../engine/data.js'
 
 let exp, guess = null, source = 'recorded', requested = 'cpu', paused = false
+let observedTokens = 0, delay = 0, stopOnChange = false
 let elapsed = 0, expected = null, lesson = null, match, exact
 function tickEvery(interval) {
   let step = 0
@@ -32,7 +33,7 @@ const summary = (progress = false) => ({
   treatment: progress ? undefined : exp.pair?.treatment,
   config: progress ? { ...exp.config, texts: undefined, treatment: undefined } : exp.config,
   match, exact, lesson, edits:dataEdits(exp), readings: displayedScores(exp), frame: progress ? currentFrame(exp) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
-  tensors: exp.engine.plan.weights.tensors, source, backend: exp.runtime.name, requested,
+  tensors: exp.engine.plan.weights.tensors, source, backend: exp.runtime.name, requested, observedTokens,
   training: exp.engine.data.training.length, validation: exp.engine.data.valid.length,
   unknown: exp.engine.data.valid.filter(t => !t).length, active: exp.active, guess, elapsed,
   pairs: exp.pairs.map(p => ({ parent: p.parent, treatment: p.treatment?.kind, prompt: p.prompt, limit: p.limit, rateA: p.rateA,
@@ -51,6 +52,7 @@ function install(next, label, prediction, backend = 'cpu') {
   source = label
   guess = prediction
   elapsed = 0
+  observedTokens = 0
 }
 
 async function fit(count = Infinity) {
@@ -59,17 +61,26 @@ async function fit(count = Infinity) {
   if (!paused && requested === 'webgpu' && !exp.runtime.device) {
     requested = await exp.runtime.use(requested)
   }
-  let nextReport = 0
+  const report = () => postMessage({ type:'progress', value:{ ...summary(true), elapsed:elapsed+performance.now()-started } })
+  if (count === Infinity) report()
+  let nextReport = performance.now()+85
+  const watch = !exp.pair || comparison(exp.pair).first == null
   try {
     while (!paused && !exp.done && count-- > 0) {
+      const stepStart = performance.now()
+      const paths = exp.pair ? 2 : 1
       await exp.advance()
+      observedTokens += paths * exp.engine.spec.batch * exp.engine.spec.context
       measureChallenge(exp)
       requested = exp.runtime.name
       const now = performance.now()
-      if (now >= nextReport || exp.done) {
-        postMessage({ type: 'progress', value: { ...summary(true), elapsed: elapsed + now - started } })
-        nextReport = now + 90
-        await tick()
+      if (watch && stopOnChange && exp.pair && exp.pair.A.rows.at(-1).top !== exp.pair.B.rows.at(-1).top) break
+      if (now >= nextReport || exp.done || delay) {
+        report()
+        nextReport = now+85
+        if (delay && !exp.done && count > 0)
+          await new Promise(done => setTimeout(done, Math.max(0,delay-(performance.now()-stepStart))))
+        else await tick()
       }
     }
   } finally {
@@ -201,6 +212,11 @@ async function handle(type, options) {
 // Queue substantive commands. Pause can interrupt a training loop between atomic pairs.
 let queue = Promise.resolve(), interruption = 0
 onmessage = ({ data: { id, type, options = {} } }) => {
+  if (type === 'pace') {
+    stopOnChange = options.stop === true
+    delay = [3,12].includes(options.hz) ? 1000/options.hz : 0
+    return
+  }
   if (type === 'pause') { paused = true; interruption++; return }
   const generation = interruption
   queue = queue.then(async () => {
