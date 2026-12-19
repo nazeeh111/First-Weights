@@ -37,6 +37,7 @@ jobs:
           node research/analyze-control.mjs
           node scripts/check-clock.mjs
       - name: Build offline lab and test the file directly in Chrome
+        timeout-minutes: 8
         run: |
           node scripts/offline.mjs
           node scripts/file-smoke.mjs

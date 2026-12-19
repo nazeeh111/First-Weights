@@ -1,0 +1,200 @@
+{
+  "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50518736379",
+  "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50518736379/job/155879064992",
+  "event": "workflow_dispatch",
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "timings": {
+    "openMs": 641.6999999999971,
+    "revealMs": 99.60000000000582,
+    "liveThroughPaintMs": 465.5,
+    "mainTimerMaxGapMs": 18.30000000000291,
+    "timerTicks": 29,
+    "fullReplayMs": 423.40000000000873,
+    "localSaveMs": 61.30000000000291,
+    "reloadAndRestoreMs": 886,
+    "scrubToPaint": [
+      {
+        "step": 0,
+        "ms": 40.40000000000873
+      },
+      {
+        "step": 24,
+        "ms": 50
+      },
+      {
+        "step": 40,
+        "ms": 50
+      },
+      {
+        "step": 75,
+        "ms": 50
+      },
+      {
+        "step": 76,
+        "ms": 50
+      },
+      {
+        "step": 96,
+        "ms": 50
+      }
+    ],
+    "copy": {
+      "openMs": 124.59999999999127,
+      "liveThroughPaintMs": 6567.400000000009,
+      "digestResult": "Training states match",
+      "timerTicks": 410,
+      "mainTimerMaxGapMs": 25.5,
+      "scrubToPaint": [
+        {
+          "step": 0,
+          "ms": 49.80000000000291
+        },
+        {
+          "step": 128,
+          "ms": 49.89999999999418
+        },
+        {
+          "step": 137,
+          "ms": 100
+        },
+        {
+          "step": 416,
+          "ms": 50.10000000000582
+        },
+        {
+          "step": 432,
+          "ms": 66.59999999999127
+        },
+        {
+          "step": 464,
+          "ms": 50
+        },
+        {
+          "step": 640,
+          "ms": 50
+        }
+      ],
+      "saveMs": 388.6000000000058,
+      "reloadAndRestoreMs": 6906.599999999991,
+      "replayMs": 5537.099999999977
+    }
+  },
+  "status": "passed",
+  "webgpu": {
+    "status": "unavailable"
+  },
+  "device": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "arch": "x64",
+    "os": "linux",
+    "osRelease": "7.0.0-1024-azure",
+    "GiB": 16,
+    "node": "v24.24.0"
+  },
+  "checkCount": 90,
+  "commit": "56bfef0b1f25912201bca0c3d872ba67cf67849a",
+  "checks": [
+    "outcome concealed",
+    "no page overflow at 1440",
+    "no page overflow at 768",
+    "no page overflow at 390",
+    "no page overflow at 320",
+    "winner and earliest disagreement",
+    "observed next tokens",
+    "last agreement",
+    "head intervention visible",
+    "one-step rate substitution",
+    "last step interpreted",
+    "CPU reproduction under five minutes",
+    "all live CPU states match the recording · CPU reproduction matches every recorded state. Scalar metadata differs. ",
+    "model-only file at cursor",
+    "numeric trace CSV",
+    "saved experiment restored",
+    "matched fork continues at the selected step",
+    "pending selection cannot discard a draft",
+    "paused before completion",
+    "private prompt survives restore",
+    "full export contains declared private text",
+    "file import recovers private run",
+    "all user challenges restored",
+    "two completed controller trials",
+    "search file omits private text",
+    "search observations restored",
+    "all 40 paired contrasts visible",
+    "research result opens in the shared viewer",
+    "portable file round trip",
+    "recording fetch cannot overwrite a new experiment",
+    "newer step remains unsaved",
+    "storage failure preserves controls",
+    "checkpoint reserve included in estimate",
+    "last complete pair remains available at resource limit",
+    "partial run protected from replacement",
+    "resource-limited partial run restores",
+    "recorded copying experiment conceals the result",
+    "copy recording fits 1440",
+    "copy recording fits 1024",
+    "copy recording fits 768",
+    "copy recording fits 390",
+    "copy recording fits 320",
+    "both choices visible above phone navigation",
+    "shared replay reaches random initialization",
+    "recorded copy score and wager",
+    "copy inspector fits 1440",
+    "copy inspector fits 1024",
+    "copy inspector fits 768",
+    "copy inspector fits 390",
+    "copy inspector fits 320",
+    "first different copy predictions",
+    "rate exchange alone restores B on the first difference",
+    "two distinct sufficient one-group changes",
+    "predictions agreed before step 137",
+    "single correct guess distinct from stable accuracy",
+    "onset includes confirmation step",
+    "mute changes the pick",
+    "generation restores original predictions explicitly",
+    "donor changes A to C",
+    "headline preserves original A and both before and after probabilities",
+    "portable link specifies a public intervention",
+    "nearby swap preserves A",
+    "negative seed is visible",
+    "all disjoint transfer pairs",
+    "public findings fits 1440",
+    "public findings fits 1024",
+    "public findings fits 768",
+    "public findings fits 390",
+    "public findings fits 320",
+    "channel intervention visible",
+    "32 new and 32 seen loops",
+    "example fork repeats the original on A and changes only B",
+    "parent intact",
+    "default 640-step CPU run matches within five minutes",
+    "copy export complete",
+    "restored seed-to-copy run after reload",
+    "portable view reopens donor at step 624",
+    "flags measured loss of original rule",
+    "conflict measured loss of original rule",
+    "arithmetic challenges loaded",
+    "practiced equation curve",
+    "all arithmetic answers can be inspected",
+    "arithmetic answers fits 1440",
+    "arithmetic answers fits 1024",
+    "arithmetic answers fits 768",
+    "arithmetic answers fits 390",
+    "arithmetic answers fits 320",
+    "avoid claims of unseen data after editing training",
+    "original comparison keeps its valid holdout",
+    "direct URL reads the correct rate effect"
+  ],
+  "offline": {
+    "chrome": "159.0.8154.58",
+    "file": "file:",
+    "timing": "driver start through undo, then live match",
+    "openAndUndoMs": 11585.188552,
+    "liveMs": 6902.552919999998
+  },
+  "studies": {
+    "exact": 90149,
+    "floats": 184840,
+    "maximum": 4.440892098500626e-16
+  }
+}

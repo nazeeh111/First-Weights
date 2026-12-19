@@ -8,4 +8,6 @@ The model, handwritten differentiation, WebGPU kernels, corpus, tasks and interf
 - [autoresearch](https://github.com/karpathy/autoresearch) is a reference for bounded iterative experiments.
 - [Attention Is All You Need](https://arxiv.org/abs/1706.03762) and [Adam](https://arxiv.org/abs/1412.6980) describe the attention mechanism and optimizer.
 
+The [design comparison](research/benchmarks.md) credits Transformer Explainer, TensorFlow Playground, TransformerLens and Rewire. The [copying report](research/copying.md) and [clock protocol](research/clock-plan.md) cite the research motivating the experiments.
+
 The local [Public Sans](docs/assets/PublicSans-OFL.txt) variable font and [IBM Plex Mono](docs/assets/IBMPlexMono-OFL.txt) Regular are unmodified Google Fonts files from [revision 99c71a0](https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl), distributed under the SIL Open Font License 1.1.

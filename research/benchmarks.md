@@ -1,6 +1,6 @@
 # Four reference experiences
 
-What does it take to go from a surprising prediction to a testable explanation? We compared public interfaces and documentation against five jobs. The references below establish design targets, not a timed usability study. We did not run identical models on every tool. No third-party code or art is bundled in the lab.
+What does it take to go from a surprising prediction to a testable explanation? We compared public interfaces and documentation against five jobs. This qualitative comparison uses the public workflows visible in the cited materials. It does not establish usability rankings or a speed comparison across tools. No third-party code or art is bundled in the lab.
 
 | Reference | What it helps a learner do | Where First Weights should go further | What we give up |
 | --- | --- | --- | --- |

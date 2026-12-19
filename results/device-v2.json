@@ -1,0 +1,30 @@
+{
+  "device": {
+    "cpu": "Apple M4",
+    "memoryGiB": 32,
+    "architecture": "arm64",
+    "os": "macOS 27.2.1",
+    "client": "Codex in-app browser",
+    "adapterIdentity": "not measured"
+  },
+  "build": "8434397e424d1a4c264eced026f01fd98f39c0eb",
+  "site": "https://nazeeh111.github.io/First-Weights/",
+  "observation": {
+    "path": "Open the public swap at step 640, click Reproduce live, wait for the training-state match message.",
+    "clock": "External observation including browser command overhead",
+    "wallSeconds": 12.241,
+    "trainingSecondsDisplayed": 11.22,
+    "digestResult": "Training states match",
+    "nextB": "A",
+    "percentB": 84.2
+  },
+  "webgpu": {
+    "command": "Run details, Check WebGPU",
+    "status": "passed",
+    "scope": "Maximum absolute errors over three matched updates per shape. Values transcribed at displayed precision.",
+    "samples": [
+      { "layers": 1, "lossError": 1.192e-7, "gradientError": 5.867e-8, "weightError": 1.878e-6, "probabilityError": 7.467e-9 },
+      { "layers": 2, "lossError": 9.713e-8, "gradientError": 1.192e-7, "weightError": 2.980e-8, "probabilityError": 1.258e-8 }
+    ]
+  }
+}

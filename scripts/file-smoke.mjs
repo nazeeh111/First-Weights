@@ -19,7 +19,18 @@ await once(probe,'listening')
 const port = probe.address().port
 await new Promise(done => probe.close(done))
 const driver = spawn(process.env.CHROMEDRIVER || 'chromedriver',['--port=' + port],{stdio:['ignore','pipe','pipe']})
-let log = '', startup, id
+let log = '', startup, id, phase = 'driver startup'
+function cleanup() {
+  driver.stdout.destroy()
+  driver.stderr.destroy()
+  driver.kill('SIGTERM')
+}
+const watchdog = setTimeout(() => {
+  console.error('::error::Offline driver timed out during ' + phase)
+  cleanup()
+  process.exit(1)
+},420000)
+watchdog.unref()
 driver.stdout.on('data',chunk => { log = (log + chunk).slice(-600) })
 driver.stderr.on('data',chunk => { log = (log + chunk).slice(-600) })
 driver.once('error',e => { startup = e })
@@ -69,31 +80,42 @@ try {
       '--no-first-run','--disable-extensions','--disable-background-networking']}
   } } })
   id = session.sessionId
+  phase = 'file navigation'
   await request('POST','/url',{url:location.href})
+  phase = 'restoring the public intervention'
   await wait('#causality','Does this head carry')
   await wait('#step','640')
   await wait('.prediction-line','90.5%')
   await click('undo')
   await wait('.prediction-line','84.2%')
   const ready = performance.now()
+  phase = 'reproducing on CPU'
   await click('reproduce')
   const end = ready + 300000
   while (!await find('.stage-meta .pass')) {
-    if (performance.now() > end || (await text('#alert'))) throw Error('Offline reproduction failed. ' + await text('#alert'))
+    if (performance.now() > end || (await text('#alert'))) {
+      throw Error('Offline reproduction failed at step ' + await text('#step') + '. ' + await text('#alert'))
+    }
+    if (performance.now()-ready > 15000 && await find('[data-action="reproduce"]')) {
+      throw Error('Reproduction click did not leave the recording.')
+    }
     await delay(150)
   }
   await wait('#step','640')
   await wait('.prediction-line','84.2%')
   const reproduced = performance.now()
+  phase = 'reading the research data'
   await click('researchResults')
   await wait('.seed-card','The other head moved the margin more')
   const report = { chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
     openAndUndoMs:ready-started, liveMs:reproduced-ready }
   console.log('::notice::Offline file passed ' + JSON.stringify(report))
 } catch (error) {
-  console.error('::error::Standalone file failed. ' + String(error).replace(/[\r\n]/g,' ').slice(0,900))
+  console.error('::error::Standalone file failed during ' + phase + '. ' + String(error).replace(/[\r\n]/g,' ').slice(0,900))
   process.exitCode = 1
 } finally {
+  phase = 'closing the temporary browser'
   if (id) await request('DELETE','').catch(()=>{})
-  driver.kill('SIGTERM')
+  cleanup()
+  clearTimeout(watchdog)
 }
