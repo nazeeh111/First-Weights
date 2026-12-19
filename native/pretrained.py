@@ -4,6 +4,7 @@ import base64
 import gc
 import hashlib
 import json
+import platform
 from pathlib import Path
 import sys
 import time
@@ -103,6 +104,22 @@ def run(base,out):
         require(a.keys()==b.keys() and all(torch.equal(a[k],b[k]) for k in a),"Restored tensor differs")
     del a,b
     gc.collect()
+    # Isolate measurement overhead and any training perturbation on the
+    # same hardware. Both runs keep evaluation and checkpoint cadence fixed.
+    basic=train(base,source,out/"basic",cfg,device="cpu",labels=True,save_every=12)
+    for extended,plain in zip(rows,basic["rows"],strict=True):
+        require(extended["step"]==plain["step"],"Different step grid")
+        for s in ("A","B"):
+            require({k:v for k,v in extended[s].items() if k!="probes"}==plain[s],
+                    "Question measurement changed a validation or training result")
+    for step in ("step-000012",final):
+        for f in ("A/adapter_model.safetensors","B/adapter_model.safetensors","moments.safetensors"):
+            a=load_file(str(out/"paired"/step/f))
+            b=load_file(str(out/"basic"/step/f))
+            require(a.keys()==b.keys() and all(torch.equal(a[k],b[k]) for k in a),
+                    "Question measurement changed training")
+    del a,b
+    gc.collect()
     tokens=torch.tensor(tok.encode(text,add_special_tokens=False))
     valid=tokens[int(.85*len(tokens)):]
     net=AutoModelForCausalLM.from_pretrained(base,dtype=torch.float32,local_files_only=True,
@@ -123,6 +140,9 @@ def run(base,out):
     raw=(out/"paired"/"trace.json").read_bytes()
     summary={"model":MODEL,"revision":REVISION,"weights":WEIGHTS,"parameters":trace["baseParameters"],
              "perAdapter":trace["trainablePerBranch"],"control":True,"resume":True,"reload":True,
+             "inspection":{"matchedSteps":[12,24],"withoutQuestionsSeconds":basic["elapsed"],
+                 "withQuestionsSeconds":trace["elapsed"],"sameHost":True,
+                 "arch":platform.machine(),"threads":torch.get_num_threads()},
              "trainingSeconds":trace["elapsed"],"totalSeconds":time.perf_counter()-started,
              "textSHA256":hashlib.sha256(source.read_bytes()).hexdigest(),
              "traceSHA256":hashlib.sha256(raw).hexdigest(),"probes":probes}

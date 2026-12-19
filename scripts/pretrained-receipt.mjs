@@ -59,6 +59,11 @@ for (const key of ['base','A','B']){
   }
   console.log(key,r.loss,'nats',probes[key].map(q=>[q.answer,q.top,q.p.toFixed(5)]))
 }
+if (result.inspection) {
+  assert.deepEqual(result.inspection.matchedSteps,[12,24])
+  assert.ok(result.inspection.sameHost && result.inspection.withoutQuestionsSeconds>0 &&
+    result.inspection.withoutQuestionsSeconds>0 && trace.questions.length===4)
+}
 const record={commit:sha,run:run.html_url,job:job.html_url,versions,...result}
 const out='work/native-'+runId
 await mkdir(out,{recursive:true})
