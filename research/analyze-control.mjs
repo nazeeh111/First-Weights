@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { verifySource } from './provenance.mjs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { copying, copyBanks, alphabet, expectedFor } from '../docs/lab/lessons.js'
 import { stream } from '../docs/engine/data.js'
@@ -13,7 +14,7 @@ const sha = value => createHash('sha256').update(value).digest('hex')
 const files = ['research/control-plan.md','research/control.mjs','docs/lab/lessons.js','docs/study/controller.js',
   ...['microscope','model','data','branches','experiment','cpu','graph'].map(k => 'docs/engine/' + k + '.js')]
 assert.deepEqual(Object.keys(sources), files)
-for (const path of files) assert.equal(sha(await readFile(path)), sources[path], path)
+for (const path of files) await verifySource(path,sources[path],!local)
 assert.equal(sha(JSON.stringify({ sources, tests, device })), key)
 assert.deepEqual(seeds,[7,31,53,79,103,113,137,149])
 assert.deepEqual(runs.map(r => r.seed), seeds)

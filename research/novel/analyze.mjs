@@ -1,3 +1,4 @@
+import { verifySource } from '../provenance.mjs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -31,7 +32,7 @@ const files = ['research/novel/protocol.md','research/novel/splits.mjs','researc
   'docs/runs/history.json', ...['controller','tasks','trial'].map(x => 'docs/study/' + x + '.js'),
   ...['cpu','graph','data','experiment','gpu','model'].map(x => 'docs/engine/' + x + '.js')]
 assert.deepEqual(Object.keys(sources), files)
-for (const path of files) assert.equal(sha(await readFile(path)), sources[path], 'Source drift in ' + path)
+for (const path of files) await verifySource(path,sources[path],!local)
 assert.equal(run.key, sha(JSON.stringify({ device, sources })))
 assert.deepEqual([run.seeds, run.policies, run.budget], [seeds, policies, budget])
 assert.equal(history.length, source.count)

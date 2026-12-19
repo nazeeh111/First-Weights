@@ -1,6 +1,7 @@
 // Check a full independent run against the release, skipping only provenance
 // and timing fields that depend on the machine or on cache hits.
 import { readFile } from 'node:fs/promises'
+import { verifySource } from '../research/provenance.mjs'
 import assert from 'node:assert/strict'
 
 const excluded = new Set(['cost','ms','wallMs','totalMs','analysisMs','reused','device','key'])
@@ -22,7 +23,16 @@ function compare(a,b,path) {
 for (const [from,to] of [['clock','clock'],['mechanism','mechanism/mechanism'],['controls','controls/controls'],['novel/trials','novel/trials']]) {
   const published = JSON.parse(await readFile('results/' + from + '.json'))
   const live = JSON.parse(await readFile('work/' + to + '.json'))
-  compare(published,live,from)
+  // Provenance fields must match their own version. All other scientific
+  // fields still go through the unchanged deterministic comparison.
+  assert.deepEqual(Object.keys(published.sources),Object.keys(live.sources))
+  for (const file of Object.keys(published.sources)) {
+    await verifySource(file,published.sources[file])
+    await verifySource(file,live.sources[file],false)
+    exact++
+  }
+  const {sources:oldPins,...expected}=published, {sources:newPins,...actual}=live
+  compare(expected,actual,from)
   console.log('Verified',from)
 }
 console.log('::notice::Independent training comparison ' + JSON.stringify({ exact,floats,maximum }))

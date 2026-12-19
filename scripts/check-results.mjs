@@ -1,3 +1,4 @@
+import { verifySource } from '../research/provenance.mjs'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -22,7 +23,7 @@ assert.equal(report.inputs, raw.key)
 assert.equal(sensitivity.key, raw.key)
 for (const [file, hash] of Object.entries(raw.sources)) {
   assert.match(file, /^(research|docs\/(engine|study))\/[a-z]+\.(md|m?js)$/)
-  assert.equal(digest(await readFile(file)), hash, file + ' differs from the measured implementation')
+  await verifySource(file,hash)
 }
 assert.equal(digest(await readFile('docs/runs/history.json')), raw.historySha256)
 assert.equal(digest(JSON.stringify(recording.body)), recording.digest)

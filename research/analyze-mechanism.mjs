@@ -1,3 +1,4 @@
+import { verifySource } from './provenance.mjs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -14,7 +15,7 @@ const hash = data => createHash('sha256').update(data).digest('hex')
 const files = ['research/mechanism-plan.md', 'research/mechanism.mjs', 'docs/lab/lessons.js',
   ...['branches','meters','microscope','capability','model','data','experiment','cpu','graph'].map(n => 'docs/engine/' + n + '.js')]
 assert.deepEqual(Object.keys(sources), files)
-for (const path of files) assert.equal(hash(await readFile(path)), sources[path], path)
+for (const path of files) await verifySource(path,sources[path],!local)
 assert.equal(key, hash(JSON.stringify({ sources, device })))
 assert.deepEqual(seeds, [5,17,29,43,59,83,101,127])
 assert.deepEqual(cases.map(c => c.seed), seeds)

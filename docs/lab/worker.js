@@ -62,8 +62,10 @@ async function fit(count = Infinity) {
     requested = await exp.runtime.use(requested)
   }
   const report = () => postMessage({ type:'progress', value:{ ...summary(true), elapsed:elapsed+performance.now()-started } })
-  if (count === Infinity) report()
-  let nextReport = performance.now()+85
+  // Yield on entry and again after the first pair. Even a short resumed run
+  // must service a pause queued while the UI was switching back to training.
+  if (count === Infinity) { report(); await tick() }
+  let nextReport = 0
   const watch = !exp.pair || comparison(exp.pair).first == null
   try {
     while (!paused && !exp.done && count-- > 0) {

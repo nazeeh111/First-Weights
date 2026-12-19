@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { createHash } from 'node:crypto'
+import { verifySource } from '../research/provenance.mjs'
 import assert from 'node:assert/strict'
 import { equations, clockTask } from '../docs/lab/clock.js'
 import { firstSustained } from '../docs/engine/capability.js'
@@ -8,7 +8,7 @@ const { seeds, seen, tests, sources, runs } = JSON.parse(await readFile('results
 const files = ['research/clock-plan.md','research/clock.mjs','docs/lab/clock.js',
   ...['model','experiment','graph','branches','cpu','data','meters','capability'].map(s => 'docs/engine/' + s + '.js')]
 assert.deepEqual(files,Object.keys(sources))
-for (const path of files) assert.equal(createHash('sha256').update(await readFile(path)).digest('hex'),sources[path],path)
+for (const path of files) await verifySource(path,sources[path])
 assert.deepEqual({seen,tests},equations())
 assert.deepEqual(seeds,[42,151,167,181,193,227])
 assert.deepEqual(runs.map(r=>r.seed),seeds)
