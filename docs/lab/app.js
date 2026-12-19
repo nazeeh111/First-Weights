@@ -24,6 +24,7 @@ let prompt = '', tab = 'tokens', metric = 'loss', intervention = null, items, lo
 let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, history, report
 const results = { group: 'heads', seed: 29, comparator: 'fresh', full: false }
 let selectedStudyHead = null
+let selecting = false
 let movie, returnMovie, lens, fieldShown = 'main', playTimer, jumpOnLoad, returnTo
 let studyClient, importing, revision = 0, saving = false
 const study = { local: [], extra: [], prior: [], busy: false, kept: false, options: null, imported: false }
@@ -96,7 +97,7 @@ function failed() {
 
 function chrome() {
   $('#bar').innerHTML = header(page, data, busy, hidden, movie)
-  if (busy || study.busy || (loading && !movie)) {
+  if (busy || study.busy || selecting || (loading && !movie)) {
     document.querySelectorAll('#bar button:not([data-action="stop"])').forEach(el => { el.disabled = true })
   }
 }
@@ -125,7 +126,7 @@ function resetView(value, mode, from = null) {
     lens = view.lens
     prompt = view.prompt
     tab = view.tab
-    intervention = view.intervention
+    intervention = tab === 'generate' ? null : view.intervention
     from = view.at
   }
   if (selectedStudyHead != null && data.lesson === 'copy') lens.head = selectedStudyHead
@@ -525,6 +526,7 @@ async function navigate(next) {
     return openRecording(key)
   }
   if (id) returnMovie = id
+  if (selecting) return
   if (next === 'lab' && !data) return openRecording()
   if (!data && next === 'study') return error('Open an experiment to use it for research.')
   stopPlayback()
@@ -753,6 +755,7 @@ function observe(patch, clear = true) {
 
 function applyEdit(edit) {
   stopPlayback()
+  if (tab === 'generate') tab = 'tokens'
   intervention = edit
   dialog.close()
   return read()
@@ -796,7 +799,7 @@ const actions = {
     const r = data.readings.B.onset
     notice('At least 75% correct at three samples from step ' + r.step + ' through ' + r.confirmed + '.')
   },
-  design: () => show('Experiment design', design(movie?.key || data.lesson)),
+  design: () => show('Experiment design', design(movie?.key || data.lesson, movie ? null : data.config)),
   aboutHeads: () => show('Reading attention', arcsHelp),
   head: el => observe({ head: Number(el.dataset.head), layer: Number(el.dataset.layer), cell: null }),
   side: el => observe({ side: el.dataset.side, mask: 15, cell: null }),
@@ -897,6 +900,7 @@ const actions = {
     finally { el.disabled = false }
   },
   cancelCheck: () => loading ? cancelImport() : client.pause(),
+  cancelSwitch: () => client.pause(),
   verify: async el => {
     el.disabled = true
     const target = $('#verification')
@@ -976,7 +980,7 @@ dialog.addEventListener('cancel', event => {
 })
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || !['ArrowLeft','ArrowRight'].includes(event.key) ||
-      event.target.closest('input,button,textarea,select,dialog,summary,a,[contenteditable]') || dialog.open || page !== 'lab' || busy) return
+      event.target.closest('input,button,textarea,select,dialog,summary,a,[contenteditable]') || dialog.open || page !== 'lab' || busy || selecting) return
   const dir = event.key === 'ArrowRight' ? 1 : -1
   if (movie && !movie.waiting) {
     event.preventDefault()
@@ -992,6 +996,7 @@ document.addEventListener('keydown', event => {
 })
 
 document.addEventListener('click', event => {
+  if (selecting && !event.target.closest('[data-action="cancelSwitch"]')) { event.preventDefault(); return }
   const chart = event.target.closest('.spark')
   if (chart && !busy && !movie?.waiting) {
     const bounds = chart.getBoundingClientRect()
@@ -1019,6 +1024,7 @@ document.addEventListener('click', event => {
     if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
       stopPlayback()
       tab = key
+      if (tab === 'generate') intervention = null
       if (el.closest('#spotlight, .details-panel, .task-line')) returnTo = '.analysis'
       if (intervention?.kind === 'rate' && tab !== 'tokens') intervention = null
       refreshTop()
@@ -1112,12 +1118,27 @@ document.addEventListener('change', ({ target }) => {
     }
     if (target.id === 'source') privateMode(true)
     if (target.id === 'pair') {
-      target.disabled = true
+      if (selecting) return
+      stopPlayback()
+      selecting = true
+      pageRoot.inert = true
+      chrome()
+      const next = Number(target.value)
       const stamp = ++revision
+      const progress = document.createElement('div')
+      progress.className = 'switch-progress'
+      progress.innerHTML = '<span role="status">Checking the inherited steps…</span>' + button('cancelSwitch','Cancel switch','close','secondary')
+      pageRoot.before(progress)
       try {
-        const value = await client.send('select', { pair: Number(target.value) })
-        if (stamp === revision) resetView(value, 'selected')
-      } finally { target.disabled = false }
+        const value = await client.send('select', { pair: next })
+        if (stamp === revision && page === 'lab') resetView(value, 'selected')
+      } finally {
+        selecting = false
+        pageRoot.inert = false
+        progress.remove()
+        if (data) target.value = String(data.active)
+        chrome()
+      }
     }
     if (target.id === 'contrast') {
       $('#comparison-evidence').innerHTML = contrast(report, target.value)

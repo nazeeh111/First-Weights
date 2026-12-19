@@ -84,7 +84,7 @@ export function settings(data) {
   ${c.treatment?.kind === 'corpus' ? '<details><summary>Original comparison after fork · A</summary><pre>' + esc(c.treatment.A) +
     '</pre></details><details><summary>Original comparison after fork · B</summary><pre>' + esc(c.treatment.B) + '</pre></details>' : ''}
   <details><summary>Held-out text</summary><pre>${esc(c.texts.validation)}</pre></details>
-  <p>The chart measures mean negative log probability on fixed held-out windows. Attention and weights describe a state. To test a change, fork or mute a head.</p>
+  <p>Loss is mean negative log probability on fixed validation windows. Accuracy uses the selected test set. Attention and weights describe a state. To test a change, fork or mute a head.</p>
   <div class="actions">${button('verify', 'Check replay from seed', 'undo', 'secondary')}
   ${button('device', 'Check WebGPU', 'cpu', 'secondary')}</div>
   <p id="verification" role="status"></p><div id="parity" role="status"></div>`

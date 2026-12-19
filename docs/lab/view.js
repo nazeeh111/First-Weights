@@ -71,7 +71,7 @@ function verdict(data, busy) {
     'Train from random weights to the fork at step ' + data.config.warmup + '.']
   const title = v.winner === 'tie' ? 'The branches tied' : 'Branch ' + v.winner + (p.treatment ? ' had lower loss' : ' learned faster')
   const prefix = data.guess ? 'You picked ' + data.guess + '. ' : ''
-  return [title, prefix + 'Mean held-out loss over ' + v.n + ' paired steps was ' + fmt(v.meanA) + ' for A and ' +
+  return [title, prefix + (data.edits?.length ? 'Mean validation loss over ' : 'Mean held-out loss over ') + v.n + ' paired steps was ' + fmt(v.meanA) + ' for A and ' +
     fmt(v.meanB) + ' for B. Lower is better.']
 }
 
@@ -82,7 +82,7 @@ export function livePanel(data, busy, pos, metric, playing) {
   const done = data.done
   const probes = data.readings
   const challenge = probes && ['main','other'].includes(metric)
-  const metrics = [['loss','Held-out loss'],['confidence','Top probability']]
+  const metrics = [['loss', data.edits?.length ? 'Validation loss' : 'Held-out loss'],['confidence','Top probability']]
   if (probes) {
     metrics.push(['main',probes.label])
     if (probes.other) metrics.push(['other',probes.other])
@@ -137,7 +137,8 @@ export function viewer(data, hidden, pos, metric, playing, busy, lens, field) {
   const p = data.pairs[data.active]
   return `<div class="legacy-top spread">${data.source === 'recorded' ? catalogue(data.lesson, busy) :
     '<h2>' + esc(data.config.title) + '</h2>' + button('lessons','Recordings','lab','link', busy ? 'disabled' : '')}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div><div id="top">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
-    ${data.readings?.id === 'clock' ? `<p class="task-line">Add on a five-hour clock. Compare the 15 practiced sums with the 10 held-out ones. A lower loss over the whole text can still hide wrong answers. ${button('tests','Inspect sums','target','link',busy ? 'disabled' : '')}</p>` : ''}
+    ${data.edits?.length ? `<p class="edit-warning">Branch${data.edits.length === 1 ? '' : 'es'} ${data.edits.join(' and ')} inherited edited training data. Test and validation prompts may now have appeared in training.</p>` : ''}
+    ${data.readings?.id === 'clock' ? `<p class="task-line">Add on a five-hour clock. Compare the 15 practiced sums with the 10 ${data.edits?.length ? 'probe' : 'held-out'} sums. A lower loss over the whole text can still hide wrong answers. ${button('tests','Inspect sums','target','link',busy ? 'disabled' : '')}</p>` : ''}
     <div id="comparison" class="meta">
       ${data.pairs.length > 1 ? select('pair', 'Comparison', data.pairs.map((r, i) =>
         [i, '#' + (i + 1) + (r.parent ? ' from #' + (r.parent.pair + 1) + r.parent.side + ' · step ' + r.base : ' · original')]), data.active,
@@ -257,7 +258,7 @@ export function inspector(data, items, options) {
     `<details><summary>Largest movements and embedding matrices</summary>
     <div class="lower">${sides.map(s => updatePanel(items[s], s, data)).join('')}</div></details>`
   if (tab === 'generate') body = `
-    <p>Generate from this step with a separate random stream, or compare greedy continuations up to the first different character.</p>
+    <p>Generation uses the unedited checkpoint. Temporary changes are cleared when you open this tab. Sample with a separate random stream or compare greedy continuations up to their first disagreement.</p>
     <form id="sample-form" class="fields compact">
     ${number('count', 'Characters', 60, 1, 256)}
     ${number('temperature', 'Temperature', 0.8, 0.05, 5, 'any')}

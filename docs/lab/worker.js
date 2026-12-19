@@ -2,6 +2,7 @@ import { comparison, sides } from '../engine/experiment.js'
 import { Laboratory } from '../engine/branches.js'
 import { attachReadings, measurementHistory } from '../engine/meters.js'
 import { observeChallenge, measureChallenge } from './clock.js'
+import { dataEdits, displayedScores } from './lineage.js'
 import { inspect, currentFrame } from './instrument.js'
 import { identify, recipe } from './lessons.js'
 import { trajectoryDigest } from '../engine/proof.js'
@@ -29,7 +30,7 @@ function timeline() {
 }
 const summary = (progress = false) => ({
   config: progress ? { ...exp.config, texts: undefined, treatment: undefined } : exp.config,
-  match, exact, lesson, readings: measurementHistory(exp), frame: progress ? currentFrame(exp) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
+  match, exact, lesson, edits:dataEdits(exp), readings: displayedScores(exp), frame: progress ? currentFrame(exp) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
   tensors: exp.engine.plan.weights.tensors, source, backend: exp.runtime.name, requested,
   training: exp.engine.data.training.length, validation: exp.engine.data.valid.length,
   unknown: exp.engine.data.valid.filter(t => !t).length, active: exp.active, guess, elapsed,
@@ -52,10 +53,9 @@ function install(next, label, prediction, backend = 'cpu') {
 }
 
 async function fit(count = Infinity) {
-  paused = false
   source = 'live'
   const started = performance.now()
-  if (requested === 'webgpu' && !exp.runtime.device) {
+  if (!paused && requested === 'webgpu' && !exp.runtime.device) {
     requested = await exp.runtime.use(requested)
   }
   let nextReport = 0
@@ -100,7 +100,6 @@ async function compareGenerated({ at, prompt }) {
 
 async function handle(type, options) {
   if (type === 'load') {
-    paused = false
     let checked = 0
     const progress = async () => {
       if (++checked % 8 === 0) {
@@ -156,11 +155,23 @@ async function handle(type, options) {
       guess = options.guess ?? null
       if (requested !== exp.runtime.name) exp.runtime.close()
       return options.train ? fit() : summary()
-    case 'select':
+    case 'select': {
+      const previous = exp.active
       exp.active = integer(options.pair, 0, exp.pairs.length - 1, 'Fork')
-      await preparePrefix(exp, tickEvery(16))
-      guess = null
-      return summary()
+      try {
+        const checkpoint = tickEvery(16)
+        await preparePrefix(exp, () => {
+          if (paused) throw Error('Switch cancelled. The original comparison is still open.')
+          return checkpoint()
+        })
+        if (paused) throw Error('Switch cancelled. The original comparison is still open.')
+        guess = null
+        return summary()
+      } catch (err) {
+        exp.active = previous
+        throw err
+      }
+    }
     case 'sample': {
       requireThat(sides.includes(options.side), 'Unknown branch.')
       const state = await exp.seek(options.side, options.at)
@@ -175,7 +186,6 @@ async function handle(type, options) {
       }
       return save(exp, options.guess ?? guess, options.view ?? null)
     case 'verify':
-      paused = false
       return replay(exp, async checked => {
         if (checked % 12 < 2) {
           postMessage({ type: 'verified', checked })
@@ -188,10 +198,14 @@ async function handle(type, options) {
 }
 
 // Queue substantive commands. Pause can interrupt a training loop between atomic pairs.
-let queue = Promise.resolve()
+let queue = Promise.resolve(), interruption = 0
 onmessage = ({ data: { id, type, options = {} } }) => {
-  if (type === 'pause') { paused = true; return }
+  if (type === 'pause') { paused = true; interruption++; return }
+  const generation = interruption
   queue = queue.then(async () => {
+    // A pause sent during a queued operation or prefix reconstruction must
+    // survive entry to fit(). Resume arrives as a new command.
+    paused = generation !== interruption
     try {
       const value = await handle(type, options)
       postMessage({ id, value })

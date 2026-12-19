@@ -33,8 +33,7 @@ try {
   if (process.env.GITHUB_ACTIONS) {
     const annotation = (s) => String(s).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
     if (report.error) console.log('::error::' + annotation([report.error, report.stack, report.checks.slice(-2)].join(' ')))
-    console.log('::notice::' + annotation(JSON.stringify({ status: report.status, checks: report.checks.length, timings: report.timings,
-      device: report.device, gpu: report.webgpu?.status })))
+    console.log('::notice::Browser report ' + annotation(JSON.stringify({ ...report, commit:process.env.GITHUB_SHA })))
   }
   await writeFile('work/browser.json', json)
   if (report.status !== 'passed') process.exitCode = 1

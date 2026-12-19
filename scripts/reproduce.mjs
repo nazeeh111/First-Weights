@@ -19,12 +19,14 @@ const now = () => performance.now()
 const archive = 'work/copy.fw.json'
 const device = { model:os.cpus()[0]?.model, arch:os.arch(), os:os.platform(), release:os.release(),
   GiB:Math.round(os.totalmem()/2**30), node:process.version }
+const instrumented = process.argv.includes('--instrumented')
 const start = now()
 const exp = new Laboratory(copying())
-measureCurrent(exp)
+if (instrumented) measureCurrent(exp)
 let testsMs = 0, interventionMs = 0, inspections = 0
 while (!exp.done) {
   await exp.advance()
+  if (!instrumented) continue
   const before = now()
   measureCurrent(exp)
   const middle = now()
@@ -56,7 +58,7 @@ const { exp: fresh, digest } = restored
 const recovered = now()
 assert.equal(digest,stories.copy.digest)
 assert.equal(await trajectoryDigest(JSON.parse(saved).body), proofs.copy)
-assert.deepEqual(measurementHistory(fresh),measurementHistory(exp))
+if (instrumented) assert.deepEqual(measurementHistory(fresh),measurementHistory(exp))
 const marks = measurementHistory(fresh)
 assert.deepEqual(marks.B.onset,{step:432, confirmed:464, previous:416})
 assert.equal(marks.A.onset,null)
@@ -87,12 +89,12 @@ for (let j=0;j<2;j++) {
 }
 assert.equal(fingerprint(lastState(fresh.pairs[0].B)),ends.B.hash)
 const finished = now()
-const receipt = { device,digest,bytes:Buffer.byteLength(text),matched,log,ends,check,
-  forkStep:reference.step,continuation:fingerprint(reference),inspections,observationsPreserveBytes:true,
+const receipt = { device,instrumented,digest,bytes:Buffer.byteLength(text),matched,log,ends,check,
+  forkStep:reference.step,continuation:fingerprint(reference),inspections,matchesReleaseBytes:true,
   timingsMs:{trainToEnd:trained-start, testsDuringTraining:testsMs, inspectionsDuringTraining:interventionMs,
     exports:written-trained, readAndRecover:recovered-written, verifyAndInspect:inspected-recovered,
     replay:replayed-inspected, resumeControl:finished-replayed, total:finished-start} }
 const out = JSON.stringify(receipt,null,2) + '\n'
 await writeFile('work/copy-verification.json',out)
-if(process.argv.includes('--record')) await writeFile('results/copy-verification.json',out)
+if(process.argv.includes('--record')) await writeFile(instrumented ? 'results/copy-instrumented.json' : 'results/copy-verification.json',out)
 console.log(out)

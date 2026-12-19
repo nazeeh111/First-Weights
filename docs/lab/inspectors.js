@@ -267,6 +267,6 @@ export function testsPanel(data, items, lens) {
   return `<div class="scope-bar spread">${sideButtons(lens.side)}${headButtons(data.config.spec, lens)}
     ${button('mute', 'Mute on all tests', null, 'secondary')}</div>
     <p>Select a prompt to inspect it at this exact step. The history chart samples every ${goals.interval} steps.
-      ${goals.id === 'copy' && !data.config.tests ? 'New loops are absent as complete prompts from training. Shorter fragments may recur. Training loops come from the corpus.' : ''}</p>
+      ${goals.edited?.length ? 'Edited branches may have seen these prompts during training.' : goals.id === 'copy' && !data.config.tests ? 'New loops are absent as complete prompts from training. Shorter fragments may recur. Training loops come from the corpus.' : ''}</p>
     <div class="lower details-panel">${render('main', goals.label)}${render('other', goals.other)}</div>`
 }

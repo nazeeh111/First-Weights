@@ -35,16 +35,17 @@ export function shareForm(key, step, lens, edit, fixed) {
     <p class="small">Use an experiment file to share your own training runs and their forks.</p>`
 }
 
-export function design(key) {
-  const c = recipe(key)
+export function design(key, active = null) {
+  const c = active ?? recipe(key)
   return `<p>${lessons[key].description}</p>
-    <p>${key === 'copy' ? 'The model trains on cycles of 3–6 distinct letters repeated twelve times. BEACHBE and BECAHBE are absent as full prompts. We chose the phrase and seed for clarity after pilot runs.' :
+    <p>${key === 'copy' ? 'The model trains on cycles of 3–6 distinct letters repeated twelve times. BEACHBE and BECAHBE are absent as full prompts. The recording’s phrase and seed 42 were chosen after pilot runs.' :
       key === 'flags' ? '0A, 0B, 0C and 0D map to 0, 1, 2 and 3. With cue 1 the targets shift to 2, 3, 0 and 1. The branches differ in how often they see each code.' :
       '0A, 0B, 0C and 0D first map to 0, 1, 2 and 3. On B those same prompts now map to 2, 3, 0 and 1. An incompatible objective can explain a loss of the old answer.'}</p>
     <p>Training excerpt</p><pre>${esc(c.texts.train.slice(0, 168))}…</pre>
-    <p>A common seed initializes weights and minibatch order. After ${c.warmup} shared steps, each branch takes ${c.updates} updates with matched offsets. Each update predicts the next character at every position.</p>
+    <p>Seed ${c.spec.seed} initializes weights and minibatch order. After ${c.warmup} shared steps, each branch takes ${c.updates} updates with matched offsets. The branch rates are ${c.rateA} and ${c.rateB}. Each update predicts the next character at every position.</p>
     <p>The winner has the lower mean loss on fixed validation windows over all paired steps. Probe accuracy is tracked separately.</p>
-    <p>Reproduce live starts both branches from random weights on this device. The recording contains the original checkpoints for immediate inspection.</p>
+    ${active ? '<p>This is the active run. Its settings can differ from the published recording.</p>' :
+      '<p>Reproduce live starts both branches from random weights on this device. The recording contains the original checkpoints for immediate inspection.</p>'}
     <a class="link" href="https://github.com/nazeeh111/First-Weights/blob/main/research/mechanism-plan.md" target="_blank" rel="noopener">Read the study design ${icon('external')}</a>`
 }
 

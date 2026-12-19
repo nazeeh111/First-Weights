@@ -623,3 +623,10 @@ button.letter:disabled { opacity:1 }
   .time-note p { font-size:14px }
   .time-note .actions button { font-size:13px }
 }
+
+.switch-progress { position:fixed; top:12px; z-index:10; left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:16px; width:max-content; max-width:96vw; padding:10px 16px; background:var(--raised);
+  color:var(--text); border:1px solid var(--control); border-radius:10px; box-shadow:0 6px 24px #0006 }
+.switch-progress button { white-space:nowrap }
+#screen[inert] { opacity:.65 }
+.edit-warning { margin-top:14px; padding:12px 16px; background:#271d1b; color:#f9c5b1; border-left:2px solid var(--b) }

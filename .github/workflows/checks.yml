@@ -16,7 +16,9 @@ jobs:
       - name: Train, reopen and replay both CPU branches
         run: node scripts/demo.mjs
       - name: Restore the copying run and continue an identical-rate fork
-        run: node scripts/reproduce.mjs
+        run: |
+          node scripts/reproduce.mjs --instrumented
+          node scripts/reproduce.mjs
       - name: Check independent reverse-mode reference
         run: python3 scripts/reference.py
       - name: Compare rebuilt archives byte for byte and check frame projections
