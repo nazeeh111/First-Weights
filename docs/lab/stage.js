@@ -340,14 +340,14 @@ function checkpointStory(data, step, prompt, edit, items) {
   if (first && timeline.base + first === step) {
     const from = token(vocab[timeline.A[step-1].top])
     const a = token(vocab[items.A.before.top]), b = token(vocab[items.B.before.top])
-    const same = `One step ago both chose <bdi>${from}</bdi>. Now A picks <bdi>${a}</bdi> and B picks <bdi>${b}</bdi>.`
+    const same = `One step ago both chose <bdi>${from}</bdi>. Now A picks <bdi>“${a}”</bdi> and B picks <bdi>“${b}”</bdi>.`
     if (lesson === 'copy' && items.A.row.backend === 'cpu' && config.rateA !== config.rateB) {
       const effect = edit?.kind === 'rate'
-      const description = effect ? ` With this update’s rates exchanged, A picks <bdi>${token(vocab[items.A.after.top])}</bdi> and B picks <bdi>${token(vocab[items.B.after.top])}</bdi>.` :
+      const description = effect ? ` With this update’s rates exchanged, A picks <bdi>“${token(vocab[items.A.after.top])}”</bdi> and B picks <bdi>“${token(vocab[items.B.after.top])}”</bdi>.` :
         ' Try exchanging the rates for this update alone.'
       return heading('First disagreement', same + description,
         button(effect ? 'undo' : 'exchange', effect ? 'Restore rates' : 'Exchange rates', 'undo', 'secondary') +
-        button('isolate', 'Isolate update', 'arrow', 'link'))
+        button('isolate', 'Explain B’s update', 'arrow', 'link'))
     }
     return heading('First disagreement',same,button('prev','Last agreement','prev','link'))
   }

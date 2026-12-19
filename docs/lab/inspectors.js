@@ -198,12 +198,15 @@ export function updateGroups(data, item, lens) {
     <section><h3>Rebuild this update</h3>
     <p>Start one step earlier. Toggle changes to groups of weights. All 16 combinations have been run on this prompt.</p>
     <div class="groups">${groupNames.map((name, i) => button('group', name, (lens.mask & (1 << i)) ? 'check' : 'new', 'secondary',
-      'aria-pressed="' + !!(lens.mask & (1 << i)) + '" data-index="' + i + '"')).join('')}</div>
+      'aria-label="Include changes to ' + name + '" aria-pressed="' + !!(lens.mask & (1 << i)) + '" data-index="' + i + '"')).join('')}</div>
     ${line('Top prediction', tokenAt(data, base.top) + ' → ' + tokenAt(data, c.top))}
     ${line('Probability of ' + target, pct(base.probability) + ' → ' + pct(c.probability))}
     ${line('Logit lead over ' + tokenAt(data, rival), signed(c.margin, 4))}
-    <p class="small">The fewest groups needed for the final pick ${tokenAt(data, masks[15].top)} is ${smallest}.</p>
-    ${minimal.map(mask => button('mask', kept(mask), 'target', 'link', 'data-mask="' + mask + '"')).join('')}
+    <p class="small">${smallest === 0 ? 'The previous step already chose ' + tokenAt(data, masks[15].top) + '.' :
+      'The smallest combination that picks ' + tokenAt(data, masks[15].top) + ' uses ' + smallest + (smallest === 1 ? ' group.' : ' groups.')}</p>
+    <div class="actions">${minimal.map(mask => button('mask', mask ? 'Only ' + kept(mask) : 'Before update',
+      'target', 'link', 'data-mask="' + mask + '"')).join('')}
+      ${lens.mask !== 15 ? button('allGroups', 'Full update', 'undo', 'link') : ''}</div>
     <details><summary>All combinations</summary>${masks.map(row => line(kept(row.mask), tokenAt(data, row.top) + ' · P(' + target + ') ' + pct(row.probability))).join('')}</details>
     </section>
     <section><h3>How the probability moved</h3>

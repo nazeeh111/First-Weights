@@ -860,6 +860,7 @@ const actions = {
   weight: el => observe({ index: Number(el.dataset.index) }),
   largest: () => observe({ index: null }),
   zero: () => applyEdit({ kind: 'weight', index: items[lens.side].weight.index, value: 0, side: lens.side }),
+  allGroups: () => observe({ mask: 15 }),
   group: el => observe({ mask: lens.mask ^ (1 << Number(el.dataset.index)) }),
   mask: el => observe({ mask: Number(el.dataset.mask) }),
   editExample: el => show('Change one training example', exampleForm(data, items[lens.side], Number(el.dataset.index), lens.side)),

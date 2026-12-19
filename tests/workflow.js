@@ -209,6 +209,10 @@ async function signature() {
   await until(() => ready() && find('.groups'), 'isolate the decisive update')
   check(Array.from(doc().querySelectorAll('[data-action="mask"]')).map(e => e.dataset.mask).join(',') === '2,4',
     'two distinct sufficient one-group changes')
+  click('mask')
+  await until(() => ready() && control('allGroups'), 'select one sufficient group')
+  click('allGroups')
+  await until(() => ready() && !control('allGroups'), 'restore full update')
   click('tokens')
   await until(ready, 'prediction readout')
   click('prev')
