@@ -418,7 +418,9 @@ async function signature() {
   const corpusB = find('#alternate').value
   set('#alternate',corpusB.substring(1))
   find('#fork-form button[value="prepare"]').click()
-  check(find('#dialog-error').textContent.includes('match A'), 'unequal-length evidence rejected without replacing original')
+  await until(() => find('#dialog-error')?.textContent.includes('match A'), 'length validation displayed', 6000)
+  check(find('#dialog').open && !find('#dialog-error').hidden && find('#pair')?.value === '0',
+    'unequal-length evidence rejected without replacing original')
   set('#alternate',(corpusB[0] === '2' ? '4' : '2') + corpusB.substring(1))
   choose('updates',1)
   find('#fork-form button[value="start"]').click()
