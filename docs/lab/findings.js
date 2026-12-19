@@ -80,7 +80,7 @@ function mechanism({ copy, control }, { group, seed }) {
       <section><h3>${follow ? 'Control for nearby letter swaps' : 'Compare against the other head'}</h3>
       <p>${follow ? 'Two donors each move the competing letter one position. Only one changes the correct answer. We compare those swaps, then subtract the same comparison on the other head.' :
         'Measure how far the prediction moves toward the donor’s answer. Subtract the movement caused by patching the other head. Each seed contributes 96 held-out pairs.'}</p>
-      <p><b>${signed(follow ? estimates.effect : estimates.mean, 3)} logits</b> at step 640. The 95% descriptive paired interval is ${interval(estimates)}. The selected head had the larger effect in ${estimates.positive} of eight seeds.</p>
+      <p><b>${signed(follow ? estimates.effect : estimates.mean, 3)} logits</b> at step 640. The 95% descriptive paired interval is ${interval(estimates)}. The selected head had the larger effect in ${estimates.positive} of 8 seeds.</p>
       ${coefficientPlot(points,chosen)}
       </section>
       <section class="seed-card"><span class="caption">Seed ${chosen} · Branch B · L2H${head}</span>
@@ -89,16 +89,18 @@ function mechanism({ copy, control }, { group, seed }) {
         <table><thead><tr><th>Test</th><th>Selected</th><th>Other</th></tr></thead><tbody>
         <tr><td>Successor attention</td><td>${pct(follow ? s.attention : s.selectedAttention)}</td><td>${pct(s.otherAttention)}</td></tr>
         <tr><td>Donor answer after patch</td><td>${pct(follow ? s.changedAnswer : s.selectedDonor)}</td><td>${pct(follow ? s.otherChangedAnswer : s.otherDonor)}</td></tr>
-        <tr><td>${follow ? 'Original answer after control' : 'Accuracy after mute'}</td>
+        <tr><td>${follow ? 'Post-control accuracy' : 'Accuracy after mute'}</td>
           <td>${pct(follow ? s.keepsAnswer : s.selectedMute)}</td><td>${pct(follow ? s.otherKeepsAnswer : s.otherMute)}</td></tr>
         </tbody></table>
+        ${follow ? `<p>Of ${s.initial} previously correct answers, the selected head’s control patch kept ${s.selectedRetained} and lost ${s.selectedLost}. The other kept ${s.otherRetained} and lost ${s.otherLost}. They also corrected ${s.selectedCorrected} and ${s.otherCorrected} errors respectively.</p>` : ''}
         <p>${follow ? 'Use the same seed in the lab to explore the training history. The 96 study triples are separate from the teaching example.' :
           (row.onsetB ? 'The first stable sample on the 32 teaching prompts was step ' + row.onsetB.step + '.' :
            'This model never sustained 75% on the 32 teaching prompts for three consecutive samples.')}</p>
         ${button('runSeed','Train seed ' + chosen,'play','primary','data-seed="' + chosen + '" data-head="' + (head - 1) + '"')}
       </section>
     </div>
-    ${follow ? `<details open><summary>How specificity changed during training</summary>
+    ${follow ? `<p>Across all eight seeds, both control patches preserved ${control.retention.selected.retained} of ${control.retention.selected.initial} initially correct answers. They also corrected ${control.retention.selected.corrected} versus ${control.retention.other.corrected} errors. Post-control accuracy counts both kinds of success.</p>
+    <details open><summary>How specificity changed during training</summary>
       <div class="grid-scroll"><table><thead><tr><th>Step</th><th>Accuracy</th><th>Contrast</th><th>Interval</th></tr></thead><tbody>
       ${control.curves.map(r => `<tr><td>${r.step}</td><td>${pct(r.accuracy)}</td><td>${signed(r.effect,3)}</td><td>${interval(r)}</td></tr>`).join('')}</tbody></table></div>
       <p>The head was chosen at step 640 and followed backward. Earlier points are retrospective. Nearby edits also differ in which positions move.</p>

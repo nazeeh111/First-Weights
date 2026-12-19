@@ -1,4 +1,22 @@
 {
+  "retention": {
+    "selected": {
+      "initial": 553,
+      "retained": 533,
+      "lost": 20,
+      "corrected": 57,
+      "stillWrong": 158,
+      "mean": 0.9599279466317416
+    },
+    "other": {
+      "initial": 553,
+      "retained": 533,
+      "lost": 20,
+      "corrected": 46,
+      "stillWrong": 169,
+      "mean": 0.96134001368911
+    }
+  },
   "key": "e52d5237a7e2ee36be161f46649cd8de850f39eff9f2486438cd96b681a50d03",
   "raw": "216b643bfccf1322616af0d7631b8315e06be47c62bf3af802978aa3ed254d8f",
   "device": {
@@ -41,6 +59,15 @@
       "selectedShift": -0.0015505016349427092,
       "otherShift": 0.010129034809381212,
       "effect": -0.011679536444323922,
+      "initial": 8.375,
+      "selectedRetained": 7,
+      "selectedLost": 1.375,
+      "selectedCorrected": 1,
+      "selectedStillWrong": 86.625,
+      "otherRetained": 7.625,
+      "otherLost": 0.75,
+      "otherCorrected": 1.25,
+      "otherStillWrong": 86.375,
       "low": -0.054476384574286385,
       "high": 0.03352676341955885,
       "positive": 2
@@ -67,6 +94,15 @@
       "selectedShift": 0.05791200123265601,
       "otherShift": 0.07187121191085075,
       "effect": -0.013959210678194724,
+      "initial": 22.875,
+      "selectedRetained": 22.375,
+      "selectedLost": 0.5,
+      "selectedCorrected": 1.375,
+      "selectedStillWrong": 71.75,
+      "otherRetained": 21.875,
+      "otherLost": 1,
+      "otherCorrected": 1,
+      "otherStillWrong": 72.125,
       "low": -0.03352382445177682,
       "high": 0.009219261524852602,
       "positive": 2
@@ -93,6 +129,15 @@
       "selectedShift": 0.15351623180443616,
       "otherShift": 0.17105194746877334,
       "effect": -0.017535715664337204,
+      "initial": 33.5,
+      "selectedRetained": 30.625,
+      "selectedLost": 2.875,
+      "selectedCorrected": 2.125,
+      "selectedStillWrong": 60.375,
+      "otherRetained": 31,
+      "otherLost": 2.5,
+      "otherCorrected": 2.125,
+      "otherStillWrong": 60.375,
       "low": -0.11183172775719186,
       "high": 0.07440424987332031,
       "positive": 4
@@ -119,6 +164,15 @@
       "selectedShift": 0.29844451591582793,
       "otherShift": 0.30668170747192863,
       "effect": -0.008237191556100736,
+      "initial": 43,
+      "selectedRetained": 40.625,
+      "selectedLost": 2.375,
+      "selectedCorrected": 3.375,
+      "selectedStillWrong": 49.625,
+      "otherRetained": 40.25,
+      "otherLost": 2.75,
+      "otherCorrected": 5.375,
+      "otherStillWrong": 47.625,
       "low": -0.16526173479648304,
       "high": 0.1287293385801576,
       "positive": 6
@@ -145,6 +199,15 @@
       "selectedShift": 0.8138770211829371,
       "otherShift": 0.5452043011062718,
       "effect": 0.26867272007666543,
+      "initial": 57.625,
+      "selectedRetained": 54.25,
+      "selectedLost": 3.375,
+      "selectedCorrected": 5.5,
+      "selectedStillWrong": 32.875,
+      "otherRetained": 54,
+      "otherLost": 3.625,
+      "otherCorrected": 5.25,
+      "otherStillWrong": 33.125,
       "low": -0.03268860269114763,
       "high": 0.6483043904750048,
       "positive": 7
@@ -171,6 +234,15 @@
       "selectedShift": 1.5160150738051925,
       "otherShift": 0.831004071106084,
       "effect": 0.6850110026991084,
+      "initial": 69.125,
+      "selectedRetained": 66.625,
+      "selectedLost": 2.5,
+      "selectedCorrected": 7.125,
+      "selectedStillWrong": 19.75,
+      "otherRetained": 66.625,
+      "otherLost": 2.5,
+      "otherCorrected": 5.75,
+      "otherStillWrong": 21.125,
       "low": 0.2738054019512977,
       "high": 1.1469357473351918,
       "positive": 7
@@ -201,7 +273,16 @@
       "otherControlP": 0.05844699804819056,
       "selectedShift": 1.5233963541589521,
       "otherShift": 0.5179265763023674,
-      "effect": 1.0054697778565849
+      "effect": 1.0054697778565849,
+      "initial": 58,
+      "selectedRetained": 57,
+      "selectedLost": 1,
+      "selectedCorrected": 9,
+      "selectedStillWrong": 29,
+      "otherRetained": 57,
+      "otherLost": 1,
+      "otherCorrected": 8,
+      "otherStillWrong": 30
     },
     {
       "seed": 31,
@@ -227,7 +308,16 @@
       "otherControlP": 0.05926831813621363,
       "selectedShift": 1.083627310814336,
       "otherShift": 0.6121494916539328,
-      "effect": 0.47147781916040304
+      "effect": 0.47147781916040304,
+      "initial": 62,
+      "selectedRetained": 61,
+      "selectedLost": 1,
+      "selectedCorrected": 4,
+      "selectedStillWrong": 30,
+      "otherRetained": 58,
+      "otherLost": 4,
+      "otherCorrected": 10,
+      "otherStillWrong": 24
     },
     {
       "seed": 53,
@@ -253,7 +343,16 @@
       "otherControlP": 0.08771744226286633,
       "selectedShift": 1.8894734058218698,
       "otherShift": 1.5514271766490613,
-      "effect": 0.3380462291728084
+      "effect": 0.3380462291728084,
+      "initial": 71,
+      "selectedRetained": 71,
+      "selectedLost": 0,
+      "selectedCorrected": 7,
+      "selectedStillWrong": 18,
+      "otherRetained": 64,
+      "otherLost": 7,
+      "otherCorrected": 6,
+      "otherStillWrong": 19
     },
     {
       "seed": 79,
@@ -279,7 +378,16 @@
       "otherControlP": 0.01837534874849041,
       "selectedShift": 0.3515999433536005,
       "otherShift": 0.7227597305221328,
-      "effect": -0.3711597871685323
+      "effect": -0.3711597871685323,
+      "initial": 93,
+      "selectedRetained": 93,
+      "selectedLost": 0,
+      "selectedCorrected": 2,
+      "selectedStillWrong": 1,
+      "otherRetained": 93,
+      "otherLost": 0,
+      "otherCorrected": 1,
+      "otherStillWrong": 2
     },
     {
       "seed": 103,
@@ -305,7 +413,16 @@
       "otherControlP": 0.048477197425632716,
       "selectedShift": 3.1179641455819365,
       "otherShift": 1.146848855840896,
-      "effect": 1.9711152897410404
+      "effect": 1.9711152897410404,
+      "initial": 80,
+      "selectedRetained": 79,
+      "selectedLost": 1,
+      "selectedCorrected": 7,
+      "selectedStillWrong": 9,
+      "otherRetained": 79,
+      "otherLost": 1,
+      "otherCorrected": 5,
+      "otherStillWrong": 11
     },
     {
       "seed": 113,
@@ -331,7 +448,16 @@
       "otherControlP": 0.067087135483804,
       "selectedShift": 1.4317472503062163,
       "otherShift": 0.6039967542358985,
-      "effect": 0.8277504960703178
+      "effect": 0.8277504960703178,
+      "initial": 56,
+      "selectedRetained": 49,
+      "selectedLost": 7,
+      "selectedCorrected": 5,
+      "selectedStillWrong": 35,
+      "otherRetained": 52,
+      "otherLost": 4,
+      "otherCorrected": 6,
+      "otherStillWrong": 34
     },
     {
       "seed": 137,
@@ -357,7 +483,16 @@
       "otherControlP": 0.05223928309256459,
       "selectedShift": 1.1006895603301625,
       "otherShift": 0.5445372692386931,
-      "effect": 0.5561522910914695
+      "effect": 0.5561522910914695,
+      "initial": 66,
+      "selectedRetained": 64,
+      "selectedLost": 2,
+      "selectedCorrected": 13,
+      "selectedStillWrong": 17,
+      "otherRetained": 65,
+      "otherLost": 1,
+      "otherCorrected": 8,
+      "otherStillWrong": 22
     },
     {
       "seed": 149,
@@ -383,7 +518,16 @@
       "otherControlP": 0.05111739279920618,
       "selectedShift": 1.6296226200744666,
       "otherShift": 0.9483867144056907,
-      "effect": 0.6812359056687759
+      "effect": 0.6812359056687759,
+      "initial": 67,
+      "selectedRetained": 59,
+      "selectedLost": 8,
+      "selectedCorrected": 10,
+      "selectedStillWrong": 19,
+      "otherRetained": 65,
+      "otherLost": 2,
+      "otherCorrected": 2,
+      "otherStillWrong": 27
     }
   ],
   "totalMs": 1027854.977543,

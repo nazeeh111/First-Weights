@@ -62,7 +62,24 @@ for (const { seed, selected, snapshots } of runs) {
         selectedShift:shift(h), otherShift:shift(z), effect:shift(h)-shift(z) }
     })
     const record = Object.fromEntries(Object.keys(metrics[0]).map(k => [k, mean(metrics.map(m => m[k]))]))
-    results.push({ seed, step, head:selected+1, hash, ...record })
+    // Accuracy after patching includes both retained answers and newly
+    // corrected mistakes. Distinguish these counts within each seed first.
+    const initial = rows.filter((r, i) => r.plain.top === tests[i].answer).length
+    const counts = {}
+    for (const [name,head] of [['selected',selected],['other',1-selected]]) {
+      let retained = 0, corrected = 0
+      for (const [i,r] of rows.entries()) {
+        if (r.heads[head].control.top !== tests[i].answer) continue
+        if (r.plain.top === tests[i].answer) retained++
+        else corrected++
+      }
+      counts[name + 'Retained'] = retained
+      counts[name + 'Lost'] = initial - retained
+      counts[name + 'Corrected'] = corrected
+      counts[name + 'StillWrong'] = tests.length - initial - corrected
+      assert.equal((retained + corrected) / tests.length, name === 'selected' ? record.keepsAnswer : record.otherKeepsAnswer)
+    }
+    results.push({ seed, step, head:selected+1, hash, ...record, initial, ...counts })
   }
 }
 
@@ -76,7 +93,13 @@ const curves = times.map(step => {
   return { step, ...central, low:interval[249], high:interval[9749], positive:group.filter(r => r.effect > 0).length }
 })
 const final = results.filter(r => r.step === 640)
-const report = { key, raw:sha(raw), device, seeds, curves, final, totalMs:runs.reduce((s,r) => s+r.totalMs,0),
+const retention = Object.fromEntries(['selected','other'].map(name => {
+  const sum = column => final.reduce((s,row) => s + row[column],0)
+  return [name, { initial:sum('initial'), retained:sum(name+'Retained'), lost:sum(name+'Lost'),
+    corrected:sum(name+'Corrected'), stillWrong:sum(name+'StillWrong'),
+    mean:mean(final.map(row => row[name+'Retained'] / row.initial)) }]
+}))
+const report = { retention, key, raw:sha(raw), device, seeds, curves, final, totalMs:runs.reduce((s,r) => s+r.totalMs,0),
   analysisMs:runs.reduce((s,r) => s+r.analysisMs,0) }
 const csv = [Object.keys(results[0]), ...results.map(r => Object.values(r))].map(r => r.join(',')).join('\n') + '\n'
 for (const [path, text] of [[folder + '/controls.csv',csv],[local ? folder + '/summary.json' : 'docs/runs/controls.json',JSON.stringify(report,null,2)+'\n']]) {

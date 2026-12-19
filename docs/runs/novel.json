@@ -1,6 +1,11 @@
 {
   "raw": "df18691cf7f27fbd105bd10e272e12b6fe8be589012035c0089fbd03a2d2b79b",
   "inputs": "1da7b033c2ccfc4a68ed494d0e1eb1f687e7b94a1a6678a328e94dbe025079bc",
+  "priorInputs": {
+    "commit": "2c04ba5bdf6037f8257c048f63d0ac823f4f6ee1",
+    "summary": "9d6adc1974eeedd4a9a4fc15f3c84563becce99e446725f5a8ed1d8c3c99f8db",
+    "history": "188b610fda9e3f20c49975639ff0dc7187de313f6d91b69f34adea9bdde68d5f"
+  },
   "device": {
     "node": "v24.14.0",
     "cpu": "Apple M4",

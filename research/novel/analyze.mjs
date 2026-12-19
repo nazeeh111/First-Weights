@@ -12,7 +12,19 @@ const folder = local ? 'work/novel' : 'results/novel'
 const sha = x => createHash('sha256').update(x).digest('hex')
 const raw = await readFile(folder + '/trials.json')
 const history = JSON.parse(await readFile('docs/runs/history.json'))
-const source = JSON.parse(await readFile('docs/runs/summary.json')).source
+// Immutable release v1.0.0. Source trial costs were observed in that release.
+const priorInputs = {
+  commit:'2c04ba5bdf6037f8257c048f63d0ac823f4f6ee1',
+  summary:'9d6adc1974eeedd4a9a4fc15f3c84563becce99e446725f5a8ed1d8c3c99f8db',
+  history:'188b610fda9e3f20c49975639ff0dc7187de313f6d91b69f34adea9bdde68d5f'
+}
+const previous = await readFile('docs/runs/summary.json')
+assert.equal(sha(previous), priorInputs.summary)
+assert.equal(sha(await readFile('docs/runs/history.json')), priorInputs.history)
+const source = JSON.parse(previous).source
+assert.equal(source.totalMs, history.reduce((s,r) => s + r.cost.totalMs,0))
+assert.equal(source.tokens, history.reduce((s,r) => s + r.tokens,0))
+assert.equal(source.failures, history.filter(r => r.gain <= 0).length)
 const run = JSON.parse(raw)
 const { device, sources, rows } = run
 const files = ['research/novel/protocol.md','research/novel/splits.mjs','research/novel/run.mjs','research/novel/plan.mjs',
@@ -104,7 +116,7 @@ const byPolicy = Object.fromEntries(policies.map(policy => {
     replayTokens: cases.length * perSlot, ms: { ...ms, prior, allIn: prior + ms.total }
   }]
 }))
-const summary = { raw: sha(raw), inputs: run.key, device, source, budget, setups, seeds, cases: rows.length, wallMs: run.wallMs,
+const summary = { raw: sha(raw), inputs: run.key, priorInputs, device, source, budget, setups, seeds, cases: rows.length, wallMs: run.wallMs,
   paired: contrasts('gain'), full: contrasts('fullGain'), byPolicy }
 const csv = sheet.map(row => row.join(',')).join('\n') + '\n'
 const outputs = [[folder + '/cases.csv', csv], [local ? folder + '/summary.json' : 'docs/runs/novel.json', JSON.stringify(summary, null, 2) + '\n']]
