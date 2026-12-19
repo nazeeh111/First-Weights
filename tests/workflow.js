@@ -31,7 +31,7 @@ const click = key => {
   if (!el || el.disabled) throw Error('Unavailable button ' + key)
   el.click()
 }
-const ready = () => !!find('#inspector:not([aria-busy]) .analysis')
+const ready = () => !!find('#screen:not([inert]) #inspector:not([aria-busy]) .analysis')
 function set(selector, value) {
   const field = find(selector)
   if (!field) throw Error('Missing ' + selector)
