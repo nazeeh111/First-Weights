@@ -86,3 +86,21 @@ def digest_files(root):
 
 def data_id(raw, recipe, model):
     return hashlib.sha256(raw+b"\x00"+json.dumps(recipe,sort_keys=True).encode()+model.encode()).hexdigest()
+
+
+def prepare_probes(rows, encode, context):
+    """Require a single distinct next token under this tokenizer, including whitespace."""
+    require(type(rows) is list and 1<=len(rows)<=8, "Supply 1 to 8 probe questions")
+    result=[]
+    for i,obj in enumerate(rows):
+        require(type(obj) is dict and set(obj)=={"prompt","answer"}, "A probe needs a prompt and answer")
+        prompt,answer=obj["prompt"],obj["answer"]
+        require(type(prompt) is str and 1<=len(prompt)<=512 and type(answer) is str and 1<=len(answer)<=48,
+                "Use short, nonempty prompt and answer strings")
+        ids=encode(prompt)
+        whole=encode(prompt+answer)
+        require(1<=len(ids)<=min(context,512), f"Check context length on probe {i+1}")
+        require(len(whole)==len(ids)+1 and whole[:-1]==ids,
+                f"Probe {i+1} must add exactly one token. Try including the leading space in the answer")
+        result.append((ids,whole[-1],prompt))
+    return result

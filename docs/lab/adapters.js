@@ -100,14 +100,35 @@ export function parseTrace(input) {
   const cfg=checkRecipe(raw.config)
   requireThat(typeof raw.model==='string' && /^[a-zA-Z0-9_-]{1,48}$/.test(raw.model) &&
     ['cpu','mps','cuda'].includes(raw.device),'Unrecognized model or training device.')
-  const out={format:raw.format,config:cfg,model:raw.model,device:raw.device,
+  const questions=raw.questions ?? []
+  requireThat(Array.isArray(questions) && questions.length<=8,'Expected up to eight probe questions.')
+  const descriptors=questions.map(q=>{
+    requireThat(record(q) && (raw.labels===true ?
+      typeof q.prompt==='string' && q.prompt.length>0 && q.prompt.length<=1024 : q.prompt==null),
+      'Probe prompt and label mode disagree.')
+    const length=integer(q.length,1,cfg.context,'Probe length')
+    return raw.labels===true ? {length,prompt:q.prompt} : {length}
+  })
+  const read=value=>{
+    const result=reading(value,cfg.context)
+    if(descriptors.length) {
+      requireThat(Array.isArray(value.probes) && value.probes.length===descriptors.length,'Expected one measurement per probe.')
+      result.probes=value.probes.map((r,j)=>{
+        const item=reading(r,descriptors[j].length)
+        requireThat(Math.abs(item.targetP-Math.exp(-item.loss))<1e-5,'Inconsistent probe loss.')
+        return item
+      })
+    } else requireThat(value.probes==null,'Missing probe description.')
+    return result
+  }
+  const out={format:raw.format,config:cfg,model:raw.model,device:raw.device,questions:descriptors,
     baseParameters:integer(raw.baseParameters,1,Number.MAX_SAFE_INTEGER,'Base parameters'),
     trainablePerBranch:integer(raw.trainablePerBranch,1,Number.MAX_SAFE_INTEGER,'Adapter parameters'),
     training:integer(raw.training,cfg.context+1,2**31,'Train tokens'),
     validation:integer(raw.validation,cfg.context+1,2**31,'Validation tokens'),
     validationWindows:integer(raw.validationWindows,1,4,'Validation windows'),
     elapsed:decimal(raw.elapsed,0,1e10,'Elapsed time'), labels:raw.labels===true,tokens:{},
-    base:reading(raw.base,cfg.context)}
+    base:read(raw.base)}
   requireThat(out.validationWindows===Math.min(4,Math.floor((out.validation-1)/cfg.context)),
     'Inconsistent validation window count.')
   if(out.labels) {
@@ -125,7 +146,8 @@ export function parseTrace(input) {
     previous=step
     const sample={step}
     for(const s of ['A','B']){
-      const v=sample[s]=reading(r[s],cfg.context)
+      const v=sample[s]=read(r[s])
+      if (v.probes) requireThat(v.probes.every((p,j)=>p.target===out.base.probes[j].target),'A probe target changed.')
       requireThat(v.target===out.base.target,'The probe target changed.')
       if(!step) requireThat(JSON.stringify(v)===JSON.stringify(out.base),'The adapters need identical starting predictions.')
       else {
@@ -142,7 +164,7 @@ export function parseTrace(input) {
   })
   if(raw.control!=null) {
     out.controlStep=integer(raw.controlStep,1,previous,'Control step')
-    requireThat(JSON.stringify(reading(raw.control,cfg.context))===JSON.stringify(out.base) &&
+    requireThat(JSON.stringify(read(raw.control))===JSON.stringify(out.base) &&
       out.rows.some(r=>r.step===out.controlStep),'Disabled-adapter control differs from the frozen model.')
   }
   return out

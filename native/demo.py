@@ -88,6 +88,16 @@ def exercise(root,large):
         after=load_file(str(root/"restored"/run.name/file))
         assert set(before)==set(after) and all(torch.equal(before[k],after[k]) for k in before)
     if not large:
+        # Scoring extra prompts cannot perturb optimization or leak their text by default.
+        probes=[{"prompt":"sky is","answer":" blue"},{"prompt":"moon is","answer":" gold"}]
+        extra=train(base,text,root/"probes",cfg,device="cpu",probes=probes)
+        assert extra["questions"]==[{"length":2},{"length":2}] and not extra["tokens"]
+        for s in ("A","B"):
+            for measured,plain in zip(extra["rows"],rows,strict=True):
+                assert {k:v for k,v in measured[s].items() if k!="probes"}==plain[s]
+            first=load_file(str(run/s/"adapter_model.safetensors"))
+            second=load_file(str(root/"probes"/run.name/s/"adapter_model.safetensors"))
+            assert all(torch.equal(t,second[k]) for k,t in first.items())
         # A changed recipe must never consume the saved moments.
         try:
             train(base,text,root/"bad",{**cfg,"rateB":.01},device="cpu",resume=saved,labels=True)

@@ -85,14 +85,16 @@ def run(base,out):
     source=out/"badges.txt"
     source.write_text(text,encoding="utf-8")
     publish(out/"recipe.json",cfg)
-    trace=train(base,source,out/"paired",cfg,device="cpu",labels=True,save_every=12)
+    queries=[{"prompt":HELD.format(key),"answer":" "+color} for key,color in CODES]
+    publish(out/"probes.json",queries)
+    trace=train(base,source,out/"paired",cfg,device="cpu",labels=True,save_every=12,probes=queries)
     require(trace["baseParameters"]>1_600_000_000,"Unexpected model size")
     require(trace["base"]==trace["control"],"Control changed")
     rows=trace["rows"]
     require(rows[-1]["A"]["gradient"]>0 and rows[-1]["B"]["gradient"]>0,"Expected adapter gradients")
     require(rows[-1]["A"]["targetP"]!=rows[-1]["B"]["targetP"],"Expected distinct histories")
     gc.collect()
-    resumed=train(base,source,out/"continued",cfg,device="cpu",labels=True,resume=out/"paired"/"step-000012")
+    resumed=train(base,source,out/"continued",cfg,device="cpu",labels=True,resume=out/"paired"/"step-000012",probes=queries)
     require(resumed["rows"]==rows,"Resume did not reproduce all observations")
     final="step-000024"
     for f in ("A/adapter_model.safetensors","B/adapter_model.safetensors","moments.safetensors"):
@@ -114,6 +116,9 @@ def run(base,out):
         require(all(output[k]==rows[-1][s][k] for k in output),"Independent PEFT export differs")
         probes[s]=questions(net2,tok)
         require(probes[s][0]["p"]==rows[-1][s]["targetP"],"First probe differs from viewer")
+        for observation,restored in zip(rows[-1][s]["probes"],probes[s],strict=True):
+            require(observation["top"]==restored["topId"] and observation["targetP"]==restored["p"],
+                    "Reloaded question differs from recorded observation")
         net=net2.unload()
     raw=(out/"paired"/"trace.json").read_bytes()
     summary={"model":MODEL,"revision":REVISION,"weights":WEIGHTS,"parameters":trace["baseParameters"],
@@ -124,8 +129,9 @@ def run(base,out):
     publish(out/"result.json",summary)
     # These annotations contain only the fixed public fixture. Never copy
     # paths, checkpoint tensors or an arbitrary local training set to CI.
+    import gzip
     for label,values in [("Badge report",(out/"result.json").read_bytes()),("Badge trace",raw)]:
-        encoded=base64.b64encode(values).decode()
+        encoded=base64.b64encode(gzip.compress(values,mtime=0)).decode()
         for i in range(0,len(encoded),3500):
             print("::notice::"+label+" "+str(i)+" "+encoded[i:i+3500])
 

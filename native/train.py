@@ -16,7 +16,7 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-from .recipe import TRACE, SIDES, checked, data_id, digest_files, offsets, rate, read_json, require, validation_offsets
+from .recipe import TRACE, SIDES, checked, data_id, digest_files, offsets, prepare_probes, rate, read_json, require, validation_offsets
 
 import torch
 from torch.nn import functional as F
@@ -179,6 +179,19 @@ def evaluate(model, valid, context, device):
             "hidden":vector(out.hidden_states[-1][0,-1])}
 
 
+@torch.no_grad()
+def answer_probe(model, ids, target, device):
+    x=torch.tensor([ids],dtype=torch.long,device=device)
+    out=model(input_ids=x,use_cache=False,output_hidden_states=True,output_attentions=True)
+    logits=out.logits[0,-1].float()
+    p=logits.softmax(-1)
+    top=int(p.argmax())
+    attention=out.attentions[-1][0,:,-1,-16:].float().mean(dim=0).cpu().tolist()
+    return {"top":top,"target":target,"confidence":p[top].item(),"targetP":p[target].item(),
+            "loss":-logits.log_softmax(-1)[target].item(),
+            "attention":[round(v,7) for v in attention],"hidden":vector(out.hidden_states[-1][0,-1])}
+
+
 def train_step(model, side, params, opt, pair, cfg, step):
     model.set_adapter("arm"+side)
     model.eval()
@@ -196,7 +209,7 @@ def train_step(model, side, params, opt, pair, cfg, step):
     return {"lr":lr,"gradient":float(norm),"train":float(loss.detach())}
 
 
-def train(base, text, out, cfg, *, resume=None, stop=None, device="auto", labels=False, save_every=0):
+def train(base, text, out, cfg, *, resume=None, stop=None, device="auto", labels=False, save_every=0, probes=None):
     started=time.perf_counter()
     cfg=checked(cfg)
     end=cfg["steps"] if stop is None else stop
@@ -208,6 +221,10 @@ def train(base, text, out, cfg, *, resume=None, stop=None, device="auto", labels
     raw=text.read_bytes()
     identity=data_id(raw,cfg,digest_files(base))
     tok=AutoTokenizer.from_pretrained(base,use_fast=True,local_files_only=True,trust_remote_code=False)
+    questions=[]
+    if probes is not None:
+        questions=prepare_probes(probes,lambda p:tok.encode(p,add_special_tokens=False),cfg["context"])
+        identity=hashlib.sha256((identity+json.dumps(probes,sort_keys=True)).encode()).hexdigest()
     tokens=torch.tensor(tok.encode(raw.decode("utf-8"),add_special_tokens=False),dtype=torch.long)
     split=int(.85*len(tokens))
     training,valid=tokens[:split],tokens[split:]
@@ -217,13 +234,19 @@ def train(base, text, out, cfg, *, resume=None, stop=None, device="auto", labels
     model,params,opts,count=setup(base,cfg,device)
     size=model.config.vocab_size
     require(int(tokens.min())>=0 and int(tokens.max())<size,"Tokenizer and base vocabulary disagree")
+    require(all(0<=x<size for ids,y,_ in questions for x in [*ids,y]),"Probe vocabulary differs")
+    descriptors=[{"length":len(ids),**({"prompt":prompt} if labels else {})} for ids,_,prompt in questions]
     def probe():
-        return evaluate(model,valid,length,device)
+        result=evaluate(model,valid,length,device)
+        if questions:
+            result["probes"]=[answer_probe(model,ids,y,device) for ids,y,_ in questions]
+        return result
     with model.disable_adapter():
         frozen=probe()
     label=lambda i:tok.decode([i],skip_special_tokens=False,clean_up_tokenization_spaces=False)[:48]
     if resume is not None:
         trace=restore_checkpoint(model,params,opts,resume,identity,cfg)
+        require(trace.get("questions",[])==descriptors,"Probe text or label mode differs")
         require(trace["labels"]==labels and trace["device"]==device,"Use the same device type and token label setting")
         require(abs(trace["base"]["loss"]-frozen["loss"])<=1e-5,"Base logits have drifted")
         first=trace["rows"][-1]["step"]
@@ -233,6 +256,8 @@ def train(base, text, out, cfg, *, resume=None, stop=None, device="auto", labels
             saved=trace["rows"][-1][s]
             require(m["top"]==saved["top"] and abs(m["loss"]-saved["loss"])<1e-5,
                     "Restored adapter predictions differ")
+            for a,b in zip(m.get("probes",[]),saved.get("probes",[]),strict=True):
+                require(a["top"]==b["top"] and abs(a["targetP"]-b["targetP"])<1e-5,"Probe restoration differs")
     else:
         first=0
         initial={}
@@ -244,14 +269,20 @@ def train(base, text, out, cfg, *, resume=None, stop=None, device="auto", labels
                "baseParameters":count, "trainablePerBranch":sum(p.numel() for p in params["A"]),
                "training":len(training),"validation":len(valid),"validationWindows":len(validation_offsets(len(valid),length)),
                "labels":labels,"tokens":{},"base":frozen,"rows":[{"step":0,**initial}],"elapsed":0.}
+    if questions:
+        trace["questions"]=descriptors
+        samples=len(trace["rows"])+sum(1 for i in range(first+1,end+1)
+            if i==1 or i%cfg["every"]==0 or i==end or (save_every and i%save_every==0))
+        require(samples<=260,"Probes need at most 260 saved observations. Increase evaluation or save intervals")
     require(end>first,"Stop must follow the restored checkpoint")
     out.mkdir(parents=True,exist_ok=False)
     prior=trace["elapsed"]
     def report():
         if labels:
             for q in (trace["rows"][-1]["A"],trace["rows"][-1]["B"]):
-                for k in ("target","top"):
-                    trace["tokens"][str(q[k])]=label(q[k])
+                for r in [q,*q.get("probes",[])]:
+                    for k in ("target","top"):
+                        trace["tokens"][str(r[k])]=label(r[k])
         trace["elapsed"]=prior+time.perf_counter()-started
         publish(out/"trace.json",trace)
     report()
@@ -287,10 +318,12 @@ def main():
     parser.add_argument("--stop-after",type=int)
     parser.add_argument("--save-every",type=int,default=0)
     parser.add_argument("--device",choices=["auto","cpu","cuda","mps"],default="auto")
-    parser.add_argument("--labels",action="store_true",help="Include decoded answer tokens in the trace. May reveal text.")
+    parser.add_argument("--probes",type=Path,help="Local JSON array of {prompt,answer} next-token checks")
+    parser.add_argument("--labels",action="store_true",help="Include decoded answers and probe prompts. May reveal private text.")
     args=parser.parse_args()
     train(args.base,args.text,args.out,read_json(args.recipe),resume=args.resume,stop=args.stop_after,
-          device=args.device,labels=args.labels,save_every=args.save_every)
+          device=args.device,labels=args.labels,save_every=args.save_every,
+          probes=read_json(args.probes) if args.probes else None)
 
 
 if __name__ == "__main__":

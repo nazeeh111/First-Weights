@@ -1,7 +1,7 @@
 import json
 import unittest
 from pathlib import Path
-from .recipe import checked, rate, offsets, validation_offsets
+from .recipe import checked, rate, offsets, validation_offsets, prepare_probes
 
 
 class Recipe(unittest.TestCase):
@@ -16,6 +16,18 @@ class Recipe(unittest.TestCase):
         self.assertAlmostEqual(rate(c, "A", 1), c["rateA"]/4)
         self.assertAlmostEqual(rate(c, "B", 4), c["rateB"])
         self.assertAlmostEqual(rate(c, "B", 64), c["rateB"]*.1)
+
+    def test_prompt_and_continuation_must_retokenize_together(self):
+        ids=lambda text:list(text.encode())
+        rows=[{"prompt":"red","answer":"!"}]
+        self.assertEqual(prepare_probes(rows,ids,3),[([114,101,100],33,"red")])
+        for bad in [[],rows*9,[{"prompt":"red","answer":"!!"}],[{"answer":"x"}]]:
+            with self.assertRaises(ValueError):
+                prepare_probes(bad,ids,3)
+        with self.assertRaises(ValueError):
+            prepare_probes(rows,lambda s:[4] if s=="red" else [2,1],3)
+        with self.assertRaises(ValueError):
+            prepare_probes(rows,ids,2)
 
     def test_no_text_paths_or_nonfinite_numbers(self):
         for k,v in [("rank",True), ("context",0), ("steps",4097), ("rank",0), ("url","x"),
