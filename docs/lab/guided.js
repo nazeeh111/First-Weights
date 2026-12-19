@@ -1,8 +1,7 @@
 
-import { stories } from '../runs/frames.js'
 import { recipe, lessons } from './lessons.js'
-import { esc, button, icon, field, fullPrompt } from './ui.js'
-import { movieFor, filmView, stageTitle, lens, isFeature } from './stage.js'
+import { esc, button, icon, field } from './ui.js'
+import { movieFor, filmView, stageTitle, lens } from './stage.js'
 
 // A URL describes only an allowlisted public recording at a bounded step.
 // It cannot supply data, prompts, executable expressions or arbitrary edits.

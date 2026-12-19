@@ -45,6 +45,7 @@ function error(text) {
 const handle = err => error(err?.message || 'This action failed. Reload the recorded run to retry.')
 function show(title, html) {
   stopPlayback()
+  if (movie) paintMovie()
   dialog.innerHTML = `<div class="spread"><h2 id="dialog-title">${title}</h2>${iconButton('close', 'Close', 'close')}</div>
     <div id="dialog-error" role="alert" hidden></div>${html}`
   if (!dialog.open) dialog.showModal()
@@ -886,7 +887,36 @@ function reveal(guess) {
 dialog.addEventListener('cancel', event => {
   if (loading) { event.preventDefault(); cancelImport() }
 })
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || !['ArrowLeft','ArrowRight'].includes(event.key) ||
+      event.target.closest('input,button,textarea,select,dialog,summary,a,[contenteditable]') || dialog.open || page !== 'lab' || busy) return
+  const dir = event.key === 'ArrowRight' ? 1 : -1
+  if (movie && !movie.waiting) {
+    event.preventDefault()
+    stopPlayback()
+    const last = movie.hidden ? movie.config.warmup : movie.frames.at(-1).step
+    stepFrame(movie, Math.min(last, movie.frames[movie.index].step + dir * movie.readings.interval))
+    paintMovie()
+  } else if (!hidden && data && !loading) {
+    event.preventDefault()
+    stopPlayback()
+    go(pos + dir * (event.shiftKey ? data.readings?.interval || 8 : 1))
+  }
+})
+
 document.addEventListener('click', event => {
+  const chart = event.target.closest('.spark')
+  if (chart && !busy && !movie?.waiting) {
+    const bounds = chart.getBoundingClientRect()
+    const max = movie ? movie.frames.at(-1).step : data.timeline.base + data.timeline.end
+    const step = Math.max(0, Math.round(max * (event.clientX - bounds.left) / bounds.width))
+    stopPlayback()
+    if (movie) {
+      stepFrame(movie, Math.min(step, movie.hidden ? movie.config.warmup : max))
+      paintMovie()
+    } else go(step - data.timeline.base)
+    return
+  }
   const el = event.target.closest('[data-action]')
   if (!el || el.disabled) return
   event.preventDefault()

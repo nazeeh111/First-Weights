@@ -8,10 +8,8 @@ const val = (x, places = 5) => x == null ? '—' :
 const line = (text, value) => '<div class="line spread"><span>' + text + '</span><code>' + value + '</code></div>'
 const opts = n => Array.from({ length: n }, (_, i) => [i, i + 1])
 const total = rows => rows.reduce((a, b) => a + b, 0)
-const code = x => '<code>' + x + '</code>'
 const points = v => signed(v * 100, 3) + ' pp'
 const tokenAt = (data, id) => '<bdi>' + token(data.vocab[id]) + '</bdi>'
-const statement = item => item.after ? `<p>Top prediction ${code(item.before.top)} → ${code(item.after.top)}</p>` : ''
 
 export function editStatus(data, items, edit) {
   if (!edit) return ''
