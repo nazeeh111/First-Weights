@@ -319,10 +319,29 @@ async function signature() {
   set('#pair', 0)
   await until(() => ready() && find('#step').textContent === '640', 'select parent')
   check(strip() === original, 'parent intact')
+  const address = frame.contentWindow.location.href
+  frame.contentWindow.location.hash = new URL(link).hash
+  await until(() => find('#dialog[open] [data-action="replace"]'), 'protect unsaved fork against a link')
+  find('#dialog [data-action="close"]').click()
+  check(frame.contentWindow.location.href === address && find('#pair').options.length === 2 && strip() === original,
+    'cancelling a link preserves the unsaved fork and address')
   frame.src = '/?share' + new URL(link).hash
   await until(() => ready() && control('undo') && find('.edit-status')?.textContent.includes('BECAHBE'), 'deep link in a new document')
   click('undo')
   await until(() => ready() && strip() === original, 'restore linked signal')
+  const linkedDoc = doc()
+  frame.contentWindow.location.hash = '#copy/640/B/2/1/control'
+  await until(() => ready() && control('undo') && strip().includes('85.2%'), 'same-tab control')
+  check(doc() === linkedDoc && find('.edit-status').textContent.includes('BEAHCBE'),
+    'a second link in the same tab applies the new donor')
+  frame.contentWindow.location.hash = '#copy/137/B/2/1/view'
+  await until(() => ready() && find('#step')?.textContent === '137', 'same-tab checkpoint')
+  check(!control('undo') && tokens().size === 2, 'a plain step link clears the prior patch')
+  frame.contentWindow.location.hash = '#sky/76/B/1/1/view'
+  await until(() => ready() && find('#step')?.textContent === '76', 'same-tab switch to sky')
+  check(doc() === linkedDoc && !find('#spotlight'), 'same-tab cross-recording links switch models')
+  frame.contentWindow.location.hash = '#copy/640/B/2/1/view'
+  await until(() => ready() && find('.prediction-line') && strip() === original, 'return to unedited endpoint')
   const clock = now()
   let last = clock, worst = 0, ticks = 0
   const timer = setInterval(() => {

@@ -41,8 +41,9 @@ test('public links have bounded coordinates and cannot contain user text', () =>
   const edit = interventionFor(l, 'swap')
   assert.deepEqual(route(permalink('copy', 640, l, edit)), { key: 'copy', step: 640, layer: 1, head: 0, side: 'B', effect: 'swap' })
   assert.equal(permalink('copy', 640, l, { ...edit, donor: 'SECRET' }), '#copy/640/B/2/1/view')
-  for (const hash of ['#copy/641/B/2/1/view', '#sky/10/A/2/1/view', '#flags/10/A/2/1/swap', '#__proto__', '#copy/2/A/1/2/mute?secret']) {
+  for (const hash of ['#screen', '#lab', '', '#copy/641/B/2/1/view', '#sky/10/A/2/1/view', '#flags/10/A/2/1/swap', '#__proto__', '#copy/2/A/1/2/mute?secret']) {
     assert.ok(!('step' in route(hash)))
+    assert.equal(route(hash, null), null)
   }
 })
 

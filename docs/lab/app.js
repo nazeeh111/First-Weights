@@ -143,7 +143,7 @@ async function load(read, recorded = false) {
   if (busy || loading || study.busy) return
   loading = true
   stopPlayback()
-  const ticket = importing = { cancel: new AbortController() }
+  const ticket = importing = { cancel: new AbortController(), recorded }
   if (!recorded) show('Checking experiment', '<p id="verification" role="status">Checking text, checkpoints and recorded metrics…</p>' +
     button('cancelCheck', 'Cancel import', 'close', 'secondary'))
   chrome()
@@ -312,6 +312,38 @@ function lesson(key) {
     return openRecording(key)
   })
 }
+
+// Following a second share link may change only the fragment. A skip
+// link, malformed URL or pending edit must never replace an experiment.
+window.addEventListener('hashchange', event => {
+  if (event.newURL !== location.href) return
+  const toStart = !location.hash && route(new URL(event.oldURL).hash, null)
+  const link = route(location.hash, toStart ? { key: 'copy' } : null)
+  if (!link) return
+  const locked = busy || study.busy || selecting || saving || dialog.open || page === 'new' ||
+    (loading && !importing?.recorded) || (study.local.length && !study.kept)
+  const setAddress = url => {
+    if (location.protocol !== 'file:') window.history.replaceState(null, '', url)
+  }
+  if (dirty || locked) setAddress(event.oldURL)
+  if (locked) return notice('Your work is still open. Open the recording link in another tab.')
+  replaceCurrent(async () => {
+    if (location.href !== event.newURL) setAddress(event.newURL)
+    if (importing?.recorded) cancelImport(true)
+    returnTo = null
+    if (link.step == null || data?.source !== 'recorded' || data.lesson !== link.key) {
+      return openRecording(link.key, link)
+    }
+    // Reuse the verified worker for this recording. Reset all local probe
+    // choices before applying only the coordinates encoded in the link.
+    quiet()
+    stopPlayback()
+    movie = returnMovie = null
+    jumpOnLoad = link
+    enterStep(link.step, data.guess)
+    window.scrollTo(0, 0)
+  })?.catch(handle)
+})
 
 async function train(type, options = {}) {
   if (movie && loading && type === 'reproduce') cancelImport(true)

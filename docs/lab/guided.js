@@ -6,13 +6,13 @@ import { movieFor, filmView, stageTitle, lens } from './stage.js'
 
 // A URL describes only an allowlisted public recording at a bounded step.
 // It cannot supply data, prompts, executable expressions or arbitrary edits.
-export function route(hash) {
+export function route(hash, fallback = { key: 'copy' }) {
   const match = /^#(copy|flags|conflict|sky)(?:\/(\d{1,3})\/([AB])\/([12])\/([12])\/(view|mute|swap|control))?$/.exec(hash)
-  if (!match) return { key: 'copy' }
+  if (!match) return fallback
   const [, key, n, side, layer, head, effect] = match
   if (!n) return { key }
   const { warmup, updates, spec } = recipe(key)
-  if (+n > warmup + updates || +layer > spec.layers || +head > spec.heads || (['swap','control'].includes(effect) && key !== 'copy')) return { key }
+  if (+n > warmup + updates || +layer > spec.layers || +head > spec.heads || (['swap','control'].includes(effect) && key !== 'copy')) return fallback
   return { key, step: Number(n), side, layer: layer - 1, head: head - 1, effect }
 }
 
