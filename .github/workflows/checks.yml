@@ -1,5 +1,13 @@
 name: First Weights checks
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      pretrained:
+        type: boolean
+        description: Also train and verify the pinned public SmolLM2-1.7B example on CPU
+        default: false
 permissions:
   contents: read
 jobs:
@@ -7,8 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - name: Numerical and workflow contracts
@@ -54,7 +64,7 @@ jobs:
           node scripts/compare-studies.mjs
       - name: Preserve browser measurements
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: browser-report
           path: work/browser.json
@@ -68,11 +78,11 @@ jobs:
       MKL_NUM_THREADS: '2'
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - name: Verify study pins against the original release
@@ -90,3 +100,36 @@ jobs:
           python -m native.demo --output work/lora-demo
       - name: Train and resume paired adapters on a random billion-parameter base
         run: python -m native.demo --output work/scale-check --scale
+  pretrained:
+    if: github.event_name == 'workflow_dispatch' && inputs.pretrained
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Prepare a disposable CPU environment
+        run: |
+          python -m pip install --disable-pip-version-check torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check -r native/requirements.txt
+          python -c 'import torch, transformers, peft; print("::notice::Pretrained versions", torch.__version__, transformers.__version__, peft.__version__)'
+      - name: Fetch only the public tokenizer, model description and pinned safe weights
+        run: |
+          set -eu
+          version=d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b
+          mkdir -p work/pretrained-base
+          for file in config.json tokenizer.json tokenizer_config.json special_tokens_map.json model.safetensors; do
+            echo "Fetching $file"
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 --max-time 720 \
+              "https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B/resolve/$version/$file" \
+              --output "work/pretrained-base/$file" || { echo "::error::Model download failed for $file"; exit 1; }
+          done
+      - name: Compare matched adapters, repeat from step 12 and verify both PEFT exports
+        run: python -m native.pretrained --base work/pretrained-base --out work/badges
