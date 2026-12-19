@@ -55,17 +55,24 @@ export function newRun() {
   </form>`
 }
 
-export function forkForm(data, pos, prompt) {
+export function forkForm(data, pos, prompt, from = 'A') {
   const p = data.pairs[data.active]
   return `<p>Copy the weights, Adam moments and data stream at step ${pos + data.timeline.base}. The parent comparison stays available.</p>${p.treatment ? '<p>The new branches both train on the original text. This comparison’s edited data ends here.</p>' : ''}
     <form id="fork-form">
+    ${select('factor', 'What changes between branches?', [['rates','Learning rate'],['text','Training text · same rate']], 'rates', 'id="factor"')}
     <div class="fields">
-      ${select('side', 'Copy from', [['A', 'Branch A'], ['B', 'Branch B']], 'A')}
+      ${select('side', 'Copy from', [['A', 'Branch A'], ['B', 'Branch B']], from)}
       ${backend(data.requested)}
       ${pairFields(p)}
     </div>
     ${field('prompt', 'Compare predictions after', prompt, 'required maxlength="512" spellcheck="false" autocomplete="off"')}
-    <p>Equal rates create a control pair. Change one rate to test its effect.</p>
+    <p id="rate-help">Equal rates create a control pair. Change one rate to test its effect.</p>
+    <div id="text-fork" hidden>
+      <p>A uses the original training split. Edit B below, keeping the length and alphabet fixed. The rates and sampled positions stay matched.</p>
+      <label>Training text for B<textarea id="alternate" name="alternate" rows="5" maxlength="262144" spellcheck="false" autocomplete="off" disabled></textarea></label>
+      <p id="alternate-summary" role="status" class="small"></p>
+      <p class="small">The new text will be included in every full save and export. Test prompts you insert become training evidence.</p>
+    </div>
     <div class="actions"><button class="primary" value="start">Fork and train</button>
       <button class="secondary" value="prepare">Fork paused</button></div></form>`
 }
@@ -81,9 +88,11 @@ export function settings(data) {
     ['Probe', fullPrompt(pair?.prompt ?? c.prompt)], ['Training backend', data.backend.toUpperCase()]
   ].map(([a, b]) => `<div class="spread line"><span>${a}</span><strong>${b}</strong></div>`).join('')}</div>
   <details><summary>Training text</summary><pre>${esc(c.texts.train)}</pre></details>
-  ${c.treatment?.kind === 'corpus' ? '<details><summary>Original comparison after fork · A</summary><pre>' + esc(c.treatment.A) +
-    '</pre></details><details><summary>Original comparison after fork · B</summary><pre>' + esc(c.treatment.B) + '</pre></details>' : ''}
-  <details><summary>Held-out text</summary><pre>${esc(c.texts.validation)}</pre></details>
+  ${data.treatment?.kind === 'corpus' ? ['A','B'].map(s =>
+    '<details><summary>Active comparison after fork · ' + s + '</summary><pre>' + esc(data.treatment[s]) + '</pre></details>').join('') : ''}
+  ${data.treatment?.kind === 'example' ? '<details><summary>Replacement on B · row ' + (data.treatment.index + 1) + '</summary><pre>' +
+    esc(data.treatment.sequence) + '</pre></details>' : ''}
+  <details><summary>Validation text</summary><pre>${esc(c.texts.validation)}</pre></details>
   <p>Loss is mean negative log probability on fixed validation windows. Accuracy uses the selected test set. Attention and weights describe a state. To test a change, fork or mute a head.</p>
   <div class="actions">${button('verify', 'Check replay from seed', 'undo', 'secondary')}
   ${button('device', 'Check WebGPU', 'cpu', 'secondary')}</div>

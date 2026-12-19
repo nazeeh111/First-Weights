@@ -619,6 +619,39 @@ function privateMode(clear) {
   estimate()
 }
 
+function countEdits() {
+  const text = Array.from($('#alternate').value)
+  const original = Array.from(data.config.texts.train)
+  const known = new Set(data.vocab)
+  let changed = 0, unknown = 0
+  for (const [i,ch] of text.entries()) {
+    if (original[i] !== ch) changed++
+    if (!known.has(ch)) unknown++
+  }
+  const delta = text.length - original.length
+  const message = delta ? (delta > 0 ? 'Remove ' : 'Add ') + num(Math.abs(delta)) + ' characters to match A.' :
+    unknown ? 'Replace ' + num(unknown) + ' characters outside the training vocabulary.' :
+      !changed ? 'Change at least one character.' : ''
+  $('#alternate-summary').textContent = num(text.length) + ' characters · ' + (message || num(changed) + ' changed positions')
+  return message
+}
+function updateFactor() {
+  const text = $('#factor').value === 'text'
+  const form = $('#fork-form').elements
+  $('#text-fork').hidden = !text
+  $('#rate-help').hidden = text
+  form.alternate.disabled = !text
+  form.rateB.readOnly = text
+  if (text) {
+    if (!form.alternate.value) form.alternate.value = data.config.texts.train
+    form.rateA.value = form.rateB.value = p()['rate' + form.side.value]
+    countEdits()
+  } else {
+    form.rateA.value = p().rateA
+    form.rateB.value = p().rateB
+  }
+}
+
 function pairOptions(form) {
   const n = k => attrNum(form, k)
   return { backend: form.get('backend'), guess: form.get('guess') || null, prompt: form.get('prompt'),
@@ -886,7 +919,7 @@ const actions = {
   first: () => { stopPlayback(); lens.position = null; lens.cell = null; tab = 'tokens'; intervention = null; prompt = fixed(); go(p().first) },
   main: () => { metric = 'main'; refreshTop() }, other: () => { metric = 'other'; refreshTop() },
   loss: () => { metric = 'loss'; refreshTop() }, confidence: () => { metric = 'confidence'; refreshTop() },
-  fork: () => show('Fork a checkpoint', forkForm(data, pos, prompt)),
+  fork: () => show('Fork a checkpoint', forkForm(data, pos, prompt, lens.side)),
   undo: () => { intervention = null; read() },
   prompt: () => show('Edit the probe', '<form id="prompt-form">' + field('prompt', 'Predict after', prompt,
     'required maxlength="512" spellcheck="false" autocomplete="off"') +
@@ -1057,7 +1090,16 @@ document.addEventListener('submit', event => {
         const opts = startOptions(form)
         return replaceCurrent(() => train('new', { ...opts, train: start }))
       }
-      case 'fork-form': return train('fork', { ...pairOptions(form), side: form.get('side'), at: pos, train: start })
+      case 'fork-form': {
+        const options = { ...pairOptions(form), side: form.get('side'), at: pos, train: start }
+        if (form.get('factor') === 'text') {
+          const problem = countEdits()
+          requireThat(!problem,problem)
+          options.rateB = options.rateA
+          options.treatment = { kind:'corpus', A:data.config.texts.train, B:form.get('alternate') }
+        }
+        return train('fork', options)
+      }
       case 'prompt-form': dialog.close(); return focusPrompt(form.get('prompt'))
       case 'coordinate-form': {
         const { start, cols } = event.target.dataset
@@ -1100,6 +1142,8 @@ document.addEventListener('toggle', ({ target }) => {
 }, true)
 
 document.addEventListener('input', ({ target }) => {
+  if (target.id === 'alternate') countEdits()
+  if (target.name === 'rateA' && $('#factor')?.value === 'text') $('#fork-form').elements.rateB.value = target.value
   if (target.id === 'temperature' || target.id === 'math-token') temperatureCheck()
   if (target.id === 'film-scrub') {
     stopPlayback()
@@ -1118,6 +1162,7 @@ document.addEventListener('change', ({ target }) => {
       results.full = $('#scoring').value === 'full'
       return drawResults('#' + target.id)
     }
+    if (target.id === 'factor' || (target.name === 'side' && $('#factor')?.value === 'text')) updateFactor()
     if (target.id === 'tensor') return observe({ index: Number(target.value) })
     if (target.id === 'focus') return observe({ focus: Number(target.value) }, false)
     if (target.id === 'patch-mode') {

@@ -413,6 +413,17 @@ async function signature() {
   set('#pair',0)
   await until(() => ready() && !control('new').disabled && !find('.edit-warning'), 'unexposed parent')
   check(control('main').textContent === 'Unseen sums', 'original comparison keeps its valid holdout')
+  click('fork')
+  set('#factor','text')
+  const corpusB = find('#alternate').value
+  set('#alternate',corpusB.substring(1))
+  find('#fork-form button[value="prepare"]').click()
+  check(find('#dialog-error').textContent.includes('match A'), 'unequal-length evidence rejected without replacing original')
+  set('#alternate',(corpusB[0] === '2' ? '4' : '2') + corpusB.substring(1))
+  choose('updates',1)
+  find('#fork-form button[value="start"]').click()
+  await until(() => ready() && find('#pair')?.value === '2', 'matched edit across full text')
+  check(find('.edit-warning').textContent.includes('Branch B'), 'active text fork labels only the changed stream')
   const prev = doc()
   frame.src = '/?direct#copy/137/B/2/1/view'
   await until(() => prev !== doc() && ready() && control('exchange'), 'direct disagreement URL')

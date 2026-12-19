@@ -29,6 +29,7 @@ function timeline() {
   return rows
 }
 const summary = (progress = false) => ({
+  treatment: progress ? undefined : exp.pair?.treatment,
   config: progress ? { ...exp.config, texts: undefined, treatment: undefined } : exp.config,
   match, exact, lesson, edits:dataEdits(exp), readings: displayedScores(exp), frame: progress ? currentFrame(exp) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
   tensors: exp.engine.plan.weights.tensors, source, backend: exp.runtime.name, requested,
