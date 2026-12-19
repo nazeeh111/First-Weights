@@ -767,6 +767,24 @@ const actions = {
     if (movie) paintMovie()
     else refreshTop()
   },
+  exchange: () => applyEdit({ kind:'rate' }),
+  isolate: () => {
+    stopPlayback()
+    intervention = null
+    tab = 'changes'
+    lens.side = 'B'
+    lens.mask = 15
+    lens.focus = items.B.before.top
+    returnTo = '.analysis'
+    return read()
+  },
+  hit: el => {
+    lens.side = 'B'
+    lens.position = null
+    lens.cell = null
+    prompt = fixed()
+    actions.jump(el)
+  },
   jump: el => {
     stopPlayback()
     intervention = null

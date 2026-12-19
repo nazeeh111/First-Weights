@@ -611,3 +611,15 @@ button.letter:disabled { opacity:1 }
   .challenge-curve .spark { height:104px }
   .challenge-curve .small { gap:6px; font-size:11px }
 }
+
+.time-note { display:flex; gap:12px 24px; align-items:center; flex-wrap:wrap; padding:14px 22px; margin-top:14px;
+  background:#152220; border:1px solid #2c4640; border-radius:12px }
+.time-note .caption { color:var(--mint); letter-spacing:.06em }
+.time-note p { color:#d6e6df; flex:1 1 360px }
+.time-note bdi { font-family:var(--mono); color:var(--mint); font-weight:600 }
+.time-note .actions { gap:12px }
+@media(max-width:720px) {
+  .time-note { padding:14px 16px; gap:8px }
+  .time-note p { font-size:14px }
+  .time-note .actions button { font-size:13px }
+}

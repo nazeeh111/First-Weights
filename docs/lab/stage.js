@@ -250,7 +250,7 @@ export function spark(readings, max, fork, step, hidden, film, field) {
   </div>`
 }
 
-function reel({ config, step, end, playing, readings, score, hidden, film, busy, field, waiting }) {
+function reel({ config, step, end, playing, readings, score, hidden, film, busy, field, waiting, firstHit }) {
   const finish = config.warmup + config.updates
   const max = hidden ? config.warmup : film || busy ? finish : end
   const limit = hidden ? config.warmup : end
@@ -261,9 +261,10 @@ function reel({ config, step, end, playing, readings, score, hidden, film, busy,
   const jumps = choose ? [
     [0, 'Random weights'], [config.warmup, 'Fork'],
     [score?.first && score.first + config.warmup, 'First disagreement', 'first'],
+    [firstHit, 'B’s first correct guess', 'hit'],
     [onset?.step, (readings.id === 'copy' ? 'B copies' : 'Old code') + ' ≥75%', 'onset'],
     [end, 'End', 'last']
-  ].filter(([at]) => at != null && at <= end) : []
+  ].filter(([at]) => at != null && at <= end).sort((a,b) => a[0] - b[0]) : []
   return `<section class="reel${hidden ? ' prologue' : ''}">
     <div class="spread reel-head">
       <div class="actions"><h2>${hidden ? 'Before the fork' : 'Training history'}</h2>
@@ -322,10 +323,50 @@ export function filmView(movie, lens, field) {
   </div>${reel(args)}${metadata(movie, true)}`
 }
 
+function firstHit(data) {
+  const { config, lesson, timeline, vocab } = data
+  if (lesson !== 'copy') return
+  const correct = expectedFor(lesson, config.prompt)
+  if (!correct) return
+  return timeline.B.find(row => row.step > timeline.base && vocab[row.top] === correct.answer)?.step
+}
+
+function checkpointStory(data, step, prompt, edit, items) {
+  const { timeline, lesson, vocab, config, readings } = data
+  if (prompt !== config.prompt) return ''
+  const first = timeline.verdict?.first
+  const heading = (label, message, action = '') => `<div class="time-note">
+    <span class="caption">${label}</span><p>${message}</p><div class="actions">${action}</div></div>`
+  if (first && timeline.base + first === step) {
+    const from = token(vocab[timeline.A[step-1].top])
+    const a = token(vocab[items.A.before.top]), b = token(vocab[items.B.before.top])
+    const same = `One step ago both chose <bdi>${from}</bdi>. Now A picks <bdi>${a}</bdi> and B picks <bdi>${b}</bdi>.`
+    if (lesson === 'copy' && items.A.row.backend === 'cpu' && config.rateA !== config.rateB) {
+      const effect = edit?.kind === 'rate'
+      const description = effect ? ` With this update’s rates exchanged, A picks <bdi>${token(vocab[items.A.after.top])}</bdi> and B picks <bdi>${token(vocab[items.B.after.top])}</bdi>.` :
+        ' Try exchanging the rates for this update alone.'
+      return heading('First disagreement', same + description,
+        button(effect ? 'undo' : 'exchange', effect ? 'Restore rates' : 'Exchange rates', 'undo', 'secondary') +
+        button('isolate', 'Isolate update', 'arrow', 'link'))
+    }
+    return heading('First disagreement',same,button('prev','Last agreement','prev','link'))
+  }
+  const onset = readings.B.onset
+  if (lesson === 'copy' && step === firstHit(data)) {
+    return heading('One correct answer', 'This is the first post-fork step where B gets this prompt right. Check the other prompts before deciding whether it learned the rule.',
+      button('tests','See all tests','target','secondary'))
+  }
+  if (lesson === 'copy' && onset?.step === step) {
+    return heading('Sustained copying', `B gets at least 24 of 32 new loops right at three sampled steps, confirmed at ${onset.confirmed}. The exact change between samples is unresolved.`,
+      button('jump','Previous sample','prev','secondary','data-step="' + (onset.previous ?? 0) + '"'))
+  }
+  return ''
+}
+
 export function playbackBar(data, pos, playing, busy, field) {
   const { config, timeline, readings } = data
   return reel({ config, step: timeline.base + pos, end: timeline.base + timeline.end, playing,
-    readings, score: timeline.verdict, busy, field })
+    readings, score: timeline.verdict, busy, field, firstHit:firstHit(data) })
 }
 
 export function stageBody(data, pos, lens, items, prompt, edit, busy) {
@@ -339,5 +380,5 @@ export function stageBody(data, pos, lens, items, prompt, edit, busy) {
     end: config.warmup + config.updates }
   return `<div class="deck">${signal({ ...args, spec: config.spec, prompt, before: lens.side === 'A' || !b ? a : b,
     after, shared: pos <= 0, edit, enabled: !busy, film: busy })}
-    ${scorePanel(args)}</div>`
+    ${scorePanel(args)}</div>${busy ? '' : checkpointStory(data,step,prompt,edit,items)}`
 }
