@@ -337,9 +337,29 @@ async function signature() {
   frame.contentWindow.location.hash = '#copy/137/B/2/1/view'
   await until(() => ready() && find('#step')?.textContent === '137', 'same-tab checkpoint')
   check(!control('undo') && tokens().size === 2, 'a plain step link clears the prior patch')
-  frame.contentWindow.location.hash = '#sky/76/B/1/1/view'
-  await until(() => ready() && find('#step')?.textContent === '76', 'same-tab switch to sky')
-  check(doc() === linkedDoc && !find('#spotlight'), 'same-tab cross-recording links switch models')
+  // Load real workers with a missing module URL for the selected attempts.
+  // Both the automatic and manual retries must keep the requested link.
+  const NativeWorker = frame.contentWindow.Worker
+  let starts = 0, failures = 1
+  frame.contentWindow.Worker = class extends NativeWorker {
+    constructor(url, options) {
+      starts++
+      super(failures-- > 0 ? '/unavailable-worker.js' : url, options)
+    }
+  }
+  try {
+    frame.contentWindow.location.hash = '#sky/76/B/1/1/view'
+    await until(() => ready() && find('#step')?.textContent === '76', 'same-tab switch to sky')
+    check(doc() === linkedDoc && !find('#spotlight'), 'same-tab cross-recording links switch models')
+    check(starts === 2 && find('#alert').hidden, 'a transient worker failure retries the public link once')
+    failures = 2
+    frame.contentWindow.location.hash = '#copy/640/B/2/1/control'
+    await until(() => find('#alert:not([hidden]) #retry-recording'), 'retry offered after two failures')
+    check(starts === 4 && !control('new').disabled, 'repeated worker failures leave navigation and retry available')
+    find('#retry-recording').click()
+    await until(() => ready() && control('undo') && strip().includes('85.2%'), 'retry linked donor')
+    check(starts === 5 && find('#alert').hidden, 'manual retry restores the requested step and donor')
+  } finally { frame.contentWindow.Worker = NativeWorker }
   frame.contentWindow.location.hash = '#copy/640/B/2/1/view'
   await until(() => ready() && find('.prediction-line') && strip() === original, 'return to unedited endpoint')
   const clock = now()

@@ -43,6 +43,11 @@ caption, .caption { font:12px/1.45 var(--mono); letter-spacing:.09em; text-trans
 #dialog { max-height:88dvh; background:#191c20; border-color:var(--control); border-radius:14px }
 #dialog::backdrop { background:#06090ac7 }
 #alert { position:sticky; top:0; z-index:4 }
+#retry-recording { flex:none; margin-left:auto }
+@media (max-width:540px) {
+  #alert:has(#retry-recording) { flex-wrap:wrap }
+  #retry-recording { margin-left:0 }
+}
 .stage-title, .legacy-top { margin-bottom:24px }
 .stage-title > .spread { margin-bottom:26px; min-height:38px }
 .catalogue { display:flex; gap:clamp(18px,2.2vw,32px); max-width:100%; min-width:0; overflow-x:auto; scrollbar-width:thin }

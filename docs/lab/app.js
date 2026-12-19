@@ -43,10 +43,19 @@ function notice(text) {
   noticeTimer = setTimeout(() => { $('#notice').hidden = true }, 5000)
 }
 
-function error(text) {
+function error(text, retry = null) {
   const box = dialog.open ? $('#dialog-error') : $('#alert')
   box.hidden = false
   box.textContent = text
+  if (!dialog.open && retry) {
+    const again = document.createElement('button')
+    again.type = 'button'
+    again.id = 'retry-recording'
+    again.className = 'secondary'
+    again.textContent = 'Retry recording'
+    again.onclick = retry
+    box.append(again)
+  }
   if (!dialog.open) box.insertAdjacentHTML('beforeend', iconButton('dismiss', 'Dismiss', 'close'))
 }
 const handle = err => error(err?.message || 'This action failed. Reload the recorded run to retry.')
@@ -152,10 +161,32 @@ async function load(read, recorded = false) {
     const text = await read(ticket.cancel.signal)
     clearTimeout(timeout)
     if (ticket !== importing) return
-    const next = ticket.worker = new Client('./worker.js', event => {
-      if (client === next || event.type === 'verified') progress(event)
-    })
-    const value = await next.send('load', { text, recorded })
+    // A worker module request can fail transiently. Only a read-only public
+    // load is safe to retry. Keep the active worker until verification passes.
+    async function verify(retry) {
+      let timer
+      function heartbeat() {
+        clearTimeout(timer)
+        timer = setTimeout(() => next.close('The verification worker stopped responding.'), 60000)
+      }
+      const next = ticket.worker = new Client('./worker.js', event => {
+        if (client === next) progress(event)
+        else if (event.type === 'verified' && ticket === importing && ticket.worker === next) {
+          heartbeat()
+          progress(event)
+        }
+      })
+      heartbeat()
+      try {
+        return await next.send('load', { text, recorded })
+      } catch (err) {
+        if (!retry || !next.closed || ticket !== importing) throw err
+        notice('Recording interrupted. Retrying once…')
+      } finally { clearTimeout(timer) }
+      return verify(false)
+    }
+    const value = await verify(!!recorded)
+    const next = ticket.worker
     if (ticket !== importing) return
     readId++
     queued = null
@@ -250,7 +281,10 @@ async function openRecording(key = 'copy', link) {
       paintMovie()
     } else if (data) resetView(data, 'return')
     else failed()
-    error(err.message + ' Reproduce live starts from the seed on this device.')
+    error(err.message, () => {
+      if (busy || loading || selecting || saving || study.busy) return
+      replaceCurrent(() => openRecording(key, link))?.catch(handle)
+    })
   }
 }
 
