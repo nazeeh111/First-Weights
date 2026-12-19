@@ -33,7 +33,12 @@ try {
   if (process.env.GITHUB_ACTIONS) {
     const annotation = (s) => String(s).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
     if (report.error) console.log('::error::' + annotation([report.error, report.stack, report.checks.slice(-2)].join(' ')))
-    console.log('::notice::Browser report ' + annotation(JSON.stringify({ ...report, commit:process.env.GITHUB_SHA })))
+    const { checks, ...metrics } = report
+    console.log('::notice::Browser report ' + annotation(JSON.stringify({ ...metrics, checkCount: checks.length, commit:process.env.GITHUB_SHA })))
+    // Keep each readable receipt below the annotation size limit.
+    for (let i = 0; i < checks.length; i += 25) {
+      console.log('::notice::Workflow checks ' + annotation(JSON.stringify({ at:i, names:checks.slice(i,i+25) })))
+    }
   }
   await writeFile('work/browser.json', json)
   if (report.status !== 'passed') process.exitCode = 1

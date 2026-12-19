@@ -35,6 +35,7 @@ jobs:
         run: |
           node research/analyze-mechanism.mjs
           node research/analyze-control.mjs
+          node scripts/check-clock.mjs
       - name: Build offline lab and test the file directly in Chrome
         run: |
           node scripts/offline.mjs
@@ -42,6 +43,14 @@ jobs:
       - name: Exercise the browser UI in a temporary profile
         if: ${{ !cancelled() }}
         run: node scripts/workflow.mjs
+      - name: Independently repeat all four new studies on manual verification
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          node research/clock.mjs
+          node research/mechanism.mjs --fresh
+          node research/control.mjs --fresh
+          node research/novel/run.mjs --fresh
+          node scripts/compare-studies.mjs
       - name: Preserve browser measurements
         if: always()
         uses: actions/upload-artifact@v4
