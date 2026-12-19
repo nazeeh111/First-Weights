@@ -119,6 +119,14 @@ function resetView(value, mode, from = null) {
   returnMovie = null
   hidden = mode === 'recorded' && !guided(data)
   clearLens()
+  if (mode === 'restored' && value.view) {
+    const view = value.view
+    lens = view.lens
+    prompt = view.prompt
+    tab = view.tab
+    intervention = view.intervention
+    from = view.at
+  }
   if (selectedStudyHead != null && data.lesson === 'copy') lens.head = selectedStudyHead
   selectedStudyHead = null
   pos = clamp(from ?? (hidden ? 0 : data.done && !guided(data) && data.timeline.verdict?.first ? data.timeline.verdict.first : data.timeline.end))
@@ -617,7 +625,8 @@ function replaceCurrent(action) {
 
 function exported(kind, side) {
   if (!data || client.closed) throw Error('Open an experiment first.')
-  return client.send('export', { kind, side, at: pos, guess: data.guess })
+  const view = kind === 'full' && !hidden && !movie && lens ? { at: pos, tab, prompt, lens, intervention } : null
+  return client.send('export', { kind, side, at: pos, guess: data.guess, view })
 }
 async function saveCopy() {
   if (loading || saving || busy) return
@@ -875,7 +884,7 @@ const actions = {
   },
   save: () => {
     if (!data) return error('Open a run first.')
-    if (data.config.privateText) show('Save on this device?', '<p>This stores a full, unencrypted copy of your text, prompts and checkpoints in browser storage.</p>' +
+    if (data.config.privateText || prompt !== fixed() || intervention?.donor || data.config.tests) show('Save on this device?', '<p>This stores a full, unencrypted copy of your text, prompts, temporary edits and checkpoints in browser storage.</p>' +
       button('saveConfirmed', 'Save local copy', 'save', 'primary'))
     else return saveCopy()
   },

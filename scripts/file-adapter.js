@@ -8,6 +8,9 @@ export async function asset(path, { signal } = {}) {
   return new Response(entry.textContent, { headers: { 'Content-Type':'application/json' } })
 }
 
+// No imports remain in the worker bundle. A classic worker also works on
+// browsers that reject module workers from an opaque file origin.
+export const workerType = 'classic'
 export function workerURL(path) {
   const key = { './worker.js':'training', '../study/worker.js':'study' }[path]
   const url = key && document.getElementById('offline-lab').dataset[key]

@@ -1,10 +1,10 @@
-import { workerURL } from './source.js'
+import { workerURL, workerType } from './source.js'
 
 // A broken worker must reject pending UI actions. The user can always start
 // another worker, even if the browser never resolves a GPU/driver promise.
 export class Client {
   constructor(path, events) {
-    this.worker = new Worker(workerURL(path), { type: 'module' })
+    this.worker = new Worker(workerURL(path), { type: workerType })
     this.pending = new Map()
     this.seq = 0
     this.worker.onmessage = ({ data }) => {
@@ -15,8 +15,8 @@ export class Client {
       if (data.error) request.reject(Object.assign(new Error(data.error), { recovery: data.recovery }))
       else request.resolve(data.value)
     }
-    this.worker.onerror = () => {
-      this.close()
+    this.worker.onerror = event => {
+      this.close(event.message ? 'Worker error. ' + event.message : 'Worker failed to start or stopped.')
       events({ type: 'fatal' })
     }
     this.worker.onmessageerror = this.worker.onerror
@@ -33,10 +33,10 @@ export class Client {
 
   pause() { this.worker.postMessage({ type: 'pause' }) }
 
-  close() {
+  close(message = 'Worker stopped.') {
     this.closed = true
     this.worker.terminate()
-    for (const entry of this.pending.values()) entry.reject(Error('Worker stopped.'))
+    for (const entry of this.pending.values()) entry.reject(Error(message))
     this.pending.clear()
   }
 }

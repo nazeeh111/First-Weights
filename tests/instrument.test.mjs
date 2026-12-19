@@ -95,3 +95,27 @@ test('challenge samples survive short non-aligned forks and a full import', asyn
   const restored = await recover(await save(exp), null, { onState: measureState })
   assert.deepEqual(measurementHistory(restored.exp), read)
 })
+
+test('bookmarks check out-of-range edits before a private view can replace the session', async () => {
+  const { sha256 } = await import('../docs/engine/archive.js')
+  const c = { ...recipe('sky'), privateText: true, updates: 3, warmup: 1 }
+  const exp = new Laboratory(c)
+  while (!exp.done) await exp.advance()
+  const l = lens(c.spec)
+  const view = { at: 2, prompt: 'sun', tab: 'attention', lens: l, intervention: {
+    kind:'activation', side:'B', layer:0, head:1, stage:'mlp', channel:2, position:1, donor:'sky'
+  } }
+  const original = await inspect(exp, { ...view, ...l })
+  const text = await save(exp, null, view)
+  const restored = await recover(text)
+  assert.deepEqual(restored.view, view)
+  assert.deepEqual(await inspect(restored.exp, { ...restored.view, ...restored.view.lens }), original)
+  assert.deepEqual(JSON.parse(await save(restored.exp)).body.pairs, JSON.parse(text).body.pairs)
+  for (const modify of [v => v.at = 4, v => v.tab = '<script>', v => v.lens.side = 'C',
+    v => v.lens.position = 3, v => v.intervention.channel = 32, v => v.intervention.donor = 'unknown']) {
+    const bad = JSON.parse(text)
+    modify(bad.body.view)
+    bad.digest = await sha256(JSON.stringify(bad.body))
+    await assert.rejects(recover(JSON.stringify(bad)))
+  }
+})

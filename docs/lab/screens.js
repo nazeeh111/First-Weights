@@ -89,7 +89,7 @@ export function settings(data) {
 }
 
 export function exportForm(data, pos) {
-  return `<p>A resumable experiment includes the full text, prompts, all forks, sampler and optimizer. Share it only if you are comfortable sharing the data.</p>
+  return `<p>A resumable experiment includes all text, prompts, forks, sampler and optimizer. It also reopens the selected step, probe and temporary edit, including donor text. Share it only if you are comfortable sharing all of these.</p>
     ${button('download', 'Experiment JSON · resumable', 'export', 'primary wide')}
     ${button('metrics', 'Metrics CSV · numeric token IDs', 'export', 'secondary wide')}
     <h3>Inference only · step ${pos + data.timeline.base}</h3>
@@ -110,7 +110,7 @@ export function files(rows = [], error = '') {
     </section>
     <section><h2>Move a run between devices</h2>
       <label>Import experiment JSON<input id="import" type="file" accept="application/json,.json"></label>
-      <p>Files are checked before replacing the active run. Maximum size is 32 MiB. Model-only files cannot resume training.</p>
+      <p>Files are checked before replacing the active run. Maximum size is 32 MiB. Model-only files cannot resume training. Experiment files can restore your selected step and temporary edit.</p>
       ${button('export', 'Export current run', 'export', 'secondary')}
       <h2>Start over</h2>
       ${button('recorded', 'Open the recording', 'clock', 'secondary')}

@@ -252,7 +252,7 @@ export function inspector(data, items, options) {
       <div class="spread"><h2>${status} · step ${step}</h2>
       ${atFirst ? button('prev', 'Last agreement', 'prev', 'link') : ''}</div>
       <div class="readout">
-        <div class="prompt-line"><span>After</span>${fullPrompt(prompt)}${icon('arrow')}
+        <div class="prompt-line"><span>${intervention ? 'Before edits · after' : 'After'}</span>${fullPrompt(prompt)}${icon('arrow')}
         ${sides.map(s => `<span class="answer">${chip(s)}<bdi>${token(vocab[items[s].before.top])}</bdi></span>`).join('')}
         ${button('prompt', 'Edit prompt', null, 'link')}</div>
         ${previous != null ? `<p>Both predicted <bdi class="mono">${token(previous)}</bdi> one step earlier. ${comparison}</p>` : ''}

@@ -1,3 +1,4 @@
+import { bookmark } from './bookmark.js'
 import { Laboratory, newFormat, restoreRule } from './branches.js'
 import { checkOrder, fingerprint, lastState, observe, sides, stride, validPrompt } from './experiment.js'
 import { engineVersion } from './model.js'
@@ -36,15 +37,16 @@ function packTrack({ saved, rows }) {
   })) }
 }
 
-export async function save(exp, guess = null) {
+export async function save(exp, guess = null, view = null) {
   requireThat(hostLittleEndian, 'This archive needs a little-endian device.')
   const body = {
     version: engineVersion, config: exp.config, vocab: exp.engine.vocab, active: exp.active, guess,
     stem: packTrack(exp.stem),
     pairs: exp.pairs.map(p => ({ ...p, A: packTrack(p.A), B: packTrack(p.B) }))
   }
+  if (view) body.view = bookmark(exp, view)
   const digest = await sha256(JSON.stringify(body))
-  const extended = exp.config.tests || exp.config.treatment || exp.pairs.some(p => p.treatment)
+  const extended = body.view || exp.config.tests || exp.config.treatment || exp.pairs.some(p => p.treatment)
   const text = JSON.stringify({ format: extended ? newFormat : format, digest, body })
   requireThat(new TextEncoder().encode(text).length <= limits.archive, 'Archive size limit exceeded.')
   return text
@@ -104,7 +106,7 @@ export async function recover(text, warn, { pinned, progress, onState } = {}) {
   requireThat([format, newFormat].includes(type) && body?.version === engineVersion, 'Unsupported experiment version.')
   requireThat(await sha256(JSON.stringify(body)) === digest, 'Experiment checksum mismatch.')
   if (pinned) requireThat(digest === pinned, 'The recording differs from the released version.')
-  requireThat(type === newFormat || (!body.config.tests && !body.config.treatment && !body.pairs.some(p => p.treatment)),
+  requireThat(type === newFormat || (!body.view && !body.config.tests && !body.config.treatment && !body.pairs.some(p => p.treatment)),
     'A legacy file cannot specify additional training evidence.')
   const exp = new Laboratory(body.config, warn)
   const { engine, config } = exp
@@ -141,7 +143,7 @@ export async function recover(text, warn, { pinned, progress, onState } = {}) {
     }
   }
   exp.active = integer(body.active, 0, Math.max(0, exp.pairs.length - 1), 'Active comparison')
-  return { exp, digest, guess: body.guess }
+  return { exp, digest, guess: body.guess, view: bookmark(exp, body.view) }
 }
 
 // Full reproducibility check. Stored weights are never used as initial weights here.

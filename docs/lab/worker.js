@@ -116,9 +116,14 @@ async function handle(type, options) {
     if (story) attachReadings(result.exp, story.readings)
     await preparePrefix(result.exp, progress)
     if (paused) throw Error('Import cancelled. The previous experiment is unchanged.')
+    if (result.view) {
+      if (result.view.tab === 'tests' && !measurementHistory(result.exp)) throw Error('This experiment has no challenge tests.')
+      // Re-run the view on the scratch experiment before replacing a user session.
+      await inspect(result.exp, { ...result.view, ...result.view.lens })
+    }
     if (!options.recorded) result.exp.config.privateText = true
     install(result.exp, options.recorded ? 'recorded' : 'restored', result.guess)
-    return { ...summary(), digest: result.digest }
+    return { ...summary(), digest: result.digest, view: result.view }
   }
   if (type === 'new' || type === 'reproduce') {
     const demo = type === 'reproduce'
@@ -167,7 +172,7 @@ async function handle(type, options) {
         return JSON.stringify({ format: 'first-weights/model-1', version: exp.version, spec: exp.config.spec,
           vocab: exp.engine.vocab, step: state.step, tensors: exp.engine.plan.weights.tensors, weights: Array.from(state.w) })
       }
-      return save(exp, options.guess ?? guess)
+      return save(exp, options.guess ?? guess, options.view ?? null)
     case 'verify':
       paused = false
       return replay(exp, async checked => {
