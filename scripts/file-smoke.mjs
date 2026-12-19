@@ -1,41 +1,99 @@
-// Open the release file itself with an unmodified file:// origin, without an
-// HTTP server or a web security exception. Use a fresh temporary profile.
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
-import { mkdtemp, rm, stat } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+// A standalone workflow fixture. ChromeDriver supplies an isolated browser
+// and temporary profile. Keep default file-origin and web security rules.
+// Waiting for rendered elements uses a real clock, including worker time.
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+import { once } from 'node:events'
+import { stat } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
 
-const chrome = [process.env.CHROME_BIN,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => p && existsSync(p))
-if (!chrome) throw Error('Set CHROME_BIN to a recent Chromium executable.')
 const path = resolve('work/first-weights.html')
-const { size } = await stat(path)
+await stat(path)
 const location = pathToFileURL(path)
 location.hash = 'copy/640/B/2/1/swap'
-const profile = await mkdtemp(resolve('work/standalone-test-'))
-try {
-  const {stdout,stderr} = await promisify(execFile)(chrome, ['--headless=new','--disable-extensions','--no-first-run',
-    '--no-default-browser-check','--disable-background-networking','--enable-logging=stderr','--user-data-dir=' + profile,
-    '--window-size=1280,960','--virtual-time-budget=20000','--dump-dom',location.href],
-  {timeout:90000,maxBuffer:2 * size + 2**20})
-  const dom = stdout.split('<script type="application/json"')[0]
-  const success = dom.includes('id="causality"') && dom.includes('90.5%') && dom.includes('id="step">640<')
-  if (!success) {
-    for (const line of stderr.split('\n').filter(x => /module|security|blocked|console|uncaught|worker/i.test(x)).slice(-6)) {
-      console.error('::error::' + line.slice(0,400).replaceAll('%','%25'))
-    }
-    console.error('::error::' + [dom.match(/<h1.*?<\/h1>/)?.[0],dom.match(/id="alert".*?<\/div>/)?.[0],
-      dom.match(/<main[^>]*>[\s\S]{1,350}/)?.[0],stderr.split('\n').filter(x => /module|security|blocked|console/i.test(x)).slice(-3)
-    ].join(' ').replace(/[\r\n]/g,' ').slice(0,800))
-  }
-  assert.ok(success, 'The local file must load the example, start its worker, restore the final step and swap an activation.')
-  console.log('Opened file:// with network-disabled CSP, restored step 640 and predicted C after the swap.')
-} finally {
-  await rm(profile,{recursive:true,force:true,maxRetries:3}).catch(error => {
-    console.warn('Temporary profile cleanup failed:',error.code)
+const probe = createServer().listen(0,'127.0.0.1')
+await once(probe,'listening')
+const port = probe.address().port
+await new Promise(done => probe.close(done))
+const driver = spawn(process.env.CHROMEDRIVER || 'chromedriver',['--port=' + port],{stdio:['ignore','pipe','pipe']})
+let log = '', startup, id
+driver.stdout.on('data',chunk => { log = (log + chunk).slice(-600) })
+driver.stderr.on('data',chunk => { log = (log + chunk).slice(-600) })
+driver.once('error',e => { startup = e })
+const started = performance.now()
+const key = 'element-6066-11e4-a52e-4f735466cecf'
+
+async function request(method, suffix, body) {
+  const r = await fetch('http://127.0.0.1:' + port + (id ? '/session/' + id : '') + suffix, {
+    method, headers: { 'Content-Type':'application/json' },
+    signal: AbortSignal.timeout(35000), body:body == null ? undefined : JSON.stringify(body)
   })
+  const { value } = await r.json()
+  if (value?.error === 'no such element' || value?.error === 'stale element reference') return null
+  if (!r.ok) throw Error(value?.message || 'Test driver error ' + r.status)
+  return value
+}
+const find = selector => request('POST','/element',{ using:'css selector', value:selector })
+async function text(selector) {
+  const node = await find(selector)
+  return node ? await request('GET','/element/' + node[key] + '/text') || '' : ''
+}
+async function wait(selector, expected, timeout = 60000) {
+  const end = performance.now() + timeout
+  while (performance.now() < end) {
+    const v = await text(selector)
+    if (v.includes(expected)) return v
+    const problem = await text('#alert')
+    if (problem) throw Error(problem)
+    await delay(120)
+  }
+  throw Error('Missing ' + selector + ' = ' + expected + '. ' + await text('h1') + ' ' + await text('#step'))
+}
+async function click(action) {
+  const el = await find('[data-action="' + action + '"]')
+  assert.ok(el,'Missing ' + action)
+  await request('POST','/element/' + el[key] + '/click',{})
+}
+try {
+  for (let i = 0; i < 100; i++) {
+    if (startup) throw startup
+    if (driver.exitCode != null) throw Error('Test driver exited ' + log)
+    try { if ((await request('GET','/status'))?.ready) break } catch { /* still starting */ }
+    await delay(100)
+  }
+  const session = await request('POST','/session',{ capabilities: { alwaysMatch: {
+    browserName:'chrome', 'goog:chromeOptions': {args:['--headless=new','--window-size=1280,960',
+      '--no-first-run','--disable-extensions','--disable-background-networking']}
+  } } })
+  id = session.sessionId
+  await request('POST','/url',{url:location.href})
+  await wait('#causality','Does this head carry')
+  await wait('#step','640')
+  await wait('.prediction-line','90.5%')
+  await click('undo')
+  await wait('.prediction-line','84.2%')
+  const ready = performance.now()
+  await click('reproduce')
+  const end = ready + 300000
+  while (!await find('.stage-meta .pass')) {
+    if (performance.now() > end || (await text('#alert'))) throw Error('Offline reproduction failed. ' + await text('#alert'))
+    await delay(150)
+  }
+  await wait('#step','640')
+  await wait('.prediction-line','84.2%')
+  const reproduced = performance.now()
+  await click('researchResults')
+  await wait('.seed-card','The other head moved the margin more')
+  const report = { chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
+    openAndUndoMs:ready-started, liveMs:reproduced-ready }
+  console.log('::notice::Offline file passed ' + JSON.stringify(report))
+} catch (error) {
+  console.error('::error::Standalone file failed. ' + String(error).replace(/[\r\n]/g,' ').slice(0,900))
+  process.exitCode = 1
+} finally {
+  if (id) await request('DELETE','').catch(()=>{})
+  driver.kill('SIGTERM')
 }
