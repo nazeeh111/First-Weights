@@ -39,7 +39,33 @@ await include('lab/worker.js')
 await include('study/worker.js')
 await include('lab/app.js')
 
-function launch(entries) {
+// File URLs have opaque origins. Give each worker a single module containing
+// its transitive dependencies, so it need not resolve other blob origins.
+function workerSource(entry) {
+  const units = new Map()
+  const parts = ['"use strict"']
+  function visit(path) {
+    if (units.has(path)) return units.get(path)
+    const mod = bundle.find(m => m.path === path)
+    const exports = []
+    const text = mod.text.replace(/^import\s*\{([^{}]*)\}\s+from\s+'([^']+)'/gm, (_,labels,request) => {
+      const id = visit(mod.edges[request])
+      return 'const {' + labels.replaceAll(' as ',':') + '} = ' + id
+    }).replace(/^export ((?:async )?function|class|const|let)\s+(\w+)/gm, (_,type,name) => {
+      exports.push(name)
+      return type + ' ' + name
+    })
+    assert.doesNotMatch(text,/^(export|import)\s/m,'Unexpected worker declaration in ' + path)
+    const id = '$module' + units.size
+    units.set(path,id)
+    parts.push('const ' + id + ' = (() => {\n' + text + '\nreturn {' + exports.join(',') + '}\n})()')
+    return id
+  }
+  visit(entry)
+  return parts.join(';\n')
+}
+const workers = { training:workerSource('lab/worker.js'), study:workerSource('study/worker.js') }
+function launch(entries, workers) {
   const urls = new Map()
   for (const { path,text,edges } of entries) {
     const code = text.replace(/^import\s*\{[^{}]*\}\s+from\s+'([^']+)'/gm, (line, request) => {
@@ -50,15 +76,16 @@ function launch(entries) {
     urls.set(path,URL.createObjectURL(new Blob([code],{type:'text/javascript'})))
   }
   const tag = document.getElementById('offline-lab')
-  tag.dataset.training = urls.get('lab/worker.js')
-  tag.dataset.study = urls.get('study/worker.js')
+  for (const [key, source] of Object.entries(workers)) {
+    tag.dataset[key] = URL.createObjectURL(new Blob([source],{ type:'text/javascript' }))
+  }
   import(urls.get('lab/app.js')).catch(error => {
     const warning = document.getElementById('alert')
     warning.hidden = false
     warning.textContent = 'This browser could not start the offline lab. ' + error.message
   })
 }
-const js = '(' + launch.toString() + ')(' + safe(JSON.stringify(bundle)) + ')'
+const js = '(' + launch.toString() + ')(' + safe(JSON.stringify(bundle)) + ',' + safe(JSON.stringify(workers)) + ')'
 const signature = createHash('sha256').update(js).digest('base64')
 const csp = "default-src 'none'; script-src 'sha256-" + signature + "' blob:; style-src 'unsafe-inline'; " +
   "worker-src blob:; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
