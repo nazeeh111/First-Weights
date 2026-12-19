@@ -1,0 +1,1733 @@
+{
+  "key": "a4f012701afb089eb7456addbe10539abbfe62bb9c3996c75dd47a5e0399918a",
+  "raw": "d81079eb2dbad07d7abbe8193ad692b5aaa3601c2780ec1fb617a9f42c97ef58",
+  "device": {
+    "cpu": "Apple M4",
+    "node": "v24.14.0",
+    "os": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "GiB": 32
+  },
+  "seeds": [
+    5,
+    17,
+    29,
+    43,
+    59,
+    83,
+    101,
+    127
+  ],
+  "bySeed": [
+    {
+      "seed": 5,
+      "fork": {
+        "state": "0be50c6f",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.23958333333333334,
+          "donorAccuracy": 0.3020833333333333,
+          "originalFoil": 0.15625,
+          "originalP": 0.15526733819189797,
+          "originalQ": 0.13485273535031983,
+          "selectedAttention": 0.1508692453887003,
+          "otherAttention": 0.1308399155338217,
+          "selectedMute": 0.23958333333333334,
+          "otherMute": 0.16666666666666666,
+          "selectedMuteDelta": -0.004133049951510338,
+          "otherMuteDelta": -0.015542114979212223,
+          "selectedFlip": 0.13541666666666666,
+          "otherFlip": 0.17708333333333334,
+          "selectedDonor": 0.16666666666666666,
+          "otherDonor": 0.21875,
+          "selectedP": 0.14904782396114394,
+          "selectedQ": 0.14016228227122413,
+          "otherP": 0.14175804894909275,
+          "otherQ": 0.15116555418181005,
+          "originalMargin": 0.1441562451121475,
+          "selectedMargin": 0.06370748402453803,
+          "otherMargin": -0.05843871162020756,
+          "selectedVsOriginal": 0.08044876108760945,
+          "otherVsOriginal": 0.20259495673235506,
+          "difference": -0.1221461956447456,
+          "donorDifference": -0.052083333333333336,
+          "muteContrast": -0.07291666666666667
+        }
+      },
+      "A": {
+        "state": "2028d054",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.3854166666666667,
+          "donorAccuracy": 0.4791666666666667,
+          "originalFoil": 0.1875,
+          "originalP": 0.22746820509755136,
+          "originalQ": 0.16298590850527878,
+          "selectedAttention": 0.16580615047132596,
+          "otherAttention": 0.1070144564655493,
+          "selectedMute": 0.28125,
+          "otherMute": 0.19791666666666666,
+          "selectedMuteDelta": -0.036543227154775586,
+          "otherMuteDelta": -0.06041799851692437,
+          "selectedFlip": 0.20833333333333334,
+          "otherFlip": 0.375,
+          "selectedDonor": 0.3125,
+          "otherDonor": 0.4166666666666667,
+          "selectedP": 0.191548080192436,
+          "selectedQ": 0.1871428247462864,
+          "otherP": 0.1818240722325345,
+          "otherQ": 0.21416462945445272,
+          "originalMargin": 0.43946747973798966,
+          "selectedMargin": 0.06224274086586471,
+          "otherMargin": -0.18466749791211137,
+          "selectedVsOriginal": 0.377224738872125,
+          "otherVsOriginal": 0.6241349776501011,
+          "difference": -0.2469102387779761,
+          "donorDifference": -0.10416666666666667,
+          "muteContrast": -0.08333333333333333
+        }
+      },
+      "B": {
+        "state": "fa08c394",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.7395833333333334,
+          "donorAccuracy": 0.7916666666666666,
+          "originalFoil": 0.0625,
+          "originalP": 0.5892967765273179,
+          "originalQ": 0.09369621466410817,
+          "selectedAttention": 0.40488620061660185,
+          "otherAttention": 0.08880449038891432,
+          "selectedMute": 0.4791666666666667,
+          "otherMute": 0.5625,
+          "selectedMuteDelta": -0.2779470384295484,
+          "otherMuteDelta": -0.13324446996270173,
+          "selectedFlip": 0.53125,
+          "otherFlip": 0.20833333333333334,
+          "selectedDonor": 0.4166666666666667,
+          "otherDonor": 0.15625,
+          "selectedP": 0.28410736008939114,
+          "selectedQ": 0.34288626813093664,
+          "otherP": 0.4514984757547665,
+          "otherQ": 0.1699861113660015,
+          "originalMargin": 2.6165502970834495,
+          "selectedMargin": -0.009767375964050492,
+          "otherMargin": 1.2925363496275775,
+          "selectedVsOriginal": 2.6263176730475,
+          "otherVsOriginal": 1.324013947455872,
+          "difference": 1.3023037255916279,
+          "donorDifference": 0.2604166666666667,
+          "muteContrast": 0.08333333333333333
+        }
+      },
+      "flags": {
+        "original": 1,
+        "oldA": 0.75,
+        "oldB": 0,
+        "newA": 0.75,
+        "newB": 1,
+        "oldContrast": 0.75,
+        "newContrast": -0.25
+      },
+      "conflict": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -1
+      },
+      "onsetA": null,
+      "onsetB": null,
+      "first": 147,
+      "scores": {
+        "seenA": 0.65625,
+        "seenB": 0.90625,
+        "heldA": 0.40625,
+        "heldB": 0.84375,
+        "gain": 0.3541666666666667,
+        "transfer": 1.549213964369604,
+        "gapA": 0.25,
+        "gapB": 0.0625
+      }
+    },
+    {
+      "seed": 17,
+      "fork": {
+        "state": "4f6f2c2e",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.23958333333333334,
+          "donorAccuracy": 0.2708333333333333,
+          "originalFoil": 0.19791666666666666,
+          "originalP": 0.1459962153744462,
+          "originalQ": 0.14352025858979328,
+          "selectedAttention": 0.14171321809256673,
+          "otherAttention": 0.13138351909583434,
+          "selectedMute": 0.16666666666666666,
+          "otherMute": 0.2604166666666667,
+          "selectedMuteDelta": -0.006836608889083068,
+          "otherMuteDelta": 0.003753198331356926,
+          "selectedFlip": 0.09375,
+          "otherFlip": 0.0625,
+          "selectedDonor": 0.23958333333333334,
+          "otherDonor": 0.21875,
+          "selectedP": 0.14308957217453203,
+          "selectedQ": 0.1458420135288999,
+          "otherP": 0.14462244722631687,
+          "otherQ": 0.14463784618002914,
+          "originalMargin": 0.022115907612411927,
+          "selectedMargin": -0.011927574674094407,
+          "otherMargin": 0.0032521607839347175,
+          "selectedVsOriginal": 0.03404348228650633,
+          "otherVsOriginal": 0.018863746828477208,
+          "difference": 0.015179735458029123,
+          "donorDifference": 0.020833333333333332,
+          "muteContrast": 0.09375
+        }
+      },
+      "A": {
+        "state": "47989766",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.375,
+          "donorAccuracy": 0.4479166666666667,
+          "originalFoil": 0.25,
+          "originalP": 0.22156572369079694,
+          "originalQ": 0.1814569709379753,
+          "selectedAttention": 0.15156872809924002,
+          "otherAttention": 0.13885376549660577,
+          "selectedMute": 0.3333333333333333,
+          "otherMute": 0.3229166666666667,
+          "selectedMuteDelta": -0.02419598550595899,
+          "otherMuteDelta": -0.016410632280702275,
+          "selectedFlip": 0.22916666666666666,
+          "otherFlip": 0.125,
+          "selectedDonor": 0.3229166666666667,
+          "otherDonor": 0.2916666666666667,
+          "selectedP": 0.18734116596029357,
+          "selectedQ": 0.20328958405752773,
+          "otherP": 0.19908140465891092,
+          "otherQ": 0.19561209896308018,
+          "originalMargin": 0.23823796849076948,
+          "selectedMargin": -0.09277098274712141,
+          "otherMargin": 0.012034636757258946,
+          "selectedVsOriginal": 0.33100895123789087,
+          "otherVsOriginal": 0.2262033317335105,
+          "difference": 0.10480561950438035,
+          "donorDifference": 0.03125,
+          "muteContrast": -0.010416666666666666
+        }
+      },
+      "B": {
+        "state": "cdb333b7",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.625,
+          "donorAccuracy": 0.625,
+          "originalFoil": 0.13541666666666666,
+          "originalP": 0.4844722914249333,
+          "originalQ": 0.14398708124253656,
+          "selectedAttention": 0.3344531732145697,
+          "otherAttention": 0.1817667717114091,
+          "selectedMute": 0.4166666666666667,
+          "otherMute": 0.53125,
+          "selectedMuteDelta": -0.19522766198917288,
+          "otherMuteDelta": -0.07003791246412036,
+          "selectedFlip": 0.5416666666666666,
+          "otherFlip": 0.125,
+          "selectedDonor": 0.4583333333333333,
+          "otherDonor": 0.16666666666666666,
+          "selectedP": 0.2581647483189094,
+          "selectedQ": 0.3151897363722561,
+          "otherP": 0.4386173563676698,
+          "otherQ": 0.15429421100170185,
+          "originalMargin": 2.145040138779829,
+          "selectedMargin": -0.13754666682022312,
+          "otherMargin": 1.8636241746523108,
+          "selectedVsOriginal": 2.2825868056000522,
+          "otherVsOriginal": 0.28141596412751824,
+          "difference": 2.001170841472534,
+          "donorDifference": 0.2916666666666667,
+          "muteContrast": 0.11458333333333333
+        }
+      },
+      "flags": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0.75,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -0.25
+      },
+      "conflict": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -1
+      },
+      "onsetA": null,
+      "onsetB": null,
+      "first": 130,
+      "scores": {
+        "seenA": 0.40625,
+        "seenB": 0.65625,
+        "heldA": 0.3125,
+        "heldB": 0.6875,
+        "gain": 0.25,
+        "transfer": 1.8963652219681537,
+        "gapA": 0.09375,
+        "gapB": -0.03125
+      }
+    },
+    {
+      "seed": 29,
+      "fork": {
+        "state": "e17ea302",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.20833333333333334,
+          "donorAccuracy": 0.19791666666666666,
+          "originalFoil": 0.13541666666666666,
+          "originalP": 0.1423044590238975,
+          "originalQ": 0.1341189438774412,
+          "selectedAttention": 0.12626372558247567,
+          "otherAttention": 0.11834896328340012,
+          "selectedMute": 0.1875,
+          "otherMute": 0.16666666666666666,
+          "selectedMuteDelta": -0.003645001086932928,
+          "otherMuteDelta": -0.008577737521500506,
+          "selectedFlip": 0.14583333333333334,
+          "otherFlip": 0.125,
+          "selectedDonor": 0.16666666666666666,
+          "otherDonor": 0.17708333333333334,
+          "selectedP": 0.13682572387621328,
+          "selectedQ": 0.13766632590560907,
+          "otherP": 0.1387925463219948,
+          "otherQ": 0.13785377808482271,
+          "originalMargin": 0.05946596325399393,
+          "selectedMargin": -0.007965531297183285,
+          "otherMargin": 0.005349250244762516,
+          "selectedVsOriginal": 0.06743149455117721,
+          "otherVsOriginal": 0.05411671300923141,
+          "difference": 0.0133147815419458,
+          "donorDifference": -0.010416666666666666,
+          "muteContrast": -0.020833333333333332
+        }
+      },
+      "A": {
+        "state": "3fa9104c",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.4270833333333333,
+          "donorAccuracy": 0.3958333333333333,
+          "originalFoil": 0.16666666666666666,
+          "originalP": 0.230023635850948,
+          "originalQ": 0.15836621204875262,
+          "selectedAttention": 0.14484706218354404,
+          "otherAttention": 0.1001430137900267,
+          "selectedMute": 0.2604166666666667,
+          "otherMute": 0.2916666666666667,
+          "selectedMuteDelta": -0.041999021210778927,
+          "otherMuteDelta": -0.0502909606610453,
+          "selectedFlip": 0.23958333333333334,
+          "otherFlip": 0.20833333333333334,
+          "selectedDonor": 0.25,
+          "otherDonor": 0.22916666666666666,
+          "selectedP": 0.20045614637308307,
+          "selectedQ": 0.18591754212297965,
+          "otherP": 0.1903353028595247,
+          "otherQ": 0.1925246810419415,
+          "originalMargin": 0.389829505593904,
+          "selectedMargin": 0.03323994593908234,
+          "otherMargin": -0.05198785038858963,
+          "selectedVsOriginal": 0.35658955965482164,
+          "otherVsOriginal": 0.4418173559824936,
+          "difference": -0.08522779632767197,
+          "donorDifference": 0.020833333333333332,
+          "muteContrast": 0.03125
+        }
+      },
+      "B": {
+        "state": "487c150f",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.5520833333333334,
+          "donorAccuracy": 0.6354166666666666,
+          "originalFoil": 0.21875,
+          "originalP": 0.42634835560682854,
+          "originalQ": 0.17517164559098733,
+          "selectedAttention": 0.2032918277545832,
+          "otherAttention": 0.09401256221402339,
+          "selectedMute": 0.5104166666666666,
+          "otherMute": 0.5208333333333334,
+          "selectedMuteDelta": -0.09070488428316388,
+          "otherMuteDelta": -0.0850625501584934,
+          "selectedFlip": 0.22916666666666666,
+          "otherFlip": 0.25,
+          "selectedDonor": 0.23958333333333334,
+          "otherDonor": 0.2708333333333333,
+          "selectedP": 0.3714544110873921,
+          "selectedQ": 0.20636037380851383,
+          "otherP": 0.34043726196767626,
+          "otherQ": 0.22884287650353632,
+          "originalMargin": 1.4711718192944925,
+          "selectedMargin": 1.0144543864201598,
+          "otherMargin": 0.7415709562289218,
+          "selectedVsOriginal": 0.4567174328743325,
+          "otherVsOriginal": 0.7296008630655706,
+          "difference": -0.2728834301912381,
+          "donorDifference": -0.03125,
+          "muteContrast": 0.010416666666666666
+        }
+      },
+      "flags": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0.75,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -0.25
+      },
+      "conflict": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -1
+      },
+      "onsetA": null,
+      "onsetB": null,
+      "first": 160,
+      "scores": {
+        "seenA": 0.625,
+        "seenB": 0.625,
+        "heldA": 0.3125,
+        "heldB": 0.625,
+        "gain": 0.12500000000000006,
+        "transfer": -0.18765563386356615,
+        "gapA": 0.3125,
+        "gapB": 0
+      }
+    },
+    {
+      "seed": 43,
+      "fork": {
+        "state": "abed6390",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.22916666666666666,
+          "donorAccuracy": 0.22916666666666666,
+          "originalFoil": 0.20833333333333334,
+          "originalP": 0.1427840770496778,
+          "originalQ": 0.13876565020890233,
+          "selectedAttention": 0.16785888914442282,
+          "otherAttention": 0.1595178784834085,
+          "selectedMute": 0.1875,
+          "otherMute": 0.14583333333333334,
+          "selectedMuteDelta": -0.008205740422195051,
+          "otherMuteDelta": -0.0013334673384602324,
+          "selectedFlip": 0.11458333333333333,
+          "otherFlip": 0.0625,
+          "selectedDonor": 0.22916666666666666,
+          "otherDonor": 0.19791666666666666,
+          "selectedP": 0.13782337139833709,
+          "selectedQ": 0.14482346008716065,
+          "otherP": 0.14076407933170973,
+          "otherQ": 0.14028093815284318,
+          "originalMargin": 0.026563631613195565,
+          "selectedMargin": -0.04974106937637165,
+          "otherMargin": 0.0024832916581848017,
+          "selectedVsOriginal": 0.07630470098956721,
+          "otherVsOriginal": 0.02408033995501076,
+          "difference": 0.052224361034556445,
+          "donorDifference": 0.03125,
+          "muteContrast": -0.041666666666666664
+        }
+      },
+      "A": {
+        "state": "f3409bbc",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.5625,
+          "donorAccuracy": 0.5729166666666666,
+          "originalFoil": 0.19791666666666666,
+          "originalP": 0.29382761066425717,
+          "originalQ": 0.16659917726457238,
+          "selectedAttention": 0.1532777207160431,
+          "otherAttention": 0.14361234756207372,
+          "selectedMute": 0.25,
+          "otherMute": 0.375,
+          "selectedMuteDelta": -0.10958926361171246,
+          "otherMuteDelta": -0.05818463312834335,
+          "selectedFlip": 0.2916666666666667,
+          "otherFlip": 0.23958333333333334,
+          "selectedDonor": 0.3020833333333333,
+          "otherDonor": 0.23958333333333334,
+          "selectedP": 0.24756628316623086,
+          "selectedQ": 0.2101271834673709,
+          "otherP": 0.2612824960593339,
+          "otherQ": 0.19469973190705858,
+          "originalMargin": 0.7326924026953444,
+          "selectedMargin": 0.24143170076907458,
+          "otherMargin": 0.423574052285403,
+          "selectedVsOriginal": 0.49126070192626986,
+          "otherVsOriginal": 0.30911835040994146,
+          "difference": 0.18214235151632843,
+          "donorDifference": 0.0625,
+          "muteContrast": 0.125
+        }
+      },
+      "B": {
+        "state": "cb096ae2",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.8229166666666666,
+          "donorAccuracy": 0.7604166666666666,
+          "originalFoil": 0.041666666666666664,
+          "originalP": 0.5823477879601351,
+          "originalQ": 0.10237409935911979,
+          "selectedAttention": 0.3226264262096568,
+          "otherAttention": 0.11381370962953952,
+          "selectedMute": 0.4375,
+          "otherMute": 0.7708333333333334,
+          "selectedMuteDelta": -0.2616695499027257,
+          "otherMuteDelta": -0.02630156280662696,
+          "selectedFlip": 0.40625,
+          "otherFlip": 0.19791666666666666,
+          "selectedDonor": 0.2916666666666667,
+          "otherDonor": 0.13541666666666666,
+          "selectedP": 0.3928713013508358,
+          "selectedQ": 0.24766008560702193,
+          "otherP": 0.48385272934162965,
+          "otherQ": 0.16470376979519694,
+          "originalMargin": 2.5829894460039213,
+          "selectedMargin": 0.9238818189963544,
+          "otherMargin": 1.6306584049792339,
+          "selectedVsOriginal": 1.659107627007567,
+          "otherVsOriginal": 0.9523310410246874,
+          "difference": 0.7067765859828796,
+          "donorDifference": 0.15625,
+          "muteContrast": 0.3333333333333333
+        }
+      },
+      "flags": {
+        "original": 1,
+        "oldA": 0.5,
+        "oldB": 0,
+        "newA": 0.75,
+        "newB": 1,
+        "oldContrast": 0.5,
+        "newContrast": -0.25
+      },
+      "conflict": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -1
+      },
+      "onsetA": null,
+      "onsetB": null,
+      "first": 133,
+      "scores": {
+        "seenA": 0.65625,
+        "seenB": 0.8125,
+        "heldA": 0.4375,
+        "heldB": 0.71875,
+        "gain": 0.26041666666666663,
+        "transfer": 0.5246342344665512,
+        "gapA": 0.21875,
+        "gapB": 0.09375
+      }
+    },
+    {
+      "seed": 59,
+      "fork": {
+        "state": "62ffbcf6",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.2708333333333333,
+          "donorAccuracy": 0.21875,
+          "originalFoil": 0.15625,
+          "originalP": 0.15033646249146032,
+          "originalQ": 0.1511728231252528,
+          "selectedAttention": 0.1252568903582869,
+          "otherAttention": 0.1715628631063737,
+          "selectedMute": 0.25,
+          "otherMute": 0.21875,
+          "selectedMuteDelta": -0.0005037667740866473,
+          "otherMuteDelta": -0.009092537623457743,
+          "selectedFlip": 0.08333333333333333,
+          "otherFlip": 0.14583333333333334,
+          "selectedDonor": 0.17708333333333334,
+          "otherDonor": 0.17708333333333334,
+          "selectedP": 0.1482141495345988,
+          "selectedQ": 0.1539063169032064,
+          "otherP": 0.14931691901212654,
+          "otherQ": 0.15699288136397085,
+          "originalMargin": -0.0391980368779817,
+          "selectedMargin": -0.08751664204949823,
+          "otherMargin": -0.08999815546364213,
+          "selectedVsOriginal": 0.04831860517151654,
+          "otherVsOriginal": 0.050800118585660435,
+          "difference": -0.0024815134141438953,
+          "donorDifference": 0,
+          "muteContrast": -0.03125
+        }
+      },
+      "A": {
+        "state": "796a2810",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.4166666666666667,
+          "donorAccuracy": 0.5208333333333334,
+          "originalFoil": 0.16666666666666666,
+          "originalP": 0.22956244662569558,
+          "originalQ": 0.16321043441652058,
+          "selectedAttention": 0.11157072002242785,
+          "otherAttention": 0.1404495375654733,
+          "selectedMute": 0.22916666666666666,
+          "otherMute": 0.2916666666666667,
+          "selectedMuteDelta": -0.05305939238776259,
+          "otherMuteDelta": -0.046319184972871345,
+          "selectedFlip": 0.2916666666666667,
+          "otherFlip": 0.3958333333333333,
+          "selectedDonor": 0.3229166666666667,
+          "otherDonor": 0.2916666666666667,
+          "selectedP": 0.18510535211449416,
+          "selectedQ": 0.20514474233878285,
+          "otherP": 0.20242725849893115,
+          "otherQ": 0.2074456748768038,
+          "originalMargin": 0.4671254435379524,
+          "selectedMargin": -0.12792759345999608,
+          "otherMargin": -0.05597395035632265,
+          "selectedVsOriginal": 0.5950530369979484,
+          "otherVsOriginal": 0.5230993938942751,
+          "difference": 0.07195364310367343,
+          "donorDifference": 0.03125,
+          "muteContrast": 0.0625
+        }
+      },
+      "B": {
+        "state": "c9464f21",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.8541666666666666,
+          "donorAccuracy": 0.7708333333333334,
+          "originalFoil": 0.052083333333333336,
+          "originalP": 0.6138056046096111,
+          "originalQ": 0.11961094762303624,
+          "selectedAttention": 0.0803836838507171,
+          "otherAttention": 0.08384364282998528,
+          "selectedMute": 0.5729166666666666,
+          "otherMute": 0.5625,
+          "selectedMuteDelta": -0.18028340918420702,
+          "otherMuteDelta": -0.18825876487512913,
+          "selectedFlip": 0.3854166666666667,
+          "otherFlip": 0.4479166666666667,
+          "selectedDonor": 0.3020833333333333,
+          "otherDonor": 0.3645833333333333,
+          "selectedP": 0.3689635762874815,
+          "selectedQ": 0.28359776813996473,
+          "otherP": 0.38265017238206916,
+          "otherQ": 0.2889496059959776,
+          "originalMargin": 2.541314947845725,
+          "selectedMargin": 0.3789923444467907,
+          "otherMargin": 0.5623340865883316,
+          "selectedVsOriginal": 2.162322603398934,
+          "otherVsOriginal": 1.9789808612573931,
+          "difference": 0.18334174214154095,
+          "donorDifference": -0.0625,
+          "muteContrast": -0.010416666666666666
+        }
+      },
+      "flags": {
+        "original": 1,
+        "oldA": 0.75,
+        "oldB": 0,
+        "newA": 0.75,
+        "newB": 1,
+        "oldContrast": 0.75,
+        "newContrast": -0.25
+      },
+      "conflict": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -1
+      },
+      "onsetA": null,
+      "onsetB": {
+        "step": 592,
+        "confirmed": 624,
+        "previous": 576
+      },
+      "first": 138,
+      "scores": {
+        "seenA": 0.625,
+        "seenB": 0.9375,
+        "heldA": 0.3125,
+        "heldB": 0.8125,
+        "gain": 0.43749999999999994,
+        "transfer": 0.11138809903786752,
+        "gapA": 0.3125,
+        "gapB": 0.125
+      }
+    },
+    {
+      "seed": 83,
+      "fork": {
+        "state": "a72a4b1f",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.21875,
+          "donorAccuracy": 0.23958333333333334,
+          "originalFoil": 0.17708333333333334,
+          "originalP": 0.13738917990577126,
+          "originalQ": 0.13413716835927755,
+          "selectedAttention": 0.1574477563650968,
+          "otherAttention": 0.1407321779988706,
+          "selectedMute": 0.125,
+          "otherMute": 0.13541666666666666,
+          "selectedMuteDelta": -0.008427502263782147,
+          "otherMuteDelta": -0.005301780907127241,
+          "selectedFlip": 0.19791666666666666,
+          "otherFlip": 0.15625,
+          "selectedDonor": 0.21875,
+          "otherDonor": 0.22916666666666666,
+          "selectedP": 0.13171083879570158,
+          "selectedQ": 0.1408589038704529,
+          "otherP": 0.1314450441850953,
+          "otherQ": 0.1396356091510444,
+          "originalMargin": 0.030194886901881546,
+          "selectedMargin": -0.06073493790851595,
+          "otherMargin": -0.05193896178388968,
+          "selectedVsOriginal": 0.0909298248103975,
+          "otherVsOriginal": 0.08213384868577123,
+          "difference": 0.008795976124626273,
+          "donorDifference": -0.010416666666666666,
+          "muteContrast": 0.010416666666666666
+        }
+      },
+      "A": {
+        "state": "915d16a5",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.3125,
+          "donorAccuracy": 0.375,
+          "originalFoil": 0.25,
+          "originalP": 0.2224073608374836,
+          "originalQ": 0.16116292600303936,
+          "selectedAttention": 0.1960847105171221,
+          "otherAttention": 0.12695901372596077,
+          "selectedMute": 0.21875,
+          "otherMute": 0.20833333333333334,
+          "selectedMuteDelta": -0.056226693486915245,
+          "otherMuteDelta": -0.059876703450979236,
+          "selectedFlip": 0.20833333333333334,
+          "otherFlip": 0.20833333333333334,
+          "selectedDonor": 0.2708333333333333,
+          "otherDonor": 0.3020833333333333,
+          "selectedP": 0.19903836439264333,
+          "selectedQ": 0.19383675718725626,
+          "otherP": 0.1834836751293835,
+          "otherQ": 0.1954470972198206,
+          "originalMargin": 0.48219126458934625,
+          "selectedMargin": 0.08449023830568574,
+          "otherMargin": -0.025884601986035705,
+          "selectedVsOriginal": 0.3977010262836605,
+          "otherVsOriginal": 0.508075866575382,
+          "difference": -0.11037484029172144,
+          "donorDifference": -0.03125,
+          "muteContrast": -0.010416666666666666
+        }
+      },
+      "B": {
+        "state": "79558fdf",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.8854166666666666,
+          "donorAccuracy": 0.9270833333333334,
+          "originalFoil": 0.03125,
+          "originalP": 0.7044719107723819,
+          "originalQ": 0.07089334849371969,
+          "selectedAttention": 0.6384632568612384,
+          "otherAttention": 0.17256077325631244,
+          "selectedMute": 0.28125,
+          "otherMute": 0.7708333333333334,
+          "selectedMuteDelta": -0.4807328555083486,
+          "otherMuteDelta": -0.09352539711848051,
+          "selectedFlip": 0.8854166666666666,
+          "otherFlip": 0.125,
+          "selectedDonor": 0.7395833333333334,
+          "otherDonor": 0.07291666666666667,
+          "selectedP": 0.11983264124140319,
+          "selectedQ": 0.5610033214775215,
+          "otherP": 0.6178503618568499,
+          "otherQ": 0.10207985188568802,
+          "originalMargin": 3.60860869546741,
+          "selectedMargin": -1.8552498717714723,
+          "otherMargin": 2.926603127775403,
+          "selectedVsOriginal": 5.463858567238883,
+          "otherVsOriginal": 0.6820055676920068,
+          "difference": 4.781852999546875,
+          "donorDifference": 0.6666666666666666,
+          "muteContrast": 0.4895833333333333
+        }
+      },
+      "flags": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0.75,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -0.25
+      },
+      "conflict": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -1
+      },
+      "onsetA": null,
+      "onsetB": {
+        "step": 528,
+        "confirmed": 560,
+        "previous": 512
+      },
+      "first": 139,
+      "scores": {
+        "seenA": 0.40625,
+        "seenB": 0.90625,
+        "heldA": 0.40625,
+        "heldB": 0.96875,
+        "gain": 0.5729166666666666,
+        "transfer": 4.892227839838597,
+        "gapA": 0,
+        "gapB": -0.0625
+      }
+    },
+    {
+      "seed": 101,
+      "fork": {
+        "state": "e8d74ca2",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.14583333333333334,
+          "donorAccuracy": 0.19791666666666666,
+          "originalFoil": 0.13541666666666666,
+          "originalP": 0.13841553227780043,
+          "originalQ": 0.13411466503954142,
+          "selectedAttention": 0.1501699077198282,
+          "otherAttention": 0.1701398296863772,
+          "selectedMute": 0.19791666666666666,
+          "otherMute": 0.15625,
+          "selectedMuteDelta": -0.000899248507109827,
+          "otherMuteDelta": -0.0028804440508635974,
+          "selectedFlip": 0.041666666666666664,
+          "otherFlip": 0.07291666666666667,
+          "selectedDonor": 0.14583333333333334,
+          "otherDonor": 0.16666666666666666,
+          "selectedP": 0.13430701397904635,
+          "selectedQ": 0.13827276927540913,
+          "otherP": 0.13786423716723412,
+          "otherQ": 0.13781096288972441,
+          "originalMargin": 0.0073578461112144096,
+          "selectedMargin": -0.04749786294026611,
+          "otherMargin": -0.021573974184623996,
+          "selectedVsOriginal": 0.05485570905148052,
+          "otherVsOriginal": 0.028931820295838406,
+          "difference": 0.02592388875564211,
+          "donorDifference": -0.020833333333333332,
+          "muteContrast": -0.041666666666666664
+        }
+      },
+      "A": {
+        "state": "50d412c6",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.5520833333333334,
+          "donorAccuracy": 0.53125,
+          "originalFoil": 0.13541666666666666,
+          "originalP": 0.3043297339531889,
+          "originalQ": 0.14276968062001225,
+          "selectedAttention": 0.17887126896190844,
+          "otherAttention": 0.18295812024734914,
+          "selectedMute": 0.4895833333333333,
+          "otherMute": 0.3854166666666667,
+          "selectedMuteDelta": -0.0374880115873075,
+          "otherMuteDelta": -0.06555094420839488,
+          "selectedFlip": 0.13541666666666666,
+          "otherFlip": 0.16666666666666666,
+          "selectedDonor": 0.14583333333333334,
+          "otherDonor": 0.1875,
+          "selectedP": 0.2682377534835811,
+          "selectedQ": 0.1652984582355815,
+          "otherP": 0.27573534634200736,
+          "otherQ": 0.1683764232085522,
+          "originalMargin": 0.8829466457051846,
+          "selectedMargin": 0.5743377936717783,
+          "otherMargin": 0.5343686401999245,
+          "selectedVsOriginal": 0.3086088520334063,
+          "otherVsOriginal": 0.3485780055052601,
+          "difference": -0.03996915347185374,
+          "donorDifference": -0.041666666666666664,
+          "muteContrast": -0.10416666666666667
+        }
+      },
+      "B": {
+        "state": "3ef9a296",
+        "selected": 1,
+        "stats": {
+          "accuracy": 0.90625,
+          "donorAccuracy": 0.9166666666666666,
+          "originalFoil": 0.041666666666666664,
+          "originalP": 0.6660314831478373,
+          "originalQ": 0.07859727718793072,
+          "selectedAttention": 0.20847402293778336,
+          "otherAttention": 0.21839146486793956,
+          "selectedMute": 0.7708333333333334,
+          "otherMute": 0.7291666666666666,
+          "selectedMuteDelta": -0.08999741684359253,
+          "otherMuteDelta": -0.16594747587527245,
+          "selectedFlip": 0.052083333333333336,
+          "otherFlip": 0.10416666666666667,
+          "selectedDonor": 0.07291666666666667,
+          "otherDonor": 0.052083333333333336,
+          "selectedP": 0.6234400300524957,
+          "selectedQ": 0.10178577004687507,
+          "otherP": 0.6226809546439629,
+          "otherQ": 0.1006048382543906,
+          "originalMargin": 3.453770369368916,
+          "selectedMargin": 3.108362171255673,
+          "otherMargin": 3.1156220747701204,
+          "selectedVsOriginal": 0.3454081981132428,
+          "otherVsOriginal": 0.3381482945987955,
+          "difference": 0.007259903514447312,
+          "donorDifference": 0.020833333333333332,
+          "muteContrast": -0.041666666666666664
+        }
+      },
+      "flags": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 1,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": 0
+      },
+      "conflict": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -1
+      },
+      "onsetA": null,
+      "onsetB": {
+        "step": 448,
+        "confirmed": 480,
+        "previous": 432
+      },
+      "first": 136,
+      "scores": {
+        "seenA": 0.625,
+        "seenB": 0.90625,
+        "heldA": 0.5,
+        "heldB": 0.875,
+        "gain": 0.35416666666666663,
+        "transfer": 0.047229056986301046,
+        "gapA": 0.125,
+        "gapB": 0.03125
+      }
+    },
+    {
+      "seed": 127,
+      "fork": {
+        "state": "9292257e",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.17708333333333334,
+          "donorAccuracy": 0.13541666666666666,
+          "originalFoil": 0.13541666666666666,
+          "originalP": 0.13685798115376302,
+          "originalQ": 0.12683858121376887,
+          "selectedAttention": 0.13524106622692975,
+          "otherAttention": 0.13922776739733914,
+          "selectedMute": 0.11458333333333333,
+          "otherMute": 0.19791666666666666,
+          "selectedMuteDelta": -0.004428635155400564,
+          "otherMuteDelta": -0.00448758170658346,
+          "selectedFlip": 0.09375,
+          "otherFlip": 0.03125,
+          "selectedDonor": 0.13541666666666666,
+          "otherDonor": 0.14583333333333334,
+          "selectedP": 0.13195247046811634,
+          "selectedQ": 0.13030101353648565,
+          "otherP": 0.13397020739647572,
+          "otherQ": 0.1294228508750008,
+          "originalMargin": 0.06354852791021888,
+          "selectedMargin": -0.0032528561569051817,
+          "otherMargin": 0.01970079776462323,
+          "selectedVsOriginal": 0.06680138406712406,
+          "otherVsOriginal": 0.043847730145595655,
+          "difference": 0.02295365392152841,
+          "donorDifference": -0.010416666666666666,
+          "muteContrast": 0.08333333333333333
+        }
+      },
+      "A": {
+        "state": "924b9b81",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.46875,
+          "donorAccuracy": 0.5625,
+          "originalFoil": 0.22916666666666666,
+          "originalP": 0.24485816918229264,
+          "originalQ": 0.17794597554742572,
+          "selectedAttention": 0.17524474033659013,
+          "otherAttention": 0.12385945504017097,
+          "selectedMute": 0.21875,
+          "otherMute": 0.3125,
+          "selectedMuteDelta": -0.06381406722203294,
+          "otherMuteDelta": -0.038358981047924054,
+          "selectedFlip": 0.375,
+          "otherFlip": 0.22916666666666666,
+          "selectedDonor": 0.4166666666666667,
+          "otherDonor": 0.23958333333333334,
+          "selectedP": 0.1794260056150876,
+          "selectedQ": 0.23476620389689465,
+          "otherP": 0.22150210003312085,
+          "otherQ": 0.18857531304326547,
+          "originalMargin": 0.4530995420451897,
+          "selectedMargin": -0.32193004838579026,
+          "otherMargin": 0.2585669927527003,
+          "selectedVsOriginal": 0.77502959043098,
+          "otherVsOriginal": 0.19453254929248942,
+          "difference": 0.5804970411384905,
+          "donorDifference": 0.17708333333333334,
+          "muteContrast": 0.09375
+        }
+      },
+      "B": {
+        "state": "7c171798",
+        "selected": 2,
+        "stats": {
+          "accuracy": 0.7604166666666666,
+          "donorAccuracy": 0.7916666666666666,
+          "originalFoil": 0.14583333333333334,
+          "originalP": 0.5588673183917684,
+          "originalQ": 0.15274668072787442,
+          "selectedAttention": 0.29174765255690244,
+          "otherAttention": 0.2949272798529516,
+          "selectedMute": 0.53125,
+          "otherMute": 0.4895833333333333,
+          "selectedMuteDelta": -0.15978250845924816,
+          "otherMuteDelta": -0.2004804771123164,
+          "selectedFlip": 0.2916666666666667,
+          "otherFlip": 0.21875,
+          "selectedDonor": 0.25,
+          "otherDonor": 0.17708333333333334,
+          "selectedP": 0.41256179541538746,
+          "selectedQ": 0.23596658432116605,
+          "otherP": 0.4473122562866876,
+          "otherQ": 0.2095617286956252,
+          "originalMargin": 2.2513048907276243,
+          "selectedMargin": 0.9960611614684846,
+          "otherMargin": 1.315276453315164,
+          "selectedVsOriginal": 1.2552437292591396,
+          "otherVsOriginal": 0.9360284374124603,
+          "difference": 0.31921529184667935,
+          "donorDifference": 0.07291666666666667,
+          "muteContrast": -0.041666666666666664
+        }
+      },
+      "flags": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0.5,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -0.5
+      },
+      "conflict": {
+        "original": 1,
+        "oldA": 1,
+        "oldB": 0,
+        "newA": 0,
+        "newB": 1,
+        "oldContrast": 1,
+        "newContrast": -1
+      },
+      "onsetA": null,
+      "onsetB": null,
+      "first": 136,
+      "scores": {
+        "seenA": 0.40625,
+        "seenB": 0.875,
+        "heldA": 0.40625,
+        "heldB": 0.71875,
+        "gain": 0.29166666666666663,
+        "transfer": -0.2612817492918112,
+        "gapA": 0,
+        "gapB": 0.15625
+      }
+    }
+  ],
+  "totalMs": 2603850.253292,
+  "summary": {
+    "fork": {
+      "accuracy": {
+        "mean": 0.21614583333333331,
+        "low": 0.19010416666666666,
+        "high": 0.23958333333333334,
+        "positive": 8
+      },
+      "donorAccuracy": {
+        "mean": 0.22395833333333334,
+        "low": 0.19140625,
+        "high": 0.25651041666666663,
+        "positive": 8
+      },
+      "originalFoil": {
+        "mean": 0.16276041666666669,
+        "low": 0.14583333333333331,
+        "high": 0.18229166666666666,
+        "positive": 8
+      },
+      "originalP": {
+        "mean": 0.1436689056835893,
+        "low": 0.13980927798383386,
+        "high": 0.14807460147982943,
+        "positive": 8
+      },
+      "originalQ": {
+        "mean": 0.13719010322053715,
+        "low": 0.1327463503763528,
+        "high": 0.1422047366565688,
+        "positive": 8
+      },
+      "selectedAttention": {
+        "mean": 0.14435258735978837,
+        "low": 0.13444616908351273,
+        "high": 0.15424743768695315,
+        "positive": 8
+      },
+      "otherAttention": {
+        "mean": 0.14521911432317816,
+        "low": 0.133233211120114,
+        "high": 0.15813997475819025,
+        "positive": 8
+      },
+      "selectedMute": {
+        "mean": 0.18359375,
+        "low": 0.15364583333333331,
+        "high": 0.21484374999999997,
+        "positive": 8
+      },
+      "otherMute": {
+        "mean": 0.18098958333333334,
+        "low": 0.15625,
+        "high": 0.20963541666666669,
+        "positive": 8
+      },
+      "selectedMuteDelta": {
+        "mean": -0.0046349441312625705,
+        "low": -0.006578915304461022,
+        "high": -0.00268792086901572,
+        "positive": 0
+      },
+      "otherMuteDelta": {
+        "mean": -0.005432808224481011,
+        "low": -0.009265442635159899,
+        "high": -0.0017813097108822875,
+        "positive": 1
+      },
+      "selectedFlip": {
+        "mean": 0.11328124999999999,
+        "low": 0.08463541666666666,
+        "high": 0.14453125,
+        "positive": 8
+      },
+      "otherFlip": {
+        "mean": 0.10416666666666667,
+        "low": 0.06901041666666667,
+        "high": 0.13932291666666669,
+        "positive": 8
+      },
+      "selectedDonor": {
+        "mean": 0.18489583333333331,
+        "low": 0.16015625,
+        "high": 0.2109375,
+        "positive": 8
+      },
+      "otherDonor": {
+        "mean": 0.19140625,
+        "low": 0.17187500000000003,
+        "high": 0.2096354166666667,
+        "positive": 8
+      },
+      "selectedP": {
+        "mean": 0.13912137052346116,
+        "low": 0.13496142461429464,
+        "high": 0.14374146312786015,
+        "positive": 8
+      },
+      "selectedQ": {
+        "mean": 0.141479135672306,
+        "low": 0.13710743955294905,
+        "high": 0.14603440677304952,
+        "positive": 8
+      },
+      "otherP": {
+        "mean": 0.13981669119875573,
+        "low": 0.13629188220469965,
+        "high": 0.14350868177351297,
+        "positive": 8
+      },
+      "otherQ": {
+        "mean": 0.14222505260990567,
+        "low": 0.136886746003996,
+        "high": 0.1480204251167611,
+        "positive": 8
+      },
+      "originalMargin": {
+        "mean": 0.03927562145463525,
+        "low": 0.006477870882160156,
+        "high": 0.07512550145247587,
+        "positive": 7
+      },
+      "selectedMargin": {
+        "mean": -0.0256161237972871,
+        "low": -0.054243433529336464,
+        "high": 0.0052242423735151524,
+        "positive": 1
+      },
+      "otherMargin": {
+        "mean": -0.023895537825107265,
+        "low": -0.05020196875966577,
+        "high": -0.0001118847878084724,
+        "positive": 4
+      },
+      "selectedVsOriginal": {
+        "mean": 0.06489174525192236,
+        "low": 0.0527903129183566,
+        "high": 0.07621978971747013,
+        "positive": 8
+      },
+      "otherVsOriginal": {
+        "mean": 0.06317115927974251,
+        "low": 0.03313993019006982,
+        "high": 0.1072687086386092,
+        "positive": 8
+      },
+      "difference": {
+        "mean": 0.0017205859721798338,
+        "low": -0.03740792720994553,
+        "high": 0.028098669984501612,
+        "positive": 6
+      },
+      "donorDifference": {
+        "mean": -0.006510416666666665,
+        "low": -0.0234375,
+        "high": 0.009114583333333334,
+        "positive": 2
+      },
+      "muteContrast": {
+        "mean": -0.002604166666666666,
+        "low": -0.03906250000000001,
+        "high": 0.0390625,
+        "positive": 3
+      }
+    },
+    "A": {
+      "accuracy": {
+        "mean": 0.4375,
+        "low": 0.3828125,
+        "high": 0.4947916666666667,
+        "positive": 8
+      },
+      "donorAccuracy": {
+        "mean": 0.48567708333333337,
+        "low": 0.43619791666666674,
+        "high": 0.5325520833333333,
+        "positive": 8
+      },
+      "originalFoil": {
+        "mean": 0.19791666666666669,
+        "low": 0.17057291666666669,
+        "high": 0.22526041666666666,
+        "positive": 8
+      },
+      "originalP": {
+        "mean": 0.2467553607377768,
+        "low": 0.22747443166042253,
+        "high": 0.2707729039258948,
+        "positive": 8
+      },
+      "originalQ": {
+        "mean": 0.16431216066794713,
+        "low": 0.15677284038918246,
+        "high": 0.17183619937889957,
+        "positive": 8
+      },
+      "selectedAttention": {
+        "mean": 0.1596588876635252,
+        "low": 0.14231521004557615,
+        "high": 0.1752020078026059,
+        "positive": 8
+      },
+      "otherAttention": {
+        "mean": 0.1329812137366512,
+        "low": 0.11779838788001484,
+        "high": 0.1505324618675985,
+        "positive": 8
+      },
+      "selectedMute": {
+        "mean": 0.28515625,
+        "low": 0.23697916666666669,
+        "high": 0.3502604166666667,
+        "positive": 8
+      },
+      "otherMute": {
+        "mean": 0.2981770833333333,
+        "low": 0.2526041666666667,
+        "high": 0.34114583333333337,
+        "positive": 8
+      },
+      "selectedMuteDelta": {
+        "mean": -0.05286445777090553,
+        "low": -0.07204395562516326,
+        "high": -0.038347318319045934,
+        "positive": 0
+      },
+      "otherMuteDelta": {
+        "mean": -0.049426254783398106,
+        "low": -0.05847131720839678,
+        "high": -0.038287583406136666,
+        "positive": 0
+      },
+      "selectedFlip": {
+        "mean": 0.24739583333333334,
+        "low": 0.203125,
+        "high": 0.2955729166666667,
+        "positive": 8
+      },
+      "otherFlip": {
+        "mean": 0.24348958333333334,
+        "low": 0.18619791666666669,
+        "high": 0.3072916666666667,
+        "positive": 8
+      },
+      "selectedDonor": {
+        "mean": 0.29296875,
+        "low": 0.2421875,
+        "high": 0.3424479166666667,
+        "positive": 8
+      },
+      "otherDonor": {
+        "mean": 0.2747395833333333,
+        "low": 0.23437499999999997,
+        "high": 0.32421875,
+        "positive": 8
+      },
+      "selectedP": {
+        "mean": 0.20733989391223123,
+        "low": 0.1885330630303724,
+        "high": 0.22963309151108416,
+        "positive": 8
+      },
+      "selectedQ": {
+        "mean": 0.198190412006585,
+        "low": 0.18562628105895074,
+        "high": 0.21191843029620322,
+        "positive": 8
+      },
+      "otherP": {
+        "mean": 0.21445895697671835,
+        "low": 0.19320597646468682,
+        "high": 0.23927002289568985,
+        "positive": 8
+      },
+      "otherQ": {
+        "mean": 0.1946057062143719,
+        "low": 0.1856561816583627,
+        "high": 0.20303422554667333,
+        "positive": 8
+      },
+      "originalMargin": {
+        "mean": 0.51069878154946,
+        "low": 0.39070958023497343,
+        "high": 0.6486054895785855,
+        "positive": 8
+      },
+      "selectedMargin": {
+        "mean": 0.05663922436982224,
+        "low": -0.10781043088294003,
+        "high": 0.23630993559360527,
+        "positive": 5
+      },
+      "otherMargin": {
+        "mean": 0.11375380266902843,
+        "low": -0.044072025818422844,
+        "high": 0.2932867570095065,
+        "positive": 4
+      },
+      "selectedVsOriginal": {
+        "mean": 0.45405955717963786,
+        "low": 0.362811195135843,
+        "high": 0.5678845908541916,
+        "positive": 8
+      },
+      "otherVsOriginal": {
+        "mean": 0.3969449788804316,
+        "low": 0.2989151811928726,
+        "high": 0.4960396040193397,
+        "positive": 8
+      },
+      "difference": {
+        "mean": 0.05711457829920619,
+        "low": -0.08931269742106451,
+        "high": 0.2340890014705413,
+        "positive": 4
+      },
+      "donorDifference": {
+        "mean": 0.018229166666666668,
+        "low": -0.033854166666666664,
+        "high": 0.07552083333333334,
+        "positive": 5
+      },
+      "muteContrast": {
+        "mean": 0.013020833333333332,
+        "low": -0.0390625,
+        "high": 0.06640625,
+        "positive": 4
+      }
+    },
+    "B": {
+      "accuracy": {
+        "mean": 0.7682291666666667,
+        "low": 0.6835937500000001,
+        "high": 0.8463541666666666,
+        "positive": 8
+      },
+      "donorAccuracy": {
+        "mean": 0.77734375,
+        "low": 0.7044270833333334,
+        "high": 0.8502604166666667,
+        "positive": 8
+      },
+      "originalFoil": {
+        "mean": 0.09114583333333333,
+        "low": 0.05078125,
+        "high": 0.13671875,
+        "positive": 8
+      },
+      "originalP": {
+        "mean": 0.5782051910551017,
+        "low": 0.5185768691265601,
+        "high": 0.6356655344161588,
+        "positive": 8
+      },
+      "originalQ": {
+        "mean": 0.11713466186116411,
+        "low": 0.0935646704042606,
+        "high": 0.1414135339615048,
+        "positive": 8
+      },
+      "selectedAttention": {
+        "mean": 0.3105407805002566,
+        "low": 0.21062722298059572,
+        "high": 0.4221505774742885,
+        "positive": 8
+      },
+      "otherAttention": {
+        "mean": 0.1560150868438844,
+        "low": 0.11095611697919595,
+        "high": 0.20573004904713343,
+        "positive": 8
+      },
+      "selectedMute": {
+        "mean": 0.5,
+        "low": 0.4140625,
+        "high": 0.59375,
+        "positive": 8
+      },
+      "otherMute": {
+        "mean": 0.6171875,
+        "low": 0.54296875,
+        "high": 0.69921875,
+        "positive": 8
+      },
+      "selectedMuteDelta": {
+        "mean": -0.2170431655750009,
+        "low": -0.3044653242214287,
+        "high": -0.1447075330436619,
+        "positive": 0
+      },
+      "otherMuteDelta": {
+        "mean": -0.12035732629664263,
+        "low": -0.16014112598677385,
+        "high": -0.07975005490673542,
+        "positive": 0
+      },
+      "selectedFlip": {
+        "mean": 0.4153645833333333,
+        "low": 0.26171875,
+        "high": 0.5807291666666667,
+        "positive": 8
+      },
+      "otherFlip": {
+        "mean": 0.20963541666666669,
+        "low": 0.14973958333333331,
+        "high": 0.2890625,
+        "positive": 8
+      },
+      "selectedDonor": {
+        "mean": 0.34635416666666663,
+        "low": 0.22916666666666666,
+        "high": 0.48046875,
+        "positive": 8
+      },
+      "otherDonor": {
+        "mean": 0.17447916666666666,
+        "low": 0.11328125,
+        "high": 0.24348958333333331,
+        "positive": 8
+      },
+      "selectedP": {
+        "mean": 0.35392448298041207,
+        "low": 0.2632168588752845,
+        "high": 0.44837360895243655,
+        "positive": 8
+      },
+      "selectedQ": {
+        "mean": 0.286806238488032,
+        "low": 0.2078460974522805,
+        "high": 0.3788841265840574,
+        "positive": 8
+      },
+      "otherP": {
+        "mean": 0.473112446075164,
+        "low": 0.4114238847289802,
+        "high": 0.5401769452935756,
+        "positive": 8
+      },
+      "otherQ": {
+        "mean": 0.17737787418726478,
+        "low": 0.13862243277669895,
+        "high": 0.21966401274919084,
+        "positive": 8
+      },
+      "originalMargin": {
+        "mean": 2.583843825571421,
+        "low": 2.1485135672246543,
+        "high": 3.0381646110639244,
+        "positive": 8
+      },
+      "selectedMargin": {
+        "mean": 0.5523984960039646,
+        "low": -0.3440019412034114,
+        "high": 1.4505608858438181,
+        "positive": 5
+      },
+      "otherMargin": {
+        "mean": 1.6810282034921329,
+        "low": 1.104426679727112,
+        "high": 2.2969455918325066,
+        "positive": 8
+      },
+      "selectedVsOriginal": {
+        "mean": 2.0314453295674566,
+        "low": 1.1068699311857317,
+        "high": 3.159574992027047,
+        "positive": 8
+      },
+      "otherVsOriginal": {
+        "mean": 0.9028156220792879,
+        "low": 0.5744783446398287,
+        "high": 1.2791709713677242,
+        "positive": 8
+      },
+      "difference": {
+        "mean": 1.1286297074881684,
+        "low": 0.23896580175157092,
+        "high": 2.3002677516678887,
+        "positive": 7
+      },
+      "donorDifference": {
+        "mean": 0.171875,
+        "low": 0.033854166666666664,
+        "high": 0.3372395833333333,
+        "positive": 6
+      },
+      "muteContrast": {
+        "mean": 0.1171875,
+        "low": 0.002604166666666666,
+        "high": 0.2513020833333333,
+        "positive": 5
+      }
+    },
+    "scores": {
+      "seenA": {
+        "mean": 0.55078125,
+        "low": 0.46484375,
+        "high": 0.62109375,
+        "positive": 8
+      },
+      "seenB": {
+        "mean": 0.828125,
+        "low": 0.7421875,
+        "high": 0.90234375,
+        "positive": 8
+      },
+      "heldA": {
+        "mean": 0.38671875,
+        "low": 0.34765625,
+        "high": 0.43359375,
+        "positive": 8
+      },
+      "heldB": {
+        "mean": 0.78125,
+        "low": 0.7109375,
+        "high": 0.85546875,
+        "positive": 8
+      },
+      "gain": {
+        "mean": 0.33072916666666663,
+        "low": 0.24739583333333331,
+        "high": 0.4218749999999999,
+        "positive": 8
+      },
+      "transfer": {
+        "mean": 1.0715151291889622,
+        "low": 0.12825997278393209,
+        "high": 2.3072953548432142,
+        "positive": 6
+      },
+      "gapA": {
+        "mean": 0.1640625,
+        "low": 0.08203125,
+        "high": 0.24609375,
+        "positive": 6
+      },
+      "gapB": {
+        "mean": 0.046875,
+        "low": -0.00390625,
+        "high": 0.09765625,
+        "positive": 5
+      }
+    },
+    "flags": {
+      "original": {
+        "mean": 1,
+        "low": 1,
+        "high": 1,
+        "positive": 8
+      },
+      "oldA": {
+        "mean": 0.875,
+        "low": 0.75,
+        "high": 0.96875,
+        "positive": 8
+      },
+      "oldB": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "positive": 0
+      },
+      "newA": {
+        "mean": 0.75,
+        "low": 0.65625,
+        "high": 0.84375,
+        "positive": 8
+      },
+      "newB": {
+        "mean": 1,
+        "low": 1,
+        "high": 1,
+        "positive": 8
+      },
+      "oldContrast": {
+        "mean": 0.875,
+        "low": 0.75,
+        "high": 0.96875,
+        "positive": 8
+      },
+      "newContrast": {
+        "mean": -0.25,
+        "low": -0.34375,
+        "high": -0.15625,
+        "positive": 0
+      }
+    },
+    "conflict": {
+      "original": {
+        "mean": 1,
+        "low": 1,
+        "high": 1,
+        "positive": 8
+      },
+      "oldA": {
+        "mean": 1,
+        "low": 1,
+        "high": 1,
+        "positive": 8
+      },
+      "oldB": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "positive": 0
+      },
+      "newA": {
+        "mean": 0,
+        "low": 0,
+        "high": 0,
+        "positive": 0
+      },
+      "newB": {
+        "mean": 1,
+        "low": 1,
+        "high": 1,
+        "positive": 8
+      },
+      "oldContrast": {
+        "mean": 1,
+        "low": 1,
+        "high": 1,
+        "positive": 8
+      },
+      "newContrast": {
+        "mean": -1,
+        "low": -1,
+        "high": -1,
+        "positive": 0
+      }
+    }
+  }
+}

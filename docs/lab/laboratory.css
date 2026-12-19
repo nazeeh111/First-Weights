@@ -411,3 +411,179 @@ button.score[aria-pressed=true],button.score:hover { border-color:var(--series);
 @media (prefers-reduced-motion:reduce) {
   .arches .pulse { animation:none; display:none }
 }
+
+/* Align the hit area and the visible token with the endpoint of each arc. */
+#rail [aria-current] { border-right:0 }
+#rail button { font-weight:500 }
+#rail button .icon { color:currentColor }
+button.letter { grid-template-columns:minmax(0,1fr); justify-content:stretch; justify-self:center;
+  width:min(100%,92px); padding:0 4% }
+button.letter bdi { transition:border-color .18s,background-color .18s,box-shadow .18s }
+button.letter[aria-pressed=true]:not(.query) bdi { box-shadow:0 0 22px color-mix(in srgb,var(--beam) 10%,transparent);
+  background:color-mix(in srgb,var(--beam) 16%,#10161a) }
+button.letter.query bdi { background:var(--beam); color:#0d1413; border-color:transparent }
+button.letter:disabled { opacity:1 }
+.signal .caption { font-weight:500 }
+#movie .stage-meta [data-action=design] { display:none }
+.prologue .preview-plot { display:grid; grid-template-columns:minmax(0,1fr) minmax(218px,25%); gap:44px; align-items:center }
+.prologue .timeline-box { margin-top:20px }
+.prologue .spark .sample { width:7px; height:7px; border-width:1px; opacity:.84 }
+.preview-readout { display:grid; gap:4px; border-left:1px solid var(--border); padding-left:28px }
+.preview-readout .caption { font-size:11px }
+.preview-readout strong { font:30px/1.25 var(--mono); color:var(--mint) }
+.preview-readout strong span { font-size:18px; color:var(--muted) }
+.preview-readout p { font-size:13px; color:var(--body) }
+.fragments { display:flex; gap:3px; margin-top:8px }
+.fragments i { height:14px; max-width:26px; flex:1; background:#343b42; border-radius:1px }
+.fragments .filled { background:var(--mint) }
+.guess.A,.guess.B { color:var(--text); background:color-mix(in srgb,var(--series) 7%,#14171b) }
+.guess .key { border:0; color:#111519; background:var(--series); font-size:16px; font-weight:600 }
+.stage-title>.spread { margin-bottom:20px }
+.signal .link { min-height:36px }
+#rail [aria-current] { border-right:none }
+.prologue .reel-head [data-action=toggleScore] { font-size:13px }
+#screen { min-width:0 }
+@media(min-width:1100px) and (max-height:840px) {
+  #screen { padding-top:16px }
+  .stage-title > .spread { margin-bottom:14px }
+  .stage-title { margin-bottom:18px }
+  .stage-title h1 { font-size:42px }
+  .stage-title p { font-size:16px; margin-top:6px }
+  .signal { padding-top:16px; min-height:344px }
+  .wager-panel,.score-panel { padding-block:20px }
+  .arches { height:90px }
+  .guess-options { margin-block:16px 12px }
+  .reel { padding-block:12px 16px; margin-top:12px }
+  .spark { height:64px }
+}
+@media(max-width:900px) {
+  .prologue .preview-plot { gap:26px; grid-template-columns:minmax(0,1fr) 192px }
+  .preview-readout { padding-left:18px }
+  .fragments { gap:2px }
+}
+@media(max-width:720px) {
+  .stage-title>.spread { margin-bottom:12px }
+  .stage-title p { font-size:14px }
+  #movie .stage-meta [data-action=design] { display:flex }
+  .signal { min-height:242px }
+  .signal-head .caption { font-size:10px }
+  .wager-panel .caption { display:none }
+  .wager-panel { padding-block:14px 12px }
+  .wager-panel h2 { margin-top:0; font-size:21px }
+  .wager-panel p { font-size:14px; margin-top:6px }
+  .guess-options { grid-template-columns:repeat(2,minmax(0,1fr)); margin-block:12px 10px }
+  button.guess { flex-direction:row; flex-wrap:wrap; justify-content:flex-start; align-content:center; padding:12px; gap:7px 10px; min-height:66px }
+  button.guess .icon { display:none }
+  button.guess b { order:3; width:100%; font-size:14px }
+  .guess .key { width:22px; height:22px; font-size:14px }
+  .guess code { font-size:14px }
+  .wager-bottom { gap:0 }
+  .wager-bottom .link { min-height:34px }
+  .prologue .preview-plot { grid-template-columns:minmax(0,1fr); gap:18px }
+  .preview-readout { display:flex; flex-wrap:wrap; gap:6px 16px; padding:10px 0 0; margin-top:6px; align-items:baseline; border-left:none; border-top:1px solid var(--border) }
+  .preview-readout .caption { display:none }
+  .preview-readout strong { font-size:20px }
+  .preview-readout strong span { font-size:15px }
+  .preview-readout p { font-size:12px }
+  .fragments { width:100%; margin-top:2px }
+  .fragments i { height:9px }
+  #screen { scroll-margin-bottom:72px }
+  html { scroll-padding-bottom:78px }
+  .deck .signal-caption .link { font-size:12px; min-height:28px }
+  .signal-caption [data-action=aboutHeads] .icon { display:none }
+  .deck .signal-caption { padding-block:4px; gap:3px }
+}
+@media(max-width:420px) {
+  .signal-caption [data-action=aboutHeads] { font-size:0 !important; width:29px }
+  .signal-caption [data-action=aboutHeads] .icon { display:inline-block }
+  .letter bdi { font-size:22px }
+  button.guess { padding:10px; gap:6px }
+  button.guess b { font-size:13px }
+  .wager-bottom .small { font-size:11px }
+}
+@media(max-width:370px) {
+  .signal-caption [data-action=aboutHeads] { width:22px }
+  button.guess b { font-size:12px }
+  .signal { min-height:220px }
+}
+
+/* Compare clean and edited predictions together. Original weights are the
+   common reference in every row, including when a patch is displayed. */
+.causality { padding-block:24px 28px; border-top:1px solid var(--border); scroll-margin:18px }
+.causality > .spread h2,.study-block h2 { font-size:clamp(22px,2.2vw,28px); letter-spacing:-.038em; line-height:1.2 }
+.causality p,.study-block p { max-width:86ch; margin-block:12px; font-size:15px }
+.causality .small { font-size:13px }
+.causality bdi,.study-block bdi { font-family:var(--mono) }
+.causality .patch-table .small { margin-bottom:0 }
+.causal-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.9fr); gap:clamp(22px,4vw,60px); margin-top:20px }
+.donor-row,.patch-labels { display:grid; grid-template-columns:1.3fr 1.1fr .55fr .78fr .78fr; align-items:center; text-align:left;
+  gap:10px; padding:8px 12px; width:100% }
+.patch-labels { font-size:12px; color:var(--muted) }
+.donor-row { min-height:48px; background:var(--surface); border:1px solid var(--border); margin-block:7px; font-size:14px }
+.donor-row bdi { letter-spacing:.08em; font-size:14px; white-space:nowrap }
+.donor-row bdi:nth-child(3) { font-size:17px; text-align:center }
+.patch-labels span:nth-child(3) { text-align:center }
+.donor-row em { color:var(--b); font-style:normal; border-bottom:1px solid var(--b) }
+.donor-row[aria-pressed=true],.donor-row:hover { color:white; background:#1b2927; border-color:#4c8675 }
+.donor-row span:nth-child(n+4),.patch-labels span:nth-child(n+4) { text-align:right }
+.donor-row span:nth-child(n+4) { position:relative; font:14px/2 var(--mono); padding-right:4px; isolation:isolate }
+.donor-row span:nth-child(n+4)::after { content:""; position:absolute; left:0; top:0; bottom:0; z-index:-1; width:var(--mass); background:#86bbff2b }
+.donor-row span:nth-child(5)::after { background:#ff9b7329 }
+.impact-chart { margin-block:0 12px }
+.impact-chart .spark { height:120px; margin:18px 12px 24px 46px; width:auto }
+.impact-chart .read-line { height:100% }
+.impact-chart .link { color:var(--mint); font-size:13px }
+.impact-chart p.small { margin:0 }
+.impact-chart .legend .shared { --series:var(--mint) }
+.impact-chart .legend { font-size:12px }
+.impact-chart .trace.B { stroke-dasharray:5 3 }
+.signal-caption [data-action=why] { color:var(--beam) }
+.study-block { padding:28px 0; border-top:1px solid var(--border) }
+.study-block h3 { font-size:19px; margin-top:10px }
+.study-block .tabs { margin-bottom:20px }
+.study-block .actions { margin-top:16px; gap:16px }
+.study-block .actions a { color:var(--mint) }
+.study-block .lower { gap:clamp(24px,4vw,56px); margin-block:20px }
+.study-block .lower > * { min-width:0 }
+.study-block .selected { background:#192924 }
+.seed-plot { display:grid; gap:4px; margin:22px 0 0 }
+.seed-plot button { display:grid; grid-template-columns:74px minmax(48px,1fr) 75px; box-sizing:border-box; text-align:left; gap:8px; padding:4px 10px }
+.seed-plot button code { text-align:right }
+.seed-bar { position:relative; height:100% }
+.seed-bar::before { content:""; position:absolute; height:calc(100% + 8px); top:-4px; left:50%; width:1px; background:#78838c }
+.seed-bar i { position:absolute; height:10px; top:calc(50% - 5px); min-width:1px; background:var(--series) }
+.seed-plot button[aria-pressed=true] { background:#192724; color:white; border:1px solid #48635b }
+.bar-labels { display:flex; color:var(--muted); font-size:12px; gap:18px; justify-content:center; margin-top:4px }
+.seed-card { padding:26px; border-radius:12px; border:1px solid var(--border); background:var(--surface); align-self:center }
+.seed-card h3 { font-size:22px; letter-spacing:-.025em; text-wrap:balance }
+.seed-card .caption { color:var(--mint) }
+.paired-dots { margin-block:12px }
+.paired-dots .difference { height:46px }
+.paired-dots .difference > span:first-child { text-transform:capitalize }
+.causal-layout .actions .link:first-child { color:var(--mint) }
+@media (max-width:1040px) {
+  .causal-layout { grid-template-columns:minmax(0,1.05fr) minmax(0,.9fr); gap:24px }
+  .donor-row,.patch-labels { gap:5px; padding-inline:8px; font-size:13px }
+  .donor-row bdi { letter-spacing:.03em; font-size:13px }
+  .donor-row span:nth-child(n+4) { font-size:12px }
+  .causality .actions { flex-wrap:wrap }
+}
+@media (max-width:900px) {
+  .causal-layout,.study-block .lower { grid-template-columns:minmax(0,1fr) }
+  .study-block .lower { gap:12px }
+  .impact-chart .spark { height:100px }
+  .seed-card { padding:18px }
+}
+@media (max-width:600px) {
+  .causality .actions { gap:6px }
+  .causality p,.study-block p { font-size:14px }
+  .causality p.small { font-size:12px }
+  .causality .link { font-size:13px }
+  .donor-row,.patch-labels { grid-template-columns:1.05fr 1fr .48fr .72fr .72fr; gap:5px; padding-inline:6px; font-size:12px }
+  .donor-row bdi { font-size:12px }
+  .donor-row span:nth-child(n+4) { font-size:11px; padding-right:1px }
+  .causality .head-buttons button,.causality .side-buttons button { font-size:11px; padding-inline:5px }
+  .impact-chart .spark { height:92px }
+  .seed-plot button { grid-template-columns:64px 1fr 64px; padding-inline:5px; font-size:12px }
+  .study-block .actions { gap:10px }
+}

@@ -9,10 +9,10 @@ export const guided = data => !!data && !!data.readings && ['copy', 'flags', 'co
 
 const copy = {
   title: 'When does it learn to copy?',
-  lead: 'A transformer sees repeating letters. Can it finish a loop it’s never seen before?',
+  lead: 'Watch a tiny transformer learn from random weights. Can it finish a loop it’s never seen before?',
   wager: 'Which branch learns faster?',
-  why: 'At step 128 the model splits in two. Both see the same letters in the same order. Only the learning rate changes.',
-  judge: 'Lower average loss on held-out text wins.',
+  why: 'At step 128 we copy the model. Same letters, same order. Only the learning rate changes.',
+  judge: 'Lower average loss on unseen text wins.',
   labels: ['Smaller updates', 'Larger updates'],
   short: ['Rate 0.001', 'Rate 0.005']
 }
@@ -149,7 +149,9 @@ export function signal({ key, spec, vocab, prompt, before, after, lens, enabled,
     <div class="spread signal-head"><span class="caption"><i></i>${after ? 'Original attention' : 'Attention'}<span class="optional"> · ${shared ? 'Shared' : 'Branch ' + side}</span></span>${headButtons(spec, lens)}</div>
     <div class="arc-viewport"><div class="arc-inner" style="--slots:${ids.length}">${arcs(weights, ids, vocab, selected, enabled)}</div></div>
     <div class="spread signal-caption"><span>${explain}</span>
-    ${film ? button('aboutHeads', 'Read the arcs', 'guide', 'link') : button('prompt', 'Edit prompt', null, 'link')}</div>
+    ${film ? button('aboutHeads', 'Read the arcs', 'guide', 'link') : '<div class="actions">' +
+        (key === 'copy' && prompt === 'BEACHBE' ? button('why','Why this letter?', 'target', 'link') : '') +
+        button('prompt', 'Edit prompt', null, 'link') + '</div>'}</div>
     <div class="base-strip">${topReadout(after || before, vocab, after, target)}
       ${!film ? (after ? button('undo', 'Restore', 'undo', 'secondary') :
         '<div class="actions">' + button('mute', 'Mute head', null, 'secondary') +
@@ -208,7 +210,7 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
         const point = scoreAt(readings, s, step)
         const probe = j && b ? b : a
         const score = field => !point?.[field] ? '—' : point[field].correct + '<small>/' + point[field].total + '</small>'
-        return button('side', '<span>' + chip(s) + '<small>' + line.short[j] + '</small></span><bdi>' +
+        return button('side', '<span>' + chip(s) + '<small>' + (key === 'copy' ? 'Rate ' + config['rate' + s] : line.short[j]) + '</small></span><bdi>' +
           token(vocab[probe.top]) + '</bdi><span>' + score('main') + '</span><span>' + score('other') + '</span>',
           null, 'score ' + s, 'data-side="' + s + '" aria-label="Inspect branch ' + s + '" aria-pressed="' + (s === chosen) + '"')
       }).join('')}
@@ -242,7 +244,7 @@ function spark(readings, max, fork, step, hidden, film, field) {
     </svg>
     <span class="y-top">100%</span><span class="y-bottom">0%</span>
     ${fork < max ? `<i class="fork-line" style="left:${edge}%"><span>Fork · ${fork}</span></i>` : ''}
-    ${hidden ? `<div class="unknown" style="left:${edge}%"><span>Choose a branch to reveal the rest</span></div>` : ''}
+    ${hidden ? shared.map(point => stroke('shared sample', point)).join('') : ''}
     <i class="read-line" style="left:${x(step) / 10}%"></i>
     ${step <= fork ? stroke('shared', scoreAt(readings, 'A', step)) : tracks.map(s => stroke(s, scoreAt(readings, s, step))).join('')}
   </div>`
@@ -250,20 +252,21 @@ function spark(readings, max, fork, step, hidden, film, field) {
 
 function reel({ config, step, end, playing, readings, score, hidden, film, busy, field, waiting }) {
   const finish = config.warmup + config.updates
-  const max = hidden || film || busy ? finish : end
+  const max = hidden ? config.warmup : film || busy ? finish : end
   const limit = hidden ? config.warmup : end
   const choose = !film && !busy
   const onset = readings.B.onset
-  const timeline = spark(readings, max, config.warmup, step, hidden, film, field)
+  const timeline = spark(readings, max, config.warmup, step, hidden, film && !hidden, field)
+  const preview = scoreAt(readings, 'A', step)?.[field]
   const jumps = choose ? [
     [0, 'Random weights'], [config.warmup, 'Fork'],
     [score?.first && score.first + config.warmup, 'First disagreement', 'first'],
     [onset?.step, (readings.id === 'copy' ? 'B copies' : 'Old code') + ' ≥75%', 'onset'],
     [end, 'End', 'last']
   ].filter(([at]) => at != null && at <= end) : []
-  return `<section class="reel">
+  return `<section class="reel${hidden ? ' prologue' : ''}">
     <div class="spread reel-head">
-      <div class="actions"><h2>Training history</h2>
+      <div class="actions"><h2>${hidden ? 'Before the fork' : 'Training history'}</h2>
         ${button('toggleScore', esc(field === 'main' ? readings.label : readings.other) + ' · accuracy ' + icon('down'), null, 'link')}
       </div>
       <div class="actions">${hidden ? button('seed', playing ? 'Pause' : 'Replay to fork', playing ? 'pause' : 'undo', 'link') :
@@ -277,11 +280,19 @@ function reel({ config, step, end, playing, readings, score, hidden, film, busy,
         <span class="step-count">Step <strong id="step">${step}</strong> / ${max}</span>
       </div>
     </div>
+    <div class="preview-plot">
     <div class="timeline-box">
       ${timeline}
       <input type="range" id="${film ? 'film-scrub' : 'scrub'}" aria-label="Training step" min="0" max="${limit}"
         step="${film ? readings.interval : 1}" value="${step}" style="--amount:${step * 100 / Math.max(1, limit)}%;width:${limit * 100 / Math.max(1, max)}%" ${busy ? 'disabled' : ''}>
-      <span class="tick-left">0 <span>· Random weights</span></span><span class="tick-right">${max}</span>
+      <span class="tick-left">0 <span>· Random weights</span></span><span class="tick-right">${hidden ? 'Fork · ' : ''}${max}</span>
+    </div>
+    ${hidden ? `<div class="preview-readout">
+      <span class="caption">Correct next tokens</span>
+      <strong>${preview?.correct ?? 0}<span> / ${preview?.total ?? 0}</span></strong>
+      <p>${field === 'main' ? (readings.id === 'copy' ? 'Letters in new loops' : 'Original code') : esc(readings.other)} · step ${step}</p>
+      <div class="fragments" aria-hidden="true">${Array.from({length:preview?.total ?? 0}, (_,i) => '<i' + (i < preview.correct ? ' class="filled"' : '') + '></i>').join('')}</div>
+    </div>` : ''}
     </div>
     ${jumps.length ? '<div class="jumps">' + jumps.map(([n, label, action]) =>
       button(action || 'jump', label + ' <code>' + n + '</code>', null, '', 'data-step="' + n + '" aria-pressed="' + (step === n) + '"')).join('') + '</div>' : ''}

@@ -1,4 +1,5 @@
 
+import { change, publicMode } from './donor.js'
 import { recipe, lessons } from './lessons.js'
 import { esc, button, icon, field } from './ui.js'
 import { movieFor, filmView, stageTitle, lens } from './stage.js'
@@ -6,28 +7,21 @@ import { movieFor, filmView, stageTitle, lens } from './stage.js'
 // A URL describes only an allowlisted public recording at a bounded step.
 // It cannot supply data, prompts, executable expressions or arbitrary edits.
 export function route(hash) {
-  const match = /^#(copy|flags|conflict|sky)(?:\/(\d{1,3})\/([AB])\/([12])\/([12])\/(view|mute|swap))?$/.exec(hash)
+  const match = /^#(copy|flags|conflict|sky)(?:\/(\d{1,3})\/([AB])\/([12])\/([12])\/(view|mute|swap|control))?$/.exec(hash)
   if (!match) return { key: 'copy' }
   const [, key, n, side, layer, head, effect] = match
   if (!n) return { key }
   const { warmup, updates, spec } = recipe(key)
-  if (+n > warmup + updates || +layer > spec.layers || +head > spec.heads || (effect === 'swap' && key !== 'copy')) return { key }
+  if (+n > warmup + updates || +layer > spec.layers || +head > spec.heads || (['swap','control'].includes(effect) && key !== 'copy')) return { key }
   return { key, step: Number(n), side, layer: layer - 1, head: head - 1, effect }
 }
 
 export function permalink(key, step, lens, edit) {
-  const mode = edit?.kind === 'head' && edit.side === lens.side && edit.head === lens.head && edit.layer === lens.layer ? 'mute' :
-    key === 'copy' && edit?.kind === 'activation' && edit.stage === 'head' && edit.donor === 'BECAHBE' && edit.position == null &&
-    edit.side === lens.side && edit.head === lens.head && edit.layer === lens.layer && edit.channel == null ? 'swap' : 'view'
+  const mode = publicMode(lens, edit)
   return '#' + [key, step, lens.side, lens.layer + 1, lens.head + 1, mode].join('/')
 }
 
-export function interventionFor(lens, mode) {
-  const { side, layer, head } = lens
-  if (mode === 'mute') return { kind: 'head', side, layer, head }
-  if (mode === 'swap') return { kind: 'activation', stage: 'head', side, layer, head, donor: 'BECAHBE' }
-  return null
-}
+export const interventionFor = change
 
 export function shareForm(key, step, lens, edit, fixed) {
   const hash = permalink(key, step, lens, fixed ? edit : null)
@@ -77,7 +71,7 @@ export function stepMovie(m, lens, field, scrub = false) {
     // Preserve the original input and its pointer capture for a continuous drag.
     const template = document.createElement('template')
     template.innerHTML = next
-    for (const selector of ['.signal', '.score-panel', '.spark', '.reel-head']) {
+    for (const selector of ['.signal', '.score-panel', '.spark', '.reel-head', '.preview-readout']) {
       box.querySelector(selector)?.replaceWith(template.content.querySelector(selector))
     }
     const input = box.querySelector('#film-scrub')

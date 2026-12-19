@@ -156,7 +156,9 @@ export function studyView(data, study, report) {
   const methodLabels = { history: 'Learn from history', fresh: 'Fresh search', previous: 'Best previous rate', fixed: 'Fixed 0.01' }
   const best = local.reduce((a, b) => !a || b.gain > a.gain ? b : a, null)
   const cost = local.reduce((s, r) => s + r.cost.totalMs + r.decisionMs, 0)
-  return `${title('Local research', 'Let a controller try learning rates on the current text. It keeps both improvements and failures, then recommends a rate for a matched fork.')}
+  return `<div class="spread intro"><h1>Local research</h1>
+    ${button('researchResults', 'Lab findings', 'lab', 'secondary', busy ? 'disabled' : '')}
+    <p>Try learning rates on the current text. The controller keeps both improvements and failures, then recommends a rate for a matched fork.</p></div>
     <div class="lower forms"><section>
       <h2>${esc(data.config.title)}</h2>
       <form id="study-form">
@@ -194,8 +196,9 @@ export function studyView(data, study, report) {
       <p>The selection uses gain from each trial’s own starting loss. Trials use different starts. Recheck the recommendation with a fixed start against 0.01. This comparison uses the viewer’s held-out windows.</p>
       ${button('testRate', 'Compare from scratch', 'fork', 'primary', busy ? 'disabled' : '')}` : '<p>No completed trials in this search.</p>'}
     </section></div>
-    <section class="paper"><div class="spread"><h2>Does history transfer?</h2>
+    <section class="paper"><div class="spread"><h2>Does history transfer? · First study</h2>
     <a target="_blank" rel="noopener" href="https://github.com/nazeeh111/First-Weights/tree/main/results">Raw results ${icon('external')}</a></div>
+    <p>The follow-up uses six more setups with disjoint full contexts. ${button('researchResults','Compare both studies','arrow','link',busy ? 'disabled' : '')}</p>
     ${report ? studyEvidence(report) :
       '<p>The paired study measures held-out learning on unseen synthetic setups. See the repository for the protocol and measurements.</p>'}
     </section>`

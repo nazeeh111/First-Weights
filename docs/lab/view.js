@@ -2,6 +2,7 @@ import { button, iconButton, icon, fmt, num, signed, pct, seconds, esc, chip, fu
   choices, token, select, number, field } from './ui.js'
 import { distribution, heatmap } from './chart.js'
 
+import { causalPanel } from './causality.js'
 import { catalogue, guided, stageTitle, playbackBar, stageBody, metadata } from './stage.js'
 import { attentionPanel, editStatus, weightPanel, updateGroups, testsPanel, examplesPanel } from './inspectors.js'
 
@@ -17,7 +18,7 @@ export function header(page, data, busy, hidden, movie) {
   const ready = lab && !movie && !!data
   return `<div class="header-inner">
     <a class="brand" href="#lab" data-action="lab"><img src="assets/mark.svg" alt=""><strong>First Weights</strong></a>
-    ${navigation(page)}
+    ${navigation(page === 'findings' ? 'study' : page)}
     <div class="actions">
     ${lab && (data || movie) ? `<span class="state"><i></i>${origin} · ${movie || data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span>
       <span class="sr-only">${esc(movie?.config.title || data.config.title)}</span>
@@ -247,7 +248,7 @@ export function inspector(data, items, options) {
     <button class="primary">Generate both</button>${button('compare', 'Find first difference', 'target', 'secondary')}</form>
     <div id="generated" role="status"></div>`
   const previous = atFirst && pos > 0 ? data.vocab[timeline.A[step - 1].top] : null
-  return `<section class="analysis">
+  return `${lesson ? causalPanel(data, items, lens, step, intervention) : ''}<section class="analysis">
       <div class="spread"><h2>${status} · step ${step}</h2>
       ${atFirst ? button('prev', 'Last agreement', 'prev', 'link') : ''}</div>
       <div class="readout">

@@ -21,10 +21,15 @@ jobs:
         run: |
           node scripts/proofs.mjs
           node scripts/record.mjs
+          node scripts/impacts.mjs
       - name: Check published study
         run: node scripts/check-results.mjs
       - name: Validate histories, decisions, budgets and uncertainty on the disjoint splits
         run: node research/novel/analyze.mjs
+      - name: Recalculate activation interventions and paired uncertainty
+        run: |
+          node research/analyze-mechanism.mjs
+          node research/analyze-control.mjs
       - name: Exercise the browser UI in a temporary profile
         if: ${{ !cancelled() }}
         run: node scripts/workflow.mjs

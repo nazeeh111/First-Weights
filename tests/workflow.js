@@ -180,6 +180,14 @@ async function signature() {
     await paint()
   }
   await fits('copy recording')
+  frame.style.width = '390px'
+  frame.style.height = '844px'
+  await paint()
+  check(['guessA','guessB'].every(key => control(key).getBoundingClientRect().bottom <= find('#rail').getBoundingClientRect().top),
+    'both choices visible above phone navigation')
+  frame.style.width = '1240px'
+  frame.style.height = '900px'
+  await paint()
   set('#film-scrub', 0)
   check(find('#step').textContent === '0', 'shared replay reaches random initialization')
   set('#film-scrub', 128)
@@ -216,6 +224,24 @@ async function signature() {
   click('close')
   click('undo')
   await until(() => ready() && strip() === original, 'donor restored')
+  find('[data-mode="control"]').click()
+  await until(() => ready() && control('undo'), 'negative control patch')
+  check(find('.prediction-line bdi').textContent === 'A' && strip().includes('85.2%'), 'nearby swap preserves A')
+  click('undo')
+  await until(() => ready() && strip() === original, 'control restored')
+  click('researchResults')
+  await until(() => control('resultSeed') && control('runSeed'), 'multi-seed research')
+  check(find('.seed-card').textContent.includes('Seed 29') && find('.seed-card').textContent.includes('other head'),
+    'negative seed is visible')
+  find('[data-group="control"]').click()
+  await until(() => find('.seed-card').textContent.includes('Seed 79'), 'matched swap results')
+  set('#scoring', 'full')
+  set('#comparator', 'previous')
+  await until(() => find('main').textContent.includes('-0.0341'), 'full context effect')
+  check(doc().querySelectorAll('.paired-dots i').length === 72, 'all disjoint transfer pairs')
+  await fits('public findings')
+  click('lab')
+  await until(() => ready() && find('.prediction-line') && strip() === original, 'return from evidence')
   click('attention')
   await until(() => ready() && find('.attn-grid'), 'attention math')
   click('patch')
@@ -432,6 +458,7 @@ async function run() {
   await until(() => ready() && find('#step').textContent === '76', 'return to untouched parent')
   click('new')
   set('#source', 'private')
+  choose('tests', 'αβγ\nblue')
   set('#corpus', 'αβγ blue ocean.\n'.repeat(15))
   choose('prompt', 'αβ')
   choose('warmup', 0)
@@ -464,6 +491,9 @@ async function run() {
   upload('#import', file.name, file.text)
   await until(() => ready() && find('#bar').textContent.includes('Restored'), 'import own JSON')
   check(find('.prompt-line').textContent.includes('αβ'), 'file import recovers private run')
+  click('tests')
+  await until(() => ready() && control('challenge'), 'authored tests after recovery')
+  check(doc().querySelectorAll('[data-action="challenge"]').length === 2, 'all user challenges restored')
   click('study')
   await until(() => find('#study-form'), 'local controller')
   choose('rounds', 2)

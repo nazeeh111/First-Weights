@@ -7,6 +7,7 @@ import { stored, download } from './storage.js'
 import { $, esc, button, iconButton, icon, select, field, number, kb, num, pct, fmt, token } from './ui.js'
 import { lens as makeLens, guided, playbackBar, stageBody, isFeature } from './stage.js'
 import { freshMovie, filmLayout, stepMovie, stepFrame, nudge, route, shareForm, interventionFor, arcsHelp, design } from './guided.js'
+import { findings, findingsView } from './findings.js'
 import { patchForm, channels, exampleForm } from './inspectors.js'
 import { customTests, recipe } from './lessons.js'
 import { header, viewer, inspector, livePanel } from './view.js'
@@ -19,6 +20,8 @@ const pageRoot = $('#screen'), dialog = $('#dialog')
 let data, client, page = 'lab', pos = 0, hidden = true, playing = false, busy = false, dirty = false
 let prompt = '', tab = 'tokens', metric = 'loss', intervention = null, items, loading = false
 let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, history, report
+const results = { group: 'heads', seed: 29, comparator: 'fresh', full: false }
+let selectedStudyHead = null
 let movie, returnMovie, lens, fieldShown = 'main', playTimer, jumpOnLoad, returnTo
 let studyClient, importing, revision = 0, saving = false
 const study = { local: [], extra: [], prior: [], busy: false, kept: false, options: null, imported: false }
@@ -115,6 +118,8 @@ function resetView(value, mode, from = null) {
   returnMovie = null
   hidden = mode === 'recorded' && !guided(data)
   clearLens()
+  if (selectedStudyHead != null && data.lesson === 'copy') lens.head = selectedStudyHead
+  selectedStudyHead = null
   pos = clamp(from ?? (hidden ? 0 : data.done && !guided(data) && data.timeline.verdict?.first ? data.timeline.verdict.first : data.timeline.end))
   page = 'lab'
   display()
@@ -477,6 +482,13 @@ function togglePlayback() {
   }, 230)
 }
 
+async function drawResults(focus) {
+  const info = await findings()
+  if (page !== 'findings') return
+  pageRoot.innerHTML = findingsView(info, results)
+  if (focus) $(focus)?.focus({ preventScroll: true })
+}
+
 async function navigate(next) {
   if (movie && next === 'lab') return
   if (movie && loading) {
@@ -512,6 +524,10 @@ async function navigate(next) {
   if (page === 'lab') display()
   if (page === 'new') { pageRoot.innerHTML = newRun(); estimate() }
   if (page === 'guide') pageRoot.innerHTML = guide()
+  if (page === 'findings') {
+    pageRoot.innerHTML = '<h1>Lab findings</h1><p role="status">Opening the published measurements…</p>'
+    await drawResults()
+  }
   if (page === 'files') {
     pageRoot.innerHTML = files()
     try {
@@ -764,6 +780,30 @@ const actions = {
     returnTo = guided(data) ? '#spotlight' : '#inspector'
     focusPrompt(row.prompt)
   },
+  donor: el => applyEdit(interventionFor(lens, el.dataset.mode)),
+  impactStep: el => {
+    stopPlayback()
+    go(Number(el.dataset.step) - data.timeline.base)
+  },
+  backToSignal: () => $('#spotlight')?.scrollIntoView({ block: 'start' }),
+  why: () => $('#causality')?.scrollIntoView({ block: 'start' }),
+  researchResults: () => navigate('findings'),
+  resultGroup: el => {
+    results.group = el.dataset.group
+    results.seed = results.group === 'heads' ? 29 : 79
+    return drawResults('[data-action="resultGroup"][aria-pressed="true"]')
+  },
+  resultSeed: el => {
+    results.seed = Number(el.dataset.seed)
+    return drawResults('[data-action="resultSeed"][aria-pressed="true"]')
+  },
+  runSeed: el => replaceCurrent(() => {
+    selectedStudyHead = Number(el.dataset.head)
+    const config = recipe('copy')
+    config.spec.seed = Number(el.dataset.seed)
+    config.title += ' · seed ' + config.spec.seed
+    return train('new', { config, train: true, backend:'cpu' })
+  }),
   share: () => show('Share this step', shareForm(data.lesson, parentStep(), lens, intervention, prompt === fixed())),
   copyLink: async () => {
     const input = $('#share-link')
@@ -908,7 +948,7 @@ document.addEventListener('click', event => {
   const chart = event.target.closest('.spark')
   if (chart && !busy && !movie?.waiting) {
     const bounds = chart.getBoundingClientRect()
-    const max = movie ? movie.frames.at(-1).step : data.timeline.base + data.timeline.end
+    const max = movie ? (movie.hidden ? movie.config.warmup : movie.frames.at(-1).step) : data.timeline.base + data.timeline.end
     const step = Math.max(0, Math.round(max * (event.clientX - bounds.left) / bounds.width))
     stopPlayback()
     if (movie) {
@@ -932,7 +972,7 @@ document.addEventListener('click', event => {
     if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
       stopPlayback()
       tab = key
-      if (el.closest('#spotlight, .details-panel')) returnTo = '#inspector'
+      if (el.closest('#spotlight, .details-panel')) returnTo = '.analysis'
       if (intervention?.kind === 'rate' && tab !== 'tokens') intervention = null
       refreshTop()
       read()
@@ -1005,6 +1045,11 @@ document.addEventListener('input', ({ target }) => {
 
 document.addEventListener('change', ({ target }) => {
   const changed = async () => {
+    if (target.id === 'comparator' || target.id === 'scoring') {
+      results.comparator = $('#comparator').value
+      results.full = $('#scoring').value === 'full'
+      return drawResults('#' + target.id)
+    }
     if (target.id === 'tensor') return observe({ index: Number(target.value) })
     if (target.id === 'focus') return observe({ focus: Number(target.value) }, false)
     if (target.id === 'patch-mode') {

@@ -3,6 +3,7 @@ import { batchFor } from '../engine/branches.js'
 import { weightTrace, attentionTrace, combinations, intervene } from '../engine/microscope.js'
 import { meter } from '../engine/meters.js'
 import { exchangeRate } from '../engine/intervene.js'
+import { donorTest } from './donor.js'
 import { expectedFor } from './lessons.js'
 
 const treatmentOf = (exp, track) => exp.pairs.find(p => p.A === track || p.B === track)?.treatment
@@ -70,6 +71,9 @@ export async function inspect(exp, { at, prompt, intervention, side: selected = 
     }
     if (tab === 'tests' && goals) item.tests = challengeResults(engine, state, goals, edit)
     if (side !== selected) continue
+    if (goals?.id === 'copy' && prompt === 'BEACHBE' && engine.spec.context >= 7) {
+      item.donors = donorTest(engine, state, layer, head)
+    }
     if (tab === 'attention') item.trace = attentionTrace(engine, state, prompt, layer, head)
     if (tab === 'update' || tab === 'examples') {
       const detail = item.weight = await weightTrace(exp, side, at, index)
