@@ -5,7 +5,7 @@ import { requireThat } from './data.js'
 // reproducible, then substitute only the learning rate on the same batch.
 export async function exchangeRate(exp, side, at, prompt) {
   const pair = exp.pair
-  requireThat(pair && at > 0 && pair[side].rows[at]?.backend === 'cpu',
+  requireThat(pair && !pair.treatment && at > 0 && pair[side].rows[at]?.backend === 'cpu',
     'Choose a CPU update after the fork to exchange rates.')
   const previous = await exp.seek(side, at - 1)
   const saved = pair[side].rows[at]

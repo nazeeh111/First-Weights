@@ -1,3 +1,4 @@
+import { stepFor } from './branches.js'
 import { observe } from './experiment.js'
 import { requireThat } from './data.js'
 
@@ -54,13 +55,13 @@ function validateGPU(engine, previous, state, reference, update) {
     close(big.gradient, gradient, 0.0001), 'Incorrect GPU weight change.')
 }
 
-export async function verifyTrack(engine, track, base, rate, prompt, progress) {
+export async function verifyTrack(engine, track, base, rate, prompt, progress, onState) {
   let state = base
   const saved = new Map(track.saved.map(point => [point.at, point.state]))
   for (const [at, row] of track.rows.entries()) {
     const snapshot = saved.get(at)
     if (at > 0) {
-      const expected = await engine.step(state, rate)
+      const expected = await stepFor(engine, state, rate, track, at)
       if (row.backend === 'webgpu') {
         validateGPU(engine, state, snapshot, expected, row.update)
         state = snapshot
@@ -71,6 +72,7 @@ export async function verifyTrack(engine, track, base, rate, prompt, progress) {
     }
     if (snapshot) requireThat(exact(state, snapshot), 'Inconsistent checkpoint at step ' + row.step + '.')
     requireThat(sameMetrics(observe(engine, state, prompt), row), 'Prediction or score mismatch at step ' + row.step + '.')
+    onState?.(track, at, state)
     if (progress) await progress()
   }
 }

@@ -1,4 +1,5 @@
-import { Experiment, checkOrder, fingerprint, lastState, observe, sides, stride, validPrompt } from './experiment.js'
+import { Laboratory, newFormat, restoreRule } from './branches.js'
+import { checkOrder, fingerprint, lastState, observe, sides, stride, validPrompt } from './experiment.js'
 import { engineVersion } from './model.js'
 import { integer, limits, rate, requireThat } from './data.js'
 
@@ -43,7 +44,8 @@ export async function save(exp, guess = null) {
     pairs: exp.pairs.map(p => ({ ...p, A: packTrack(p.A), B: packTrack(p.B) }))
   }
   const digest = await sha256(JSON.stringify(body))
-  const text = JSON.stringify({ format, digest, body })
+  const extended = exp.config.tests || exp.config.treatment || exp.pairs.some(p => p.treatment)
+  const text = JSON.stringify({ format: extended ? newFormat : format, digest, body })
   requireThat(new TextEncoder().encode(text).length <= limits.archive, 'Archive size limit exceeded.')
   return text
 }
@@ -94,15 +96,17 @@ function readTrack(track, engine, base, limit, prompt) {
   return { rows, saved: checkpoints }
 }
 
-export async function recover(text, warn, { pinned, progress } = {}) {
+export async function recover(text, warn, { pinned, progress, onState } = {}) {
   requireThat(hostLittleEndian, 'This archive needs a little-endian device.')
   requireThat(typeof text === 'string' && text.length <= limits.archive &&
     new TextEncoder().encode(text).length <= limits.archive, 'Use an experiment file up to 32 MiB.')
   const { format: type, body, digest } = JSON.parse(text)
-  requireThat(type === format && body?.version === engineVersion, 'Unsupported experiment version.')
+  requireThat([format, newFormat].includes(type) && body?.version === engineVersion, 'Unsupported experiment version.')
   requireThat(await sha256(JSON.stringify(body)) === digest, 'Experiment checksum mismatch.')
   if (pinned) requireThat(digest === pinned, 'The recording differs from the released version.')
-  const exp = new Experiment(body.config, warn)
+  requireThat(type === newFormat || (!body.config.tests && !body.config.treatment && !body.pairs.some(p => p.treatment)),
+    'A legacy file cannot specify additional training evidence.')
+  const exp = new Laboratory(body.config, warn)
   const { engine, config } = exp
   requireThat(JSON.stringify(body.vocab) === JSON.stringify(engine.vocab), 'Vocabulary mismatch.')
   requireThat(Array.isArray(body.pairs) && body.pairs.length <= limits.pairs, 'Too many branches.')
@@ -111,7 +115,7 @@ export async function recover(text, warn, { pinned, progress } = {}) {
   requireThat((exp.stem.rows.length === config.warmup + 1) === !!body.pairs.length, 'Bad shared prefix.')
   // The distributed recording has an independently pinned digest and is
   // regenerated in CI. Imported files undergo semantic verification of every row.
-  if (!pinned) await verifyTrack(engine, exp.stem, engine.start(), config.initialRate, config.prompt, progress)
+  if (!pinned) await verifyTrack(engine, exp.stem, engine.start(), config.initialRate, config.prompt, progress, (t, i, state) => onState?.(exp, t, i, state))
   exp.pairs = []
   for (const [index, p] of body.pairs.entries()) {
     let base = lastState(exp.stem), parent = null
@@ -127,10 +131,11 @@ export async function recover(text, warn, { pinned, progress } = {}) {
     const prompt = validPrompt(p.prompt), limit = integer(p.limit, 1, limits.steps, 'Paired steps')
     const pair = { parent, prompt, rateA: rate(p.rateA), rateB: rate(p.rateB), limit }
     for (const side of sides) pair[side] = readTrack(p[side], engine, base, limit, prompt)
+    restoreRule(exp, pair, p.treatment, index)
     requireThat(pair.A.rows.length === pair.B.rows.length &&
       pair.A.rows.every((row, j) => row.backend === pair.B.rows[j].backend), 'Unmatched branches.')
     if (!pinned) for (const side of sides) {
-      await verifyTrack(engine, pair[side], base, pair['rate' + side], prompt, progress)
+      await verifyTrack(engine, pair[side], base, pair['rate' + side], prompt, progress, (t, i, state) => onState?.(exp, t, i, state))
     }
     exp.pairs.push(pair)
   }
@@ -141,7 +146,7 @@ export async function recover(text, warn, { pinned, progress } = {}) {
 // Full reproducibility check. Stored weights are never used as initial weights here.
 // GPU runs can be recovered exactly from stored frames even if CPU retraining differs.
 export async function replay(original, progress = () => {}) {
-  const run = new Experiment(original.config)
+  const run = new Laboratory(original.config)
   let checked = 0, mismatch = null
   const check = (row, expected, pair, side) => {
     checked++

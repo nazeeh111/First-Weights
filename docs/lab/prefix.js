@@ -1,3 +1,4 @@
+import { stepFor } from '../engine/branches.js'
 import { fingerprint } from '../engine/experiment.js'
 import { requireThat } from '../engine/data.js'
 
@@ -25,7 +26,7 @@ export async function preparePrefix(exp, progress) {
       continue
     }
     if (!j || row.backend === 'webgpu') state = track.saved.find(entry => entry.at === j).state
-    else if (state) state = (await exp.engine.step(state, rate)).state
+    else if (state) state = (await stepFor(exp.engine, state, rate, track, j)).state
     else state = await exp.seek('A', i - base)
     requireThat(row.hash === fingerprint(state), 'Inherited checkpoint mismatch.')
     const { top, probs } = exp.engine.forward(state, ids)
