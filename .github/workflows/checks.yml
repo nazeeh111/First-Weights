@@ -59,3 +59,34 @@ jobs:
           name: browser-report
           path: work/browser.json
           if-no-files-found: warn
+  adapters:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify study pins against the original release
+        run: node scripts/compare-sources.mjs
+      - name: Install the CPU test environment
+        run: |
+          set -euo pipefail
+          trap 'echo "::error::Dependency install failed at line $LINENO"' ERR
+          python -m pip install --disable-pip-version-check torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check -r native/requirements.txt
+          python -c 'import torch, transformers, peft; print("::notice::Native versions", torch.__version__, transformers.__version__, peft.__version__)'
+      - name: Test real local adapters, isolated updates, saved optimizers and PEFT interoperability
+        run: |
+          python -m unittest native.test_recipe
+          python -m native.demo --output work/lora-demo
+      - name: Smoke test a random billion-parameter base with two small trainable adapters
+        run: python -m native.demo --output work/scale-check --scale
