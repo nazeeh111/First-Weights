@@ -1,0 +1,17 @@
+# Transfer to previously unseen contexts
+
+This follow-up addresses a limitation of the first release. In Harbor, 23 of 24 complete evaluation windows also occurred in training. We will keep the first study intact and run a second evaluation with a stricter separation rule. No improvement is required.
+
+## Primary question
+
+Does the frozen controller with the original 96 source trials improve mean test learning over the identical proposal rule with no history? The observational unit is a paired setup and seed. The reported mean weights six fixed setups equally and takes the mean across twelve seed IDs per setup. Test learning is the drop in cross-entropy from random initialization to the final refit, measured in nats per character.
+
+- Freeze the controller, historical grid, engine, learning rates and training budget from version 1.0.0. Neither policy learns across development cases.
+- Use clocks, brackets, beacon, receipts, lanes and station. The first five are structured synthetic streams. Station is original English prose written for this check. Each has 1,536 training characters, 289 validation characters and 289 test characters. Test characters are never passed to the choice rule. The generator rejects overlapping full contexts. Reject the study if any length-12 substring occurs in more than one split within a setup, if any character is unknown or if a case is missing.
+- Most scored predictions have less than a full context. Score all 288 targets across 24 reset windows using the original engine. Also report a separate score for the final position of each window, where the model has seen all 12 input characters. Shorter patterns can overlap. The novelty filter conditions the sampling distribution.
+- Pair seeds 157, 163, 179, 191, 211, 223, 241, 263, 271, 293, 307 and 331. Use the original trialSeed function. Each policy gets four discovery trials of 32 updates, followed by an independent 32-update refit. Each update contains three windows of twelve targets. Match the initial weights and sample order on each slot. Rotate method execution order.
+- Besides the primary contrast include the historical incumbent, fixed 0.01 and uniform random selection of four distinct rates from the same eight. Random proposals use a separate seeded stream. Select the tried rate with the largest validation gain. Single-rate controls repeat their rate to match budgets. Their economical shortcut is to skip discovery.
+- Measure test loss and accuracy before and after refitting. Refit each recommendation again and require the same final state fingerprint. Charge this replay separately. Preserve all trial metadata, negative results and timings. Resume completed cases by digest. Use the measured total source collection cost from version 1.0.0 for all-in history comparisons.
+- Compute 95% descriptive paired percentile intervals with 10,000 seed-vector draws, PRNG seed 8128, preserving the six outcomes of a seed. Show raw differences, wins, ties, losses, individual setup means, full-context scores and leave-one-setup-out estimates. No parameter tuning after opening the results. Make no population or independent replication claim.
+
+Run from the project root with Node 22.14 or later. `node research/novel/run.mjs` writes under `work/novel/`. `--fresh` bypasses saved cases. `--record` writes the public run. The split audit and policy tests can run without evaluating the training outcomes.
