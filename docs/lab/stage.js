@@ -221,7 +221,7 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
   </section>`
 }
 
-function spark(readings, max, fork, step, hidden, film, field) {
+export function spark(readings, max, fork, step, hidden, film, field) {
   const x = j => (j / Math.max(1, max)) * 1000
   const y = p => 98 - 94 * p[field].correct / p[field].total
   const points = s => readings[s].points.filter(p => p.step <= (hidden ? fork : film ? step : max))

@@ -1,6 +1,7 @@
 import { comparison, sides } from '../engine/experiment.js'
 import { Laboratory } from '../engine/branches.js'
-import { attachReadings, measureState, measureCurrent, measurementHistory } from '../engine/meters.js'
+import { attachReadings, measurementHistory } from '../engine/meters.js'
+import { observeChallenge, measureChallenge } from './clock.js'
 import { inspect, currentFrame } from './instrument.js'
 import { identify, recipe } from './lessons.js'
 import { trajectoryDigest } from '../engine/proof.js'
@@ -61,7 +62,7 @@ async function fit(count = Infinity) {
   try {
     while (!paused && !exp.done && count-- > 0) {
       await exp.advance()
-      measureCurrent(exp)
+      measureChallenge(exp)
       requested = exp.runtime.name
       const now = performance.now()
       if (now >= nextReport || exp.done) {
@@ -111,7 +112,7 @@ async function handle(type, options) {
     const story = options.recorded && Object.hasOwn(stories, options.recorded) ? stories[options.recorded] : null
     requireThat(!options.recorded || story, 'Unknown recording.')
     const result = await recover(options.text, warn, {
-      pinned: story?.digest, progress, onState: measureState
+      pinned: story?.digest, progress, onState: observeChallenge
     })
     if (story) attachReadings(result.exp, story.readings)
     await preparePrefix(result.exp, progress)
@@ -128,7 +129,7 @@ async function handle(type, options) {
   if (type === 'new' || type === 'reproduce') {
     const demo = type === 'reproduce'
     const next = new Laboratory(demo ? recipe(options.lesson) : options.config, warn)
-    measureCurrent(next)
+    measureChallenge(next)
     install(next, 'live', options.guess ?? null, demo ? 'cpu' : options.backend)
     if (demo) expected = stories[options.lesson].digest
     if (demo || options.train) return fit()
@@ -148,7 +149,7 @@ async function handle(type, options) {
       if (options.treatment || options.prompt !== exp.config.prompt) exp.config.privateText = true
       expected = null
       exact = match = undefined
-      measureCurrent(exp)
+      measureChallenge(exp)
       await preparePrefix(exp, tickEvery(16))
       source = 'live'
       requested = options.backend

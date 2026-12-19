@@ -587,3 +587,27 @@ button.letter:disabled { opacity:1 }
   .seed-plot button { grid-template-columns:64px 1fr 64px; padding-inline:5px; font-size:12px }
   .study-block .actions { gap:10px }
 }
+
+.example-explainer { background:#182421; border-left:3px solid var(--mint); padding:14px; margin-bottom:12px; color:var(--text) }
+.example-explainer p { margin-top:6px }
+.model-strip { display:flex; gap:10px; align-items:center; justify-content:space-between; margin:18px 0 8px; background:var(--surface);
+  border:1px solid var(--border); border-radius:10px; padding:14px; color:var(--muted); font-size:12px }
+.model-strip > span { flex:1; display:grid; gap:6px; align-items:center; text-align:center; line-height:1.35; min-width:0 }
+.model-strip strong { font:17px var(--mono); color:var(--text) }
+.model-strip .icon { color:#79838e }
+.little-heads { display:flex; gap:4px; align-items:center; justify-content:center; min-height:23px }
+.little-heads i { width:16px; min-width:3px; height:21px; border-radius:3px; background:#203e35; border:1px solid var(--mint) }
+.model-strip + p.small { font:12px/1.5 var(--mono) }
+.challenge-curve { margin:28px 20px 26px 50px }
+.challenge-curve .spark { height:164px; margin-bottom:14px }
+.task-line { padding:12px 0; color:var(--body) }
+.task-line .link { color:var(--mint); margin-left:8px }
+.legacy-top h2 { max-width:100%; overflow-wrap:anywhere }
+@media(max-width:640px) {
+  .model-strip { padding:12px 8px; gap:4px; font-size:11px }
+  .model-strip > span { overflow-wrap:anywhere }
+  .model-strip .icon { width:12px }
+  .challenge-curve { margin-inline:38px 12px }
+  .challenge-curve .spark { height:104px }
+  .challenge-curve .small { gap:6px; font-size:11px }
+}

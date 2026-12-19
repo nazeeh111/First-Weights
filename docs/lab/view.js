@@ -3,7 +3,7 @@ import { button, iconButton, icon, fmt, num, signed, pct, seconds, esc, chip, fu
 import { distribution, heatmap } from './chart.js'
 
 import { causalPanel } from './causality.js'
-import { catalogue, guided, stageTitle, playbackBar, stageBody, metadata } from './stage.js'
+import { spark, scoreAt, catalogue, guided, stageTitle, playbackBar, stageBody, metadata } from './stage.js'
 import { attentionPanel, editStatus, weightPanel, updateGroups, testsPanel, examplesPanel } from './inspectors.js'
 
 function navigation(page) {
@@ -80,7 +80,21 @@ export function livePanel(data, busy, pos, metric, playing) {
   const p = data.pairs[data.active], at = base + pos
   const [title, message] = verdict(data, busy)
   const done = data.done
-  const info = s => metric === 'confidence' ? pct(s[at].confidence) : fmt(s[at].valid)
+  const probes = data.readings
+  const challenge = probes && ['main','other'].includes(metric)
+  const metrics = [['loss','Held-out loss'],['confidence','Top probability']]
+  if (probes) {
+    metrics.push(['main',probes.label])
+    if (probes.other) metrics.push(['other',probes.other])
+  }
+  const info = s => {
+    if (challenge) {
+      const point = scoreAt(probes, s === A ? 'A' : 'B', at)
+      const reading = point?.[metric]
+      return reading ? reading.correct + '/' + reading.total + ' @ ' + point.step : '—'
+    }
+    return metric === 'confidence' ? pct(s[at].confidence) : fmt(s[at].valid)
+  }
   return `<div class="intro spread">
     <div><span class="phone-source">${data.source === 'recorded' ? 'Recorded' : data.source === 'restored' ? 'Restored' : 'Live run'} · ${data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span><h1>${title}</h1><p>${message}</p></div>
     <div class="actions">
@@ -91,7 +105,7 @@ export function livePanel(data, busy, pos, metric, playing) {
     </div>
     <section class="timeline">
       <div class="spread plot-heading">
-        <div class="tabs">${choices([['loss', 'Held-out loss'], ['confidence', 'Top probability']], metric)}</div>
+        <div class="tabs">${choices(metrics, metric)}</div>
         <div class="legend" id="legend">
           ${p ? [A, B].map((series, j) => {
             const s = j ? 'B' : 'A'
@@ -99,7 +113,8 @@ export function livePanel(data, busy, pos, metric, playing) {
           }).join('') : 'Shared · ' + info(A)}
         </div>
       </div>
-      <div id="plot"></div>
+      ${challenge ? `<div class="challenge-curve">${spark(probes,base + end,base,at,false,false,metric)}
+        <div class="spread small"><span>0</span><span>Correct answers · sampled every ${probes.interval} steps</span><span>${base + end}</span></div></div>` : '<div id="plot"></div>'}
       <div class="transport">
         <div class="actions">${iconButton('prev', 'Previous step', 'prev', at <= 0 || busy ? 'disabled' : '')}
         ${iconButton('play', playing ? 'Pause replay' : 'Play replay', playing ? 'pause' : 'play', busy || end === -base ? 'disabled' : '')}
@@ -120,14 +135,16 @@ export function viewer(data, hidden, pos, metric, playing, busy, lens, field) {
     <div id="inspector">${busy ? '<p>Pause to inspect weights or save the run.</p>' : '<p role="status">Restoring this step…</p>'}</div>`
 
   const p = data.pairs[data.active]
-  return `<div class="legacy-top spread">${catalogue(data.lesson, busy)}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div><div id="top">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
+  return `<div class="legacy-top spread">${data.source === 'recorded' ? catalogue(data.lesson, busy) :
+    '<h2>' + esc(data.config.title) + '</h2>' + button('lessons','Recordings','lab','link', busy ? 'disabled' : '')}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div><div id="top">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
+    ${data.readings?.id === 'clock' ? `<p class="task-line">Add on a five-hour clock. Compare the 15 practiced sums with the 10 held-out ones. A lower loss over the whole text can still hide wrong answers. ${button('tests','Inspect sums','target','link',busy ? 'disabled' : '')}</p>` : ''}
     <div id="comparison" class="meta">
       ${data.pairs.length > 1 ? select('pair', 'Comparison', data.pairs.map((r, i) =>
         [i, '#' + (i + 1) + (r.parent ? ' from #' + (r.parent.pair + 1) + r.parent.side + ' · step ' + r.base : ' · original')]), data.active,
       'id="pair" ' + (busy ? 'disabled' : '')) : ''}
       ${stat('Parameters', num(data.params))}${stat('Context', data.config.spec.context + ' characters')}
       ${stat('Seed', data.config.spec.seed)}
-      ${stat('Data', data.builtIn ? 'Color sentences' : data.lesson === 'copy' ? 'Loops' : 'Local text')}
+      ${stat('Data', data.builtIn ? 'Color sentences' : data.readings?.id === 'clock' ? 'Clock sums' : data.lesson === 'copy' ? 'Loops' : 'Local text')}
       ${p && !hidden ? stat('Fork', 'Step ' + p.base) : ''}
       ${!hidden && data.elapsed ? stat('Training', seconds(data.elapsed)) : ''}
       ${button('settings', 'Run details', 'controls', 'link')}

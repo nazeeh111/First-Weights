@@ -14,7 +14,7 @@ import { save } from '../docs/engine/archive.js'
 
 function summary(exp, key) {
   return { lesson: key, timeline: exp.timeline(), config: exp.config, active: exp.active, readings: measurementHistory(exp),
-    vocab: exp.engine.vocab, params: exp.engine.plan.weights.count, tensors: exp.engine.plan.weights.tensors, pairs: exp.pairs,
+    vocab: exp.engine.vocab, params: exp.engine.plan.weights.count, tensors: exp.engine.plan.weights.tensors, pairs: exp.pairs.map(p => ({ ...p, base:p.A.rows[0].step })),
     source: 'recorded', backend: 'cpu' }
 }
 
@@ -118,4 +118,34 @@ test('bookmarks check out-of-range edits before a private view can replace the s
     bad.digest = await sha256(JSON.stringify(bad.body))
     await assert.rejects(recover(JSON.stringify(bad)))
   }
+})
+
+test('clock sums separate both orders, score every answer and retain their split through save and restore', async () => {
+  const { equations, clockTask, measureChallenge, observeChallenge } = await import('../docs/lab/clock.js')
+  const c = { ...clockTask(), warmup: 2, updates: 7 }
+  const { seen, tests } = equations()
+  assert.equal(tests.length,10)
+  assert.equal(seen.length,15)
+  for (const t of tests) {
+    assert.ok(!c.texts.train.includes(t.prompt))
+    assert.ok(!c.texts.train.includes(t.prompt[2] + '+' + t.prompt[0] + '='))
+  }
+  const exp = new Laboratory(c)
+  measureChallenge(exp)
+  while (!exp.done) { await exp.advance(); measureChallenge(exp) }
+  const { exp: again } = await recover(await save(exp),null,{ onState:observeChallenge })
+  const scores = measurementHistory(again)
+  assert.deepEqual(scores,measurementHistory(exp))
+  assert.equal(scores.id,'clock')
+  const l = lens(c.spec)
+  const items = await inspect(again, { ...l, at:7, prompt:c.prompt, tab:'tests' })
+  assert.equal(items.A.tests.main.length,10)
+  assert.equal(items.B.tests.other.length,15)
+  const value = summary(again,null)
+  const html = viewer(value,false,7,'main',false,false,l,'main')
+  assert.match(html,/Practiced sums/)
+  assert.doesNotMatch(html,/NaN|undefined/)
+  const altered = new Laboratory({ ...c,tests:[...tests.slice(1),seen[0]] })
+  measureChallenge(altered)
+  assert.equal(measurementHistory(altered).label,'Your challenges')
 })

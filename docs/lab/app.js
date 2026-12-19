@@ -10,6 +10,7 @@ import { lens as makeLens, guided, playbackBar, stageBody, isFeature } from './s
 import { freshMovie, filmLayout, stepMovie, stepFrame, nudge, route, shareForm, interventionFor, arcsHelp, design } from './guided.js'
 import { findings, findingsView } from './findings.js'
 import { patchForm, channels, exampleForm } from './inspectors.js'
+import { clockTask } from './clock.js'
 import { customTests, recipe } from './lessons.js'
 import { header, viewer, inspector, livePanel } from './view.js'
 import { curve } from './chart.js'
@@ -106,7 +107,7 @@ function clearLens() {
   intervention = null
   tab = 'tokens'
   prompt = fixed()
-  metric = 'loss'
+  metric = data.config.tests && data.readings ? 'main' : 'loss'
   items = null
 }
 
@@ -322,6 +323,7 @@ async function train(type, options = {}) {
   if (type === 'new' || type === 'reproduce') {
     lens = makeLens(type === 'new' ? options.config.spec : recipe(options.lesson).spec)
     fieldShown = 'main'
+    metric = options.config?.tests ? 'main' : 'loss'
   }
   items = null
   const was = client
@@ -464,6 +466,7 @@ function go(index, scrub = false) {
       const spare = document.createElement('div')
       spare.innerHTML = livePanel(data, busy, pos, metric, playing)
       legend.innerHTML = spare.querySelector('#legend').innerHTML
+      if ($('.challenge-curve')) $('.challenge-curve').replaceWith(spare.querySelector('.challenge-curve'))
     }
     const prev = $('[data-action="prev"]'), next = $('[data-action="next"]')
     if (prev) prev.disabled = parentStep() === 0
@@ -571,15 +574,28 @@ function estimate() {
   const params = 2 * vocab * n('width') + n('context') * n('width') + 8 * n('layers') * n('width') ** 2
   const steps = n('warmup') + 2 * n('updates')
   const bytes = estimateBytes(params, n('warmup'), n('updates'), gpu)
+  const architecture = $('#architecture')
+  const d = n('width'), heads = n('heads'), layers = n('layers')
+  architecture.innerHTML = `<div class="model-strip">
+    <span><strong>${vocab}</strong> tokens</span>${icon('arrow')}
+    ${Array.from({ length:layers }, (_,j) => `<span>
+      <span class="little-heads">${Array.from({length:heads}, () => '<i></i>').join('')}</span>
+      Block ${j+1} · ${heads} heads</span>`).join(icon('arrow'))}
+    ${icon('arrow')}<span><strong>${d}</strong> width</span>
+    </div><p class="small">${num(params)} trainable weights · ${n('batch') * n('context')} targets per update</p>`
   $('#estimate').textContent = num(length) + ' characters · ' + num(steps) + ' total updates · up to ' + kb(bytes) +
     ' including checkpoints' + (bytes >= limits.archive ? '. May hit the 32 MiB limit. Reduce steps or width to avoid stopping early.' : '.')
 }
 function privateMode(clear) {
   const custom = $('#source').value === 'private'
   $('#private').hidden = !custom
+  $('#clock-intro').hidden = $('#source').value !== 'clock'
   if (clear) {
     const source = $('#source').value
-    const c = recipe(source === 'copy' ? 'copy' : 'sky')
+    const c = source === 'clock' ? clockTask() : recipe(source === 'copy' ? 'copy' : 'sky')
+    $('#new-form [name="tests"]').value = c.tests ? c.tests.map(t => t.prompt + t.answer).join('\n') : ''
+    $('#challenges').open = !!c.tests
+    $('#new-form [name="title"]').value = custom ? 'My experiment' : c.title
     $('#corpus').value = custom ? '' : c.texts.train + c.texts.validation
     if (!custom) {
       for (const [name, value] of Object.entries({ ...c.spec, warmup: c.warmup, initialRate: c.initialRate, updates: c.updates,
@@ -601,7 +617,7 @@ function startOptions(form) {
   const spec = Object.fromEntries(['seed', 'context', 'width', 'heads', 'layers', 'batch'].map(k => [k, attrNum(form, k)]))
   const privateText = form.get('source') === 'private'
   const texts = privateText ? splitText(form.get('corpus'), spec.context) :
-    form.get('source') === 'copy' ? recipe('copy').texts : example().texts
+    form.get('source') === 'clock' ? clockTask().texts : form.get('source') === 'copy' ? recipe('copy').texts : example().texts
   shape(spec)
   const vocabulary = corpus(texts, spec.context).vocab
   const lines = form.get('tests')
@@ -743,7 +759,7 @@ function applyEdit(edit) {
 }
 
 const actions = {
-  lesson: el => lesson(el.dataset.key),
+  lesson: el => { dialog.close(); return lesson(el.dataset.key) },
   filmPlay: toggleMovie, seed: toggleMovie,
   skip: () => finishMovie(movie.frames.at(-1).step),
   toggleScore: () => {
@@ -825,6 +841,8 @@ const actions = {
     } catch { error('Copy the selected link with your keyboard.') }
   },
   dismiss: quiet, close: () => dialog.close(),
+  lessons: () => show('Open a recording', ['copy','flags','conflict','sky'].map(key =>
+    button('lesson',esc(recipe(key).title),'play','secondary wide','data-key="' + key + '"')).join('')),
   recorded: () => lesson('copy'),
   reproduce: () => train('reproduce', { lesson: movie?.key || data.lesson, guess: movie ? movie.guess : data.guess }),
   guessA: () => reveal('A'), guessB: () => reveal('B'), reveal: () => reveal(null),
@@ -835,6 +853,7 @@ const actions = {
   play: togglePlayback,
   last: () => { stopPlayback(); intervention = null; go(data.timeline.end) },
   first: () => { stopPlayback(); lens.position = null; lens.cell = null; tab = 'tokens'; intervention = null; prompt = fixed(); go(p().first) },
+  main: () => { metric = 'main'; refreshTop() }, other: () => { metric = 'other'; refreshTop() },
   loss: () => { metric = 'loss'; refreshTop() }, confidence: () => { metric = 'confidence'; refreshTop() },
   fork: () => show('Fork a checkpoint', forkForm(data, pos, prompt)),
   undo: () => { intervention = null; read() },
@@ -982,7 +1001,7 @@ document.addEventListener('click', event => {
     if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
       stopPlayback()
       tab = key
-      if (el.closest('#spotlight, .details-panel')) returnTo = '.analysis'
+      if (el.closest('#spotlight, .details-panel, .task-line')) returnTo = '.analysis'
       if (intervention?.kind === 'rate' && tab !== 'tokens') intervention = null
       refreshTop()
       read()

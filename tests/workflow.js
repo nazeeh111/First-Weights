@@ -360,6 +360,19 @@ async function signature() {
     click('first')
     await until(() => ready() && tokens().size === 2, key + ' earliest disagreement')
   }
+  click('new')
+  set('#source', 'clock')
+  check(find('#new-form [name="tests"]').value.split('\n').length === 10, 'arithmetic challenges loaded')
+  choose('updates', 4)
+  choose('warmup', 0)
+  find('#new-form button[value="start"]').click()
+  await until(() => ready() && find('.challenge-curve') && find('#step').textContent === '4', 'arithmetic training')
+  click('other')
+  check(control('other').getAttribute('aria-pressed') === 'true' && find('#legend').textContent.includes('/15'), 'practiced equation curve')
+  click('tests')
+  await until(() => ready() && control('challenge'), 'arithmetic answers')
+  check(doc().querySelectorAll('[data-action="challenge"]').length === 25, 'all arithmetic answers can be inspected')
+  await fits('arithmetic answers')
 }
 
 async function run() {

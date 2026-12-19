@@ -18,9 +18,11 @@ export function newRun() {
     <div class="lower forms">
       <section>
         <h2>Text and prediction</h2>
-        ${select('source', 'Training text', [['demo', 'Color sentences · built in'], ['copy', 'Looping letters · built in'], ['private', 'My private text']], 'demo', 'id="source"')}
+        ${select('source', 'Training text', [['demo', 'Color sentences · built in'], ['copy', 'Looping letters · built in'], ['clock','Five-hour clock · memorization'], ['private', 'My private text']], 'demo', 'id="source"')}
         <div id="private" hidden><label class="file">Open UTF-8 text<input id="text-file" type="file" accept="text/plain,.txt"></label></div>
         <label>Corpus<textarea id="corpus" name="corpus" rows="8" maxlength="262144" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" required>${esc(d.texts.train + d.texts.validation)}</textarea></label>
+        <div id="clock-intro" class="example-explainer" hidden><strong>Does it learn the rule or the table?</strong>
+          <p>Add numbers and wrap at 5. For example, 4 + 4 is 3. The model practices 15 sums. The remaining ten, including 2 + 4 and 4 + 2, are held out. Compare accuracy on both sets as it learns.</p></div>
         <p id="counts">Built-in text uses a separate validation split. Editing switches to a private run and holds out the final 15% or one complete context plus a target.</p>
         ${field('title', 'Experiment name', 'My experiment', 'required maxlength="80" autocomplete="off"')}
         ${field('prompt', 'Predict the character after', d.prompt, 'required maxlength="512" spellcheck="false" autocomplete="off"')}
@@ -30,7 +32,7 @@ export function newRun() {
         ${warning}
       </section>
       <section>
-        <h2>Model and training</h2>
+        <h2>Model and training</h2><div id="architecture"></div>
         <div class="fields">
           ${number('seed', 'Random seed', d.spec.seed, 0, 4294967295)}
           ${backend('cpu')}
