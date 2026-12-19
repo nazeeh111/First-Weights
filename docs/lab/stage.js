@@ -152,7 +152,7 @@ export function signal({ key, spec, vocab, prompt, before, after, lens, enabled,
     ${film ? button('aboutHeads', 'Read the arcs', 'guide', 'link') : '<div class="actions">' +
         (key === 'copy' && prompt === 'BEACHBE' ? button('why','Why this letter?', 'target', 'link') : '') +
         button('prompt', 'Edit prompt', null, 'link') + '</div>'}</div>
-    <div class="base-strip">${topReadout(after || before, vocab, after, target)}
+    <div class="base-strip">${topReadout(after || before, vocab, after ? before : null, target)}
       ${!film ? (after ? button('undo', 'Restore', 'undo', 'secondary') :
         '<div class="actions">' + button('mute', 'Mute head', null, 'secondary') +
         (key === 'copy' && prompt === 'BEACHBE' ? button('swap', 'Swap signal', 'fork', 'secondary') : button('patch', 'Patch', 'fork', 'secondary')) + '</div>')

@@ -218,6 +218,8 @@ async function signature() {
   click('swap')
   await until(() => ready() && control('undo'), 'activation donor')
   check(find('.prediction-line bdi').textContent === 'C' && find('.edit-status').textContent.includes('BECAHBE'), 'donor changes A to C')
+  check(find('.prediction-line .was').textContent === 'A' && strip().includes('84.2% → 0.8%'),
+    'headline preserves original A and both before and after probabilities')
   click('share')
   const link = find('#share-link').value
   check(link.endsWith('#copy/640/B/2/1/swap'), 'portable link specifies a public intervention')

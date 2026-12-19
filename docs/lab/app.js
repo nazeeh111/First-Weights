@@ -1,3 +1,4 @@
+import { asset } from './source.js'
 import { contrast } from './evidence.js'
 import { estimateBytes } from './resources.js'
 import { Client } from './client.js'
@@ -226,7 +227,7 @@ async function openRecording(key = 'copy', link) {
   window.scrollTo(0, 0)
   try {
     await load(async signal => {
-      const response = await fetch('./runs/' + key + '.json', { signal })
+      const response = await asset('./runs/' + key + '.json', { signal })
       if (!response.ok) throw Error('Recording unavailable. Reproduce live to build it here.')
       return response.text()
     }, key)
@@ -539,7 +540,7 @@ async function navigate(next) {
     pageRoot.innerHTML = studyView(data, study, report)
     if (!report) {
       try {
-        const response = await fetch('./runs/summary.json')
+        const response = await asset('./runs/summary.json')
         if (response.ok) report = await response.json()
         if (page === 'study' && !study.busy && report) {
           const container = document.createElement('div')
@@ -652,7 +653,7 @@ async function sample(form) {
 
 async function sourceHistory() {
   if (!history) {
-    const response = await fetch('./runs/history.json', { signal: AbortSignal.timeout(20000) })
+    const response = await asset('./runs/history.json', { signal: AbortSignal.timeout(20000) })
     if (!response.ok) throw Error('Source trials unavailable. Try fresh search.')
     history = await response.json()
   }

@@ -1,3 +1,4 @@
+import { asset } from './source.js'
 import { button, icon, fmt, pct, signed, esc, seconds, select } from './ui.js'
 
 const link = (path, label) => `<a class="link" href="https://github.com/nazeeh111/First-Weights/blob/main/${path}" target="_blank" rel="noopener">${label}${icon('external')}</a>`
@@ -6,7 +7,7 @@ let loaded
 export async function findings() {
   if (!loaded) {
     const fetchStudy = async name => {
-      const r = await fetch('./runs/' + name + '.json', { signal: AbortSignal.timeout(20000) })
+      const r = await asset('./runs/' + name + '.json', { signal: AbortSignal.timeout(20000) })
       if (!r.ok) throw Error('Could not load the public results. Check the static site or read the source data.')
       return r.json()
     }

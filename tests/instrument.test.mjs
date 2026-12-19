@@ -70,6 +70,10 @@ test('every inspector consumes a real step and controls restore the same checkpo
     const items = await inspect(exp, { ...options, intervention })
     assert.ok(!items.A.after)
     assert.equal(data.vocab[items.B.after.top], 'C')
+    const rendered = stageBody(data, pos, l, items, prompt, intervention, false)
+    assert.match(rendered, /class="was">A</)
+    assert.match(rendered, /<bdi>C<\/bdi>/)
+    assert.ok(rendered.includes(mode === 'swap' ? '84.2% → 0.8%' : '84.2% → 4.9%'))
     assert.match(inspector(data, items, { pos, tab: 'tokens', prompt, lens: l, intervention }), /Checkpoint|checkpoints/)
     assert.deepEqual(await inspect(exp, options), reference)
   }
