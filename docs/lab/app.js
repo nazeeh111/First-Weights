@@ -1,12 +1,13 @@
+import { coordinates, learningMap, paintLearningMap, previewSample, selection } from './learning-map.js'
 import { modelHelp, drawMaps } from './network.js'
 import { render } from './render.js'
 import { pace } from './transport.js'
 import { asset } from './source.js'
 import { contrast } from './evidence.js'
-import { estimateBytes } from './resources.js'
+import { estimate, applyProfile, fitSteps, dataFor, readShape } from './builder.js'
 import { Client } from './client.js'
 import { example } from './example.js'
-import { limits, splitText, requireThat, corpus, shape } from '../engine/data.js'
+import { limits, requireThat, corpus } from '../engine/data.js'
 import { stored, download } from './storage.js'
 import { $, esc, button, iconButton, icon, select, field, number, kb, num, pct, fmt, token } from './ui.js'
 import { lens as makeLens, guided, playbackBar, stageBody, customStage, isFeature } from './stage.js'
@@ -453,6 +454,28 @@ function preparePlot() {
   }
 }
 
+function updateMap() {
+  const root=$('#map-area')
+  if (!root || !data || hidden) return
+  render(root,learningMap(data,pos,lens,busy))
+  paintLearningMap(root,data)
+}
+
+function openSample(side,index,column,focus=false) {
+  if (busy || movie || !data?.readings) return
+  stopPlayback()
+  const rows=data.readings[side].points
+  const row=rows[Math.min(rows.length-1,Math.max(0,column))]
+  const mark=selection(data.readings,side,index,row.step)
+  prompt=mark.prompt
+  intervention=null
+  tab='tokens'
+  Object.assign(lens,{side,example:mark.index,position:null,cell:null,focus:null,mask:15})
+  go(mark.step - data.timeline.base)
+  if (focus) document.querySelector('.sample-field[data-side="'+side+'"]')?.focus({preventScroll:true})
+  else ($('#spotlight') || $('#labScope'))?.scrollIntoView({block:'start'})
+}
+
 function refreshTop() {
   if (!$('#top') || hidden) return
   if (guided(data)) {
@@ -464,6 +487,7 @@ function refreshTop() {
   }
   chrome()
   preparePlot()
+  updateMap()
 }
 
 function display() {
@@ -472,6 +496,7 @@ function display() {
   pageRoot.innerHTML = viewer(data, hidden, pos, metric, playing, busy, lens, fieldShown)
   drawMaps(pageRoot)
   preparePlot()
+  updateMap()
   if (!busy) read()
 }
 
@@ -567,6 +592,7 @@ function go(index, scrub = false) {
     if (prev) prev.disabled = parentStep() === 0
     if (next) next.disabled = pos === data.timeline.end
     draw()
+    updateMap()
   } else refreshTop()
   read()
 }
@@ -661,27 +687,6 @@ async function navigate(next) {
   window.scrollTo(0, 0)
 }
 
-function estimate() {
-  const form = new FormData($('#new-form'))
-  const n = k => attrNum(form, k)
-  const length = [...form.get('corpus')].length
-  const vocab = new Set(form.get('corpus')).size + 1
-  const gpu = form.get('backend') === 'webgpu'
-  const params = 2 * vocab * n('width') + n('context') * n('width') + 8 * n('layers') * n('width') ** 2
-  const steps = n('warmup') + 2 * n('updates')
-  const bytes = estimateBytes(params, n('warmup'), n('updates'), gpu)
-  const architecture = $('#architecture')
-  const d = n('width'), heads = n('heads'), layers = n('layers')
-  architecture.innerHTML = `<div class="model-strip">
-    <span><strong>${vocab}</strong> tokens</span>${icon('arrow')}
-    ${Array.from({ length:layers }, (_,j) => `<span>
-      <span class="little-heads">${Array.from({length:heads}, () => '<i></i>').join('')}</span>
-      Block ${j+1} · ${heads} heads</span>`).join(icon('arrow'))}
-    ${icon('arrow')}<span><strong>${d}</strong> width</span>
-    </div><p class="small">${num(params)} trainable weights · ${n('batch') * n('context')} targets per update</p>`
-  $('#estimate').textContent = num(length) + ' characters · ' + num(steps) + ' total updates · up to ' + kb(bytes) +
-    ' including checkpoints' + (bytes >= limits.archive ? '. May hit the 32 MiB limit. Reduce steps or width to avoid stopping early.' : '.')
-}
 function privateMode(clear) {
   const custom = $('#source').value === 'private'
   $('#private').hidden = !custom
@@ -694,6 +699,7 @@ function privateMode(clear) {
     $('#new-form [name="title"]').value = custom ? 'My experiment' : c.title
     $('#corpus').value = custom ? '' : c.texts.train + c.texts.validation
     if (!custom) {
+      for (const [key,value] of Object.entries({decay:0,ramp:0,clip:1,schedule:'flat'})) $('#new-form').elements[key].value=value
       for (const [name, value] of Object.entries({ ...c.spec, warmup: c.warmup, initialRate: c.initialRate, updates: c.updates,
         prompt: c.prompt, rateA: c.rateA, rateB: c.rateB })) $('#new-form [name="' + name + '"]').value = value
     }
@@ -743,11 +749,9 @@ function pairOptions(form) {
     rateA: n('rateA'), rateB: n('rateB'), updates: n('updates') }
 }
 function startOptions(form) {
-  const spec = Object.fromEntries(['seed', 'context', 'width', 'heads', 'layers', 'batch'].map(k => [k, attrNum(form, k)]))
+  const spec = readShape(form)
   const privateText = form.get('source') === 'private'
-  const texts = privateText ? splitText(form.get('corpus'), spec.context) :
-    form.get('source') === 'clock' ? clockTask().texts : form.get('source') === 'copy' ? recipe('copy').texts : example().texts
-  shape(spec)
+  const texts = dataFor(form)
   const vocabulary = corpus(texts, spec.context).vocab
   const lines = form.get('tests')
   const tests = lines ? customTests(lines, vocabulary, spec.context) : undefined
@@ -863,7 +867,9 @@ async function search(options, resume = false) {
 }
 
 function focusPrompt(text) {
+  lens.example = null
   prompt = text
+  updateMap()
   intervention = null
   lens.position = null
   lens.cell = null
@@ -896,6 +902,8 @@ function applyEdit(edit) {
 }
 
 const actions = {
+  profile: applyProfile, fitSteps,
+  mapReset: () => { focusPrompt(fixed()); ($('#spotlight') || $('#labScope'))?.scrollIntoView({block:'start'}) },
   lesson: el => { dialog.close(); return lesson(el.dataset.key) },
   filmPlay: toggleMovie, seed: toggleMovie,
   perspective: el => { lens.view = el.dataset.view; freshDisplay() },
@@ -1155,8 +1163,37 @@ document.addEventListener('keydown', event => {
   }
 })
 
+function onMap(el,event) {
+  const r=el.getBoundingClientRect()
+  return [(event.clientX-r.left)/r.width,(event.clientY-r.top)/r.height]
+}
+document.addEventListener('pointermove', e => {
+  const cell=e.target.closest('.sample-field')
+  if (cell && !busy && e.pointerType==='mouse') previewSample(cell,data,...onMap(cell,e))
+})
+document.addEventListener('pointerout',e=>{
+  const cell=e.target.closest('.sample-field')
+  if (cell && !busy && !cell.contains(e.relatedTarget)) updateMap()
+})
+document.addEventListener('keydown',e=>{
+  const cell=e.target.closest('.sample-field')
+  if (!cell || busy || !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key)) return
+  e.preventDefault()
+  const side=cell.dataset.side
+  const current=selection(data.readings,side,lens.example??0,parentStep())
+  openSample(side,current.index+Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'),
+    current.column+Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),true)
+})
+
 document.addEventListener('click', event => {
   if (selecting && !event.target.closest('[data-action="cancelSwitch"]')) { event.preventDefault(); return }
+  const cell=event.target.closest('.sample-field')
+  if (cell && !busy) {
+    const side=cell.dataset.side
+    const mark=event.detail ? coordinates(data.readings,side,...onMap(cell,event)) :
+      selection(data.readings,side,lens.example??0,parentStep())
+    return openSample(side,mark.index,mark.column)
+  }
   const chart = event.target.closest('.spark')
   if (chart && !busy && !movie?.waiting) {
     const bounds = chart.getBoundingClientRect()
@@ -1269,7 +1306,7 @@ document.addEventListener('input', ({ target }) => {
   }
   if (target.id === 'scrub') { stopPlayback(); go(Number(target.value) - data.timeline.base, true) }
   if (target.id === 'corpus') { $('#source').value = 'private'; privateMode(false) }
-  if (target.closest('#new-form')) estimate()
+  if (target.closest('#new-form') && target.id!=='corpus') estimate()
 })
 
 document.addEventListener('change', ({ target }) => {

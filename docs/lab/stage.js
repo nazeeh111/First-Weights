@@ -1,4 +1,5 @@
 
+import { testStrip } from './learning-map.js'
 import { controls } from './transport.js'
 import { atlas, network, distributionStrip } from './network.js'
 import { stories } from '../runs/frames.js'
@@ -158,7 +159,7 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
   const selectedName = 'L' + (layer+1)+'H'+(head+1)
   const strength = pinned || view === 'arcs' ?
     `${selectedName} reads ${pct(weights[selected])} from ${fullPrompt(vocab[ids[selected]] || 'UNK')} at position ${selected+1}.` :
-    key === 'copy' && target?.source != null && ids.length===[...prompt].length ? `The last ${fullPrompt(vocab[ids.at(-1)] || 'UNK')} reads ${pct(weights[target.source])} from the earlier ${fullPrompt(target.answer)} in ${selectedName}.` :
+    key === 'copy' && target?.source != null && ids.length===[...prompt].length ? `The last ${fullPrompt(vocab[ids.at(-1)] || 'UNK')} reads ${pct(weights[target.source])} from the earlier ${fullPrompt(target.answer)} in layer ${layer+1}, head ${head+1}.` :
       target ? explanation(key,prompt,target) : 'Follow the bright lines to the last token. Select a token to trace it.'
   const peek = view === 'network' ? network(before,ids,vocab,lens,spec,true) : view === 'atlas' ? atlas(before,spec,vocab,enabled) :
     `<div class="focus-view">
@@ -171,7 +172,7 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
   return `<section class="signal ${shared?'shared':side}" data-panel="${view}">
     <div class="signal-head">
       ${lensTabs(lens)}
-      <span class="caption"><i></i>${after ? 'Before edit' : who}</span>
+      <span class="caption"><i></i>${after ? 'Before edit' : busy ? 'Step '+step : who}</span>
       ${button('readModel', icon('info'),null,'icon-only','aria-label="How to read the network" title="How to read the network"')}
     </div>
     ${peek}
@@ -251,7 +252,7 @@ export function scoreAt(readings, side, step) {
   return readings[side].points.findLast(p => p.step <= step)
 }
 
-function scorePanel({ key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed }) {
+function scorePanel({ key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed, observedTokens }) {
   const shared = step <= config.warmup
   const line = scenarios[key]
   const chosen = lens.side
@@ -261,7 +262,7 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
   const heading = ready && step===end ? verdict : shared ? (step ? 'Training together' : 'Random weights') : 'Two training paths'
   return `<section class="score-panel">
     <div class="spread result-row"><h2>${heading}</h2>
-      ${guess?'<span class="small">You picked '+esc(guess)+'</span>':busy?'<span class="small">'+seconds(elapsed)+'</span>':''}</div>
+      ${guess?'<span class="small">You picked '+esc(guess)+'</span>':busy?'<span class="small rate-now">'+(elapsed>0 && observedTokens ? num(Math.round(observedTokens*1000/elapsed))+' tokens/s · ':'')+seconds(elapsed)+'</span>':''}</div>
     <p>${ready && step===end ? (key==='copy'?'Mean held-out loss':'Mean old-code loss')+' · A '+fmt(score.meanA)+' / B '+fmt(score.meanB)+'. Lower wins.' :
       shared ? 'Both branches share the first '+config.warmup+' updates.' : line.judge}</p>
     <div class="scores">
@@ -271,7 +272,7 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
         const probe = j && b ? b : a
         const value = field => !point?.[field] ? '—' : point[field].correct+'<small>/'+point[field].total+'</small>'
         return button('side','<span>'+chip(s)+'<small>'+(key==='copy'?config['rate'+s]:line.short[j])+'</small></span><bdi>'+
-          token(vocab[probe.top])+'</bdi><span>'+value('main')+'</span><span>'+value('other')+'</span>',
+          token(vocab[probe.top])+'</bdi><span>'+value('main')+'</span><span>'+value('other')+'</span>'+testStrip(point),
           null,'score '+s,`data-side="${s}" aria-label="Inspect branch ${s}" aria-pressed="${s===chosen}"`)
       }).join('')}
     </div>
@@ -333,8 +334,8 @@ function reel({ config, step, end, playing, readings, score, hidden, film, busy,
         ${hidden ? button('seed', playing ? 'Pause' : 'Play to fork', playing ? 'pause' : 'undo', 'link') :
         film ? button('filmPlay', playing ? 'Pause' : 'Play', playing ? 'pause' : 'play', 'secondary') +
         button('skip', waiting ? 'Opening weights…' : 'Skip to end', 'end', 'link', waiting ? 'disabled' : '') :
-        busy ? button('pause', 'Pause', 'pause', 'primary') :
-        (end < finish ? button('step', 'One step', 'next', 'secondary') + button('train', 'Train', 'play', 'primary') : '') +
+        busy ? '' :
+        (end < finish ? button('step', 'One step', 'next', 'secondary') : '') +
         iconButton('prev', 'Previous step', 'prev', step === 0 ? 'disabled' : '') +
         iconButton('play', playing ? 'Pause replay' : 'Play replay', playing ? 'pause' : 'play', end === 0 ? 'disabled' : '') +
         iconButton('next', 'Next step', 'next', step >= end ? 'disabled' : '')}
@@ -438,7 +439,7 @@ export function stageBody(data, pos, lens, items, prompt, edit, busy) {
   const b = frame?.b ?? items?.B.before
   if (!a) return '<div class="deck placeholder"><p role="status">Reading this checkpoint…</p></div>'
   const after = items?.[lens.side].after
-  const args = { key, config, readings, lens, step, a, b, vocab, guess, elapsed, busy, edited: !!edit, score: timeline.verdict,
+  const args = { key, config, readings, lens, step, a, b, vocab, guess, elapsed, busy, observedTokens:data.observedTokens, edited: !!edit, score: timeline.verdict,
     end: config.warmup + config.updates }
   const before = lens.side === 'A' || !b ? a : b
   return `<div class="deck">${signal({ ...args, spec: config.spec, prompt, before, after, shared: pos <= 0, edit,

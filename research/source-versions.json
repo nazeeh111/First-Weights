@@ -3,15 +3,31 @@
   "files": {
     "docs/engine/model.js": {
       "measured": "c589b51b06d7a2509ea7a16a38c38a7a3c69766cbd2f90e0c2d1abb2bb5091cc",
-      "current": "766ca9babc633abd22e3b591cb81ebe109c6966a723dd243955f94b45891194c"
+      "current": "301662649749ccd21b86f9588e6d21b246ae726c476051d0cc92406df3fb5802"
     },
     "docs/engine/graph.js": {
       "measured": "eed4c15bf45d720dd649f47f1c7a9efd555a347d56c3670aa07d4ab3a466f304",
       "current": "f0ae5e9971aafc6b923c3cb5a6e295379fbd2e72f3be518a2fde1a51bad5c30b"
     },
+    "docs/engine/data.js": {
+      "measured": "45edc7eee1dad53f24e5cc8a75703bb5d244ad7bf3a7336f3af28264f1e0f287",
+      "current": "60c6f1dce11420dab928fd914b7f6b3eba255b980ce7f0b116b39a95c8591767"
+    },
     "docs/engine/branches.js": {
       "measured": "d1da70ca0d79c9dfa3dec9d3bba15bfae048560f961c3ae254b2b7a92f3d90a2",
-      "current": "34e8beea9f78e3a68dc521669414674606949a888a6c974a801a4201e5ae3518"
+      "current": "d21f927c7ebaff1a5801e4eddedd512be84b42d9e49c4c356c7dd8a8924e0c2e"
+    },
+    "docs/engine/meters.js": {
+      "measured": "2f0273021eb6a4132ee82cc4edbeec39a7ec546d673a9b27cbee13236fba49fc",
+      "current": "bcec892c53fb4e1afb7e3b3fa9e171782bea4fc8a9fcbb01769a3d88dcdbd020"
+    },
+    "docs/engine/capability.js": {
+      "measured": "142f1f3d2110426dc6442d7af34683802a18212ba910a324c2f119c5174cb341",
+      "current": "1108193bcb27104a2fc704ab5952d8263b542e134a6645845f0ea937585aedf2"
+    },
+    "docs/engine/microscope.js": {
+      "measured": "dd0dd54c32e8d5940d078c0c784d180839f94c6b88d420c75935202dd36b98d3",
+      "current": "320f1ef46d404bfc8f148aa68004e09b2712f96b65793878917fd7dddeaa218d"
     }
   }
 }

@@ -94,7 +94,7 @@ export async function stepFor(engine, state, rate, track, i, device = null) {
   const result = device
     ? await device.gradient(state.w, batch.x, batch.y)
     : engine.cpu(state.w, batch.x, batch.y, true)
-  return optimize(state, result, batch, rate, engine.plan.weights.tensors)
+  return optimize(state, result, batch, rate, engine.plan.weights.tensors, engine.spec.tuning)
 }
 
 class PairedRuntime extends Runtime {

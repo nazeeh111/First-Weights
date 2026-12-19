@@ -75,7 +75,7 @@ for (const name of names) {
   const score = comparison(exp.pair)
   const archive = await save(exp)
   const { digest } = JSON.parse(archive)
-  const readings = measurementHistory(exp)
+  const readings = measurementHistory(exp,true)
   const data = { digest, config: { title: config.title, prompt: config.prompt, warmup: config.warmup, rateA: config.rateA,
     rateB: config.rateB, updates: config.updates }, score, vocab: exp.engine.vocab,
     target: expectedFor(name, config.prompt), params: exp.engine.plan.weights.count, readings, frames }

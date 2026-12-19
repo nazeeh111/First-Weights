@@ -1,6 +1,6 @@
 import { graph } from './graph.js'
 import { workspace } from './cpu.js'
-import { corpus, holdout, integer, rate, requireThat, sampleBatch, shape, stream } from './data.js'
+import { corpus, effectiveRate, holdout, integer, rate, requireThat, sampleBatch, shape, stream } from './data.js'
 
 export const engineVersion = 'fw-decoder/1'
 export const copyState = state => ({
@@ -35,14 +35,15 @@ export function argmax(values) {
 
 // The optimizer is shared by both gradient backends. The new state is published
 // only after all components are finite. A failed step never advances the sampler.
-export function optimize(state, result, batch, learningRate, tensors) {
-  rate(learningRate)
+export function optimize(state, result, batch, peak, tensors, tuning) {
+  const learningRate = effectiveRate(rate(peak),state.step+1,tuning)
   const { gradient: grad, loss } = result
   requireThat(Number.isFinite(loss) && loss >= 0 && grad.length === state.w.length, 'Invalid training result.')
   let norm2 = 0
   for (let j = 0; j < grad.length; j++) norm2 += grad[j] ** 2
   requireThat(Number.isFinite(norm2), 'Training produced a non-finite gradient.')
-  const norm = Math.sqrt(norm2), clip = 1 / Math.max(1, norm)
+  const norm = Math.sqrt(norm2), limit = tuning?.clip ?? 1
+  const clip = limit / Math.max(limit, norm)
   const next = copyState(state)
   next.rng = batch.rng
   next.step++
@@ -55,7 +56,10 @@ export function optimize(state, result, batch, learningRate, tensors) {
       const g = grad[j] * clip
       next.m[j] = 0.9 * state.m[j] + 0.1 * g
       next.v[j] = 0.999 * state.v[j] + 0.001 * g * g
-      next.w[j] -= learningRate * (next.m[j] / b1) / (Math.sqrt(next.v[j] / b2) + 1e-8)
+      // Decoupled AdamW on every tensor. Preserve the exact legacy operation
+      // order and round once when publishing to the float32 weight buffer.
+      const direction = learningRate * (next.m[j] / b1) / (Math.sqrt(next.v[j] / b2) + 1e-8)
+      next.w[j] = state.w[j] * (1 - learningRate * (tuning?.decay ?? 0)) - direction
       const delta = next.w[j] - state.w[j]
       if (Math.abs(delta) > Math.abs(largest)) {
         largest = delta
@@ -107,7 +111,7 @@ export class Engine {
     const result = backend
       ? await backend.gradient(state.w, batch.x, batch.y)
       : this.cpu(state.w, batch.x, batch.y, true)
-    return optimize(state, result, batch, learningRate, this.plan.weights.tensors)
+    return optimize(state, result, batch, learningRate, this.plan.weights.tensors, this.spec.tuning)
   }
 
   forward(state, tokens, mute = null) {
@@ -120,6 +124,7 @@ export class Engine {
     }
     if (!this.probes.has(time)) {
       const plan = graph(this.spec, this.vocab.length, 1, time)
+      if (this.probes.size >= 5) this.probes.delete(this.probes.keys().next().value)
       this.probes.set(time, { plan, execute: workspace(plan) })
     }
     const { plan, execute } = this.probes.get(time)

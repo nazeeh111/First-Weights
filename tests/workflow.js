@@ -195,6 +195,18 @@ async function networkWalk() {
   await until(() => ready() && find('#step')?.textContent==='137' && control('train') && !control('train').disabled,
     'live breakpoint before continuation',180000)
   check(find('.prediction-line bdi').textContent==='H' && !!control('exchange'),'live breakpoint agrees with the recorded transition')
+  const clipped = () => {
+    const box = find('.network-scroll').getBoundingClientRect()
+    return [...doc().querySelectorAll('.network .strand-end, .network .layer-name button, .network .peek')]
+      .some(el => el.getBoundingClientRect().bottom>box.bottom+1)
+  }
+  for(const width of [1366,1024,768,390,320]){
+    frame.style.width=width+'px'
+    await paint()
+    check(!clipped() && doc().documentElement.scrollWidth<=width+1, 'complete last layer after pause at '+width)
+  }
+  frame.style.width='1366px'
+  await paint()
   view('atlas')
   click('matrix')
   await until(() => ready() && find('.weight-map'),'jump from live matrix to exact weight')
@@ -213,6 +225,74 @@ async function networkWalk() {
   click('pause')
   await until(() => ready() && control('train'),'paused after speed control')
   check(Number(find('#step').textContent)>138 && Number(find('#step').textContent)<640,'paused comparison remains inspectable')
+}
+
+async function studioWalk() {
+  const old = doc()
+  frame.src='/?map#copy/640/B/2/1/view'
+  await until(()=>doc()!==old && ready() && find('.sample-field'), 'per-prompt learning map')
+  const map = () => find('.sample-field[data-side="B"]')
+  check(find('.learning-map').textContent.includes('41 samples') && find('.map-unit.B b').textContent==='28/32',
+    'each history contains every measured challenge at the final score')
+  const rect = map().getBoundingClientRect()
+  map().dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX:rect.left+rect.width*8.5/41,clientY:rect.top+rect.height*.1}))
+  await until(()=>ready() && control('mapReset') && find('#step').textContent==='128','jump to challenge checkpoint')
+  const field = find('.map-detail')
+  check(field.textContent.includes('Test 4 · step 128') && find('.network .token-node').textContent.trim()===field.querySelector('bdi').textContent[0],
+    'map cell opens its measured prompt at the exact checkpoint')
+  map().dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'ArrowRight'}))
+  await until(()=>ready() && find('#step').textContent==='144','navigate samples with keyboard')
+  check(find('.map-detail').textContent.includes('Test 4 · step 144'),'next column follows the actual sampling interval')
+  click('mapReset')
+  await until(()=>ready() && !control('mapReset') && control('swap'),'return to original input')
+  click('new')
+  await until(()=>find('#new-form') && control('profile'),'model builder')
+  find('[data-profile="deep"]').click()
+  check(doc().querySelectorAll('.plan-block').length===4 && find('[name="width"]').value==='64','new profile previews four layers and width 64')
+  choose('updates',512)
+  check(!control('fitSteps').hidden && find('#estimate').textContent.includes('limit'),'builder warns on an over-budget shape')
+  click('fitSteps')
+  check(!find('#estimate').textContent.includes('limit') && Number(find('[name=updates]').value)<512,'one-click fit changes training horizon')
+  for(const width of [1366,768,390,320]){
+    frame.style.width=width+'px'
+    frame.style.height='844px'
+    await paint()
+    const start=find('#new-form button[value=start]').getBoundingClientRect()
+    const limit=width<=820?find('#rail').getBoundingClientRect().top:844
+    check(start.bottom<=limit+1 && start.top>0 && doc().documentElement.scrollWidth<=width+1,
+      'visible launch action on builder at '+width)
+  }
+  frame.style.width='1240px'
+  choose('warmup',0)
+  choose('updates',3)
+  choose('context',6)
+  choose('batch',1)
+  find('#optimizer').open=true
+  choose('schedule','cosine')
+  choose('decay',.01)
+  choose('clip',.5)
+  choose('ramp',1)
+  check(find('#schedule-preview').textContent.includes('0.001600'),'cosine schedule preview uses effective end rates')
+  find('#new-form button[value=start]').click()
+  await until(()=>ready() && find('#step')?.textContent==='3' && control('fork'),'train wide comparison',150000)
+  check(doc().querySelectorAll('.stream-layer').length===4 && !!find('#labScope .prediction-line'), 'custom transformer has the live network view')
+  click('update')
+  await until(()=>ready() && find('.weight-map'), 'trace AdamW update')
+  check(find('.details-panel').textContent.includes('Decay contribution'), 'inspector includes the decoupled decay term')
+  const run=await download(()=>{click('export');click('download')})
+  const body=JSON.parse(run.text)
+  check(body.format==='first-weights/3' && body.body.config.spec.tuning.clip===.5, 'v3 exports explicit optimizer state and schedule')
+  click('files')
+  await until(()=>find('#import'),'import scheduled training')
+  upload('#import','wide.fw.json',run.text)
+  await until(()=>control('replace'),'check before replacing wide run')
+  click('replace')
+  await until(()=>ready() && find('#bar').textContent.includes('Restored'),'scheduled restore',160000)
+  click('settings')
+  check(find('#dialog').textContent.includes('AdamW') && find('#dialog').textContent.includes('Cosine'),'recovered optimizer settings are visible')
+  click('verify')
+  await until(()=>find('#verification').textContent.includes('Matched 9 states'), 'scheduled replay')
+  click('close')
 }
 
 async function signature() {
@@ -711,6 +791,7 @@ async function run() {
   await stress()
   await signature()
   await networkWalk()
+  await studioWalk()
 }
 
 try {

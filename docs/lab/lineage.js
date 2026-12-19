@@ -18,7 +18,7 @@ export function dataEdits(exp) {
 }
 
 export function displayedScores(exp) {
-  const result = measurementHistory(exp)
+  const result = measurementHistory(exp,true)
   if (!result) return null
   const edits = dataEdits(exp)
   if (edits.length && ['copy','clock'].includes(result.id)) {

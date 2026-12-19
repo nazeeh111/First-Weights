@@ -168,12 +168,14 @@ export function weightPanel(data, item, lens) {
         ${line('Before', val(w.before, 8))}
         ${line('Batch loss before update', val(w.loss))}
         ${line('Raw loss gradient ∂L/∂w', val(w.raw, 7))}
-        ${line('Clip when norm exceeds 1', val(w.raw, 6) + ' × ' + val(w.clip, 4) + ' = ' + val(w.raw * w.clip, 6))}
+        ${line('Clip when norm exceeds '+w.threshold, val(w.raw, 6) + ' × ' + val(w.clip, 4) + ' = ' + val(w.raw * w.clip, 6))}
         ${line('m ← 0.9 m + 0.1 g', val(w.previousM, 6) + ' → ' + val(w.m, 6))}
         ${line('v ← 0.999 v + 0.001 g²', val(w.previousV, 6) + ' → ' + val(w.v, 6))}
         ${line('Bias-corrected m and v', val(w.m / w.biasM) + ' · ' + val(w.v / w.biasV))}
         ${line('Direction m̂ / (√v̂ + 10⁻⁸)', val(w.direction, 6))}
-        ${line('Δw ≈ −rate × direction', '−' + w.rate + ' × ' + val(w.direction, 6))}
+        ${line('Effective learning rate',val(w.rate,8))}
+        ${w.decay ? line('Decay contribution −rate × λ × w',signed(-w.rate*w.decay*w.before,9)) : ''}
+        ${line('Moment contribution −rate × direction',signed(-w.rate*w.direction,9))}
         ${line('Actual change', signed(w.change, 9))}
         ${line('After', val(w.after, 8))}
         <p class="small">${w.backend === 'webgpu' ? 'Raw gradient and batch loss use CPU recomputation. Moments and weight change come from the stored GPU step.' : 'Weights and moments are stored in float32. Displayed values are rounded.'}</p>

@@ -27,7 +27,7 @@ export function header(page, data, busy, hidden, movie) {
       ${ready && !busy ? iconButton('save', 'Save on this device', 'save') + iconButton('export', 'Export experiment', 'export') : ''}
       ${busy ? button('pause', 'Pause', 'pause', 'primary') + iconButton('stop', 'Stop worker and discard unsaved changes', 'close') :
         movie || data.source === 'recorded' ? button('reproduce', 'Train live', 'play', 'primary', 'title="Reproduce live from random weights on this device"') :
-        button('fork', 'Fork here', 'fork', 'primary', !data.pairs.length ? 'disabled' : '')}` :
+        !data.done ? button('train','Resume','play','primary') : button('fork', 'Fork here', 'fork', 'primary', !data.pairs.length ? 'disabled' : '')}` :
       '<a class="secondary" href="https://github.com/nazeeh111/First-Weights" rel="noopener" target="_blank">GitHub ' + icon('external') + '</a>'}
     </div>
   </div>`
@@ -36,7 +36,7 @@ export function header(page, data, busy, hidden, movie) {
 export function stageActions(data) {
   return (data.source === 'recorded' ? button('share', 'Share', 'share', 'link') +
     button('fork', 'Fork here', 'fork', 'secondary') :
-    (data.match ? button('share', 'Share', 'share', 'link') : '') + button('design', 'Experiment design', 'guide', 'link'))
+    (data.match ? button('share', 'Share', 'share', 'link') : !data.done && data.pairs.length ? button('fork','Fork here','fork','secondary') : '') + button('design', 'Experiment design', 'guide', 'link'))
 }
 
 const stat = (title, value) => `<span class="stat">${title} <b>${value}</b></span>`
@@ -112,7 +112,7 @@ export function livePanel(data, busy, pos, metric, playing) {
     <div><span class="phone-source">${data.source === 'recorded' ? 'Recorded' : data.source === 'restored' ? 'Restored' : 'Live run'} · ${data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span><h1>${title}</h1><p>${message}</p></div>
     <div class="actions">
       ${busy ? controls(false,true,true,v?.first) :
-        !done ? button('step', 'One step', 'next', 'secondary') + button('train', 'Train', 'play', 'primary') :
+        !done ? button('step', 'One step', 'next', 'secondary') + (p?button('fork','Fork here','fork','secondary'):'') :
           data.source === 'recorded' ? button('fork', 'Fork here', 'fork', 'secondary') : ''}
     </div>
     </div>
@@ -145,6 +145,7 @@ export function viewer(data, hidden, pos, metric, playing, busy, lens, field) {
     <div id="spotlight">${stageBody(data, pos, lens, null, data.config.prompt, null, busy)}</div>
     <div id="top">${playbackBar(data, pos, playing, busy, field)}</div>
     <div id="compare-meta">${busy ? '' : metadata(data)}</div>
+    <div id="map-area"></div>
     <div id="inspector">${busy ? '<p>Pause to inspect weights or save the run.</p>' : '<p role="status">Restoring this step…</p>'}</div>`
 
   const p = data.pairs[data.active]
@@ -163,6 +164,7 @@ export function viewer(data, hidden, pos, metric, playing, busy, lens, field) {
       ${!hidden && data.elapsed ? stat('Training', seconds(data.elapsed)) : ''}
       ${button('settings', 'Run details', 'controls', 'link')}
     </div>
+    ${hidden ? '' : '<div id="map-area"></div>'}
     <div id="inspector">${busy ? '<p>Training continues in a worker. Pause to inspect a checkpoint.</p>' :
       '<p role="status">Reading the selected weights…</p>'}</div>`
 }

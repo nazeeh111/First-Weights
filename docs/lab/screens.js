@@ -1,3 +1,4 @@
+import { optimizerFields, trainingFields } from './builder.js'
 import { studyEvidence } from './evidence.js'
 import { esc, fmt, signed, pct, num, button, icon, iconButton, number, field, select, backend, kb, seconds, fullPrompt } from './ui.js'
 import { example } from './example.js'
@@ -13,14 +14,14 @@ const warning = '<p class="privacy">' + icon('lock') +
 
 export function newRun() {
   const d = example()
-  return `${title('New experiment', 'Train from random weights, then compare two learning rates.')}
+  return `<div class="builder-top"><h1>New experiment</h1><p>Train a transformer on this device. Compare two learning rates from the same checkpoint.</p></div>
   <form id="new-form">
-    <div class="lower forms">
-      <section>
+    <div class="lower forms run-builder">
+      <section class="data-config">
         <h2>Text and prediction</h2>
         ${select('source', 'Training text', [['demo', 'Color sentences · built in'], ['copy', 'Looping letters · built in'], ['clock','Five-hour clock · memorization'], ['private', 'My private text']], 'demo', 'id="source"')}
         <div id="private" hidden><label class="file">Open UTF-8 text<input id="text-file" type="file" accept="text/plain,.txt"></label></div>
-        <label>Corpus<textarea id="corpus" name="corpus" rows="8" maxlength="262144" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" required>${esc(d.texts.train + d.texts.validation)}</textarea></label>
+        <div class="data-label" id="split"></div><label>Corpus<textarea id="corpus" name="corpus" rows="5" maxlength="262144" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" required>${esc(d.texts.train + d.texts.validation)}</textarea></label>
         <div id="clock-intro" class="example-explainer" hidden><strong>Does it learn the rule or the table?</strong>
           <p>Add numbers and wrap at 5. For example, 4 + 4 is 3. The model practices 15 sums. The remaining ten, including 2 + 4 and 4 + 2, are held out. Compare accuracy on both sets as it learns.</p></div>
         <p id="counts">Built-in text uses a separate validation split. Editing switches to a private run and holds out the final 15% or one complete context plus a target.</p>
@@ -30,34 +31,32 @@ export function newRun() {
         <label>One complete sequence per line<textarea name="tests" maxlength="2200" rows="4" autocomplete="off" spellcheck="false" placeholder="the sky is b&#10;the sun is g"></textarea></label>
         <p>The last character is the answer. Use up to 32 prompts no longer than the model context. Only characters in training are allowed. These tests measure performance every eight updates and never train the model.</p></details>
         ${warning}
+        ${backend('cpu')}
+        <p class="backend-help">WebGPU runs gradients on your GPU when available. For larger models or longer histories, CPU saves fewer checkpoints.</p>
       </section>
       <section>
-        <h2>Model and training</h2><div id="architecture"></div>
-        <div class="fields">
-          ${number('seed', 'Random seed', d.spec.seed, 0, 4294967295)}
-          ${backend('cpu')}
-          ${select('width', 'Width', [8, 12, 16, 24, 32], 16)}
-          ${select('heads', 'Attention heads', [1, 2, 4], 2)}
-          ${select('layers', 'Layers', [1, 2], 1)}
-          ${number('context', 'Context length', 16, 2, 32)}
-          ${number('batch', 'Batch size', 4, 1, 8)}
-          ${number('warmup', 'Steps before fork', 24, 0, 128)}
-          ${number('initialRate', 'Shared learning rate', 0.01, 0.00001, 0.5, 'any')}
-        </div>
-        <p>WebGPU runs the gradient calculation and falls back to CPU if the device is unavailable.</p>
+        <h2>Transformer</h2>
+        ${trainingFields()}
         <h2>Matched branches</h2>
-        <div class="fields">${pairFields(d)}</div>
-        <p id="estimate"></p>
-        <div class="actions"><button class="primary" value="start">${icon('play')} Start training</button>
-          <button class="secondary" value="prepare">Start paused</button></div>
+        <div class="fields training-fields">
+          ${number('warmup','Steps before fork',24,0,128)}
+          ${number('initialRate','Shared learning rate',0.01,0.00001,0.5,'any')}
+          ${pairFields(d)}
+        </div>
+        ${optimizerFields()}
       </section>
+    </div>
+    <div class="builder-action">
+      <div><span id="estimate"></span>${button('fitSteps','Fit budget',null,'link','hidden')}</div>
+      <div class="actions"><button class="primary" value="start">${icon('play')} Start training</button>
+        <button class="secondary" value="prepare">Start paused</button></div>
     </div>
   </form>`
 }
 
 export function forkForm(data, pos, prompt, from = 'A') {
   const p = data.pairs[data.active]
-  return `<p>Copy the weights, Adam moments and data stream at step ${pos + data.timeline.base}. The parent comparison stays available.</p>${p.treatment ? '<p>The new branches both train on the original text. This comparison’s edited data ends here.</p>' : ''}
+  return `<p>Copy the weights, Adam moments and data stream at step ${pos + data.timeline.base}. The parent comparison stays available.</p>${data.config.spec.tuning?'<p>Both copies keep the optimizer and original schedule. A cosine schedule holds at 10% after its end.</p>':''}${p.treatment ? '<p>The new branches both train on the original text. This comparison’s edited data ends here.</p>' : ''}
     <form id="fork-form">
     ${select('factor', 'What changes between branches?', [['rates','Learning rate'],['text','Training text · same rate']], 'rates', 'id="factor"')}
     <div class="fields">
@@ -84,6 +83,10 @@ export function settings(data) {
     ['Batch × context', s.batch + ' × ' + s.context], ['Random seed', s.seed], ['Training characters', num(data.training)],
     ['Validation characters', num(data.validation)], ['Unknown validation characters', data.unknown], ['Vocabulary incl. UNK', data.vocab.length],
     ['Scored targets per step', data.timeline.A[0].total], ['Shared rate · original fork', c.initialRate + ' · ' + c.warmup],
+    ['Optimizer', s.tuning?.decay ? 'AdamW · λ '+s.tuning.decay : 'Adam'],
+    ['Gradient norm limit',s.tuning?.clip ?? 1],
+    ['Rate schedule', (s.tuning?.cosine ? 'Cosine to 10% at step '+s.tuning.end : 'Constant') +
+      (s.tuning?.ramp ? ' · '+s.tuning.ramp+' step warmup' : '')],
     ['Pair rates', (pair?.rateA ?? c.rateA) + ' · ' + (pair?.rateB ?? c.rateB)],
     ['Probe', fullPrompt(pair?.prompt ?? c.prompt)], ['Training backend', data.backend.toUpperCase()]
   ].map(([a, b]) => `<div class="spread line"><span>${a}</span><strong>${b}</strong></div>`).join('')}</div>

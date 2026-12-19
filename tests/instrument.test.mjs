@@ -13,7 +13,7 @@ import { attachReadings, measurementHistory, measureState, measureCurrent } from
 import { save } from '../docs/engine/archive.js'
 
 function summary(exp, key) {
-  return { lesson: key, timeline: exp.timeline(), config: exp.config, active: exp.active, readings: measurementHistory(exp),
+  return { lesson: key, timeline: exp.timeline(), config: exp.config, active: exp.active, readings: measurementHistory(exp,true),
     vocab: exp.engine.vocab, params: exp.engine.plan.weights.count, tensors: exp.engine.plan.weights.tensors, pairs: exp.pairs.map(p => ({ ...p, base:p.A.rows[0].step })),
     source: 'recorded', backend: 'cpu' }
 }

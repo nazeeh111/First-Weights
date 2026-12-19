@@ -37,7 +37,13 @@ export function measureState(exp, track, i, state) {
   if (!histories.has(track)) histories.set(track, new Map())
   const history = histories.get(track)
   if (history.has(i)) return
-  history.set(i, { step: state.step, main: scoreTests(exp.engine, state, set.main),
+  // Collect per-prompt outcomes in the same evaluation pass. This trace is
+  // optional in a displayed history and never enters a training checkpoint.
+  const results = []
+  const main = scoreTests(exp.engine,state,set.main,null,(top,probability,target) => {
+    results.push([top,probability,target])
+  })
+  history.set(i, { step: state.step, main, results,
     other: set.contrast ? scoreTests(exp.engine, state, set.contrast) : null })
 }
 
@@ -51,7 +57,7 @@ export function measureCurrent(exp) {
   }
 }
 
-export function measurementHistory(exp) {
+export function measurementHistory(exp, examples = false) {
   const goals = meter(exp)
   if (!goals) return null
   const { id, label, other, interval, main } = goals
@@ -64,7 +70,7 @@ export function measurementHistory(exp) {
     for (let at = -base; at <= end; at++) {
       const { track, i } = exp.locate(side, at)
       const point = histories.get(track)?.get(i)
-      if (point) points.push(point)
+      if (point) points.push(examples ? point : {step:point.step,main:point.main,other:point.other})
     }
     result[side] = { points, onset: firstSustained(points, 'main') }
   }

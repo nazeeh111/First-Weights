@@ -1,7 +1,7 @@
 import { graph } from './graph.js'
 import { workspace } from './cpu.js'
 import { probabilities, argmax, copyState } from './model.js'
-import { integer, requireThat } from './data.js'
+import { effectiveRate, integer, requireThat } from './data.js'
 import { fingerprint } from './experiment.js'
 import { batchFor } from './branches.js'
 
@@ -45,6 +45,7 @@ function scratch(engine, time) {
   if (!cache.has(time)) {
     const plan = graph(engine.spec, engine.vocab.length, 1, time)
     const segment = { ...plan }
+    if (cache.size >= 3) cache.delete(cache.keys().next().value)
     cache.set(time, { plan, segment, execute: workspace(segment) })
   }
   return cache.get(time)
@@ -194,6 +195,7 @@ export async function weightTrace(exp, side, at, index) {
     return { offset, ids: [...batch.x.slice(b * n, b * n + n), batch.y[b * n + n - 1]] }
   })
   return { index: j, before: old.w[j], after: state.w[j], change: state.w[j] - old.w[j], step: state.step,
-    raw: gradient[j], loss, backend: row.backend, norm: row.update.norm, clip: row.update.clip, rate,
+    raw: gradient[j], loss, backend: row.backend, norm: row.update.norm, clip: row.update.clip,
+    rate:effectiveRate(rate,state.step,engine.spec.tuning), decay:engine.spec.tuning?.decay ?? 0, threshold:engine.spec.tuning?.clip ?? 1,
     previousM: old.m[j], previousV: old.v[j], m: state.m[j], v: state.v[j], biasM, biasV, direction, examples }
 }

@@ -1,7 +1,7 @@
 // Unicode scalar tokens. Index zero represents an unseen character. Fit on training only.
 export const limits = Object.freeze({
   bytes: 256 * 1024, vocab: 256, steps: 512, archive: 32 * 1024 * 1024,
-  context: 32, width: 32, layers: 2, batch: 8, heads: 4, pairs: 12
+  context: 64, width: 64, layers: 4, batch: 8, heads: 4, pairs: 12
 })
 
 export function requireThat(ok, message) {
@@ -20,7 +20,31 @@ export function rate(value) {
   return value
 }
 
-export function shape({ context, width, layers, heads, batch, seed }) {
+function trainingOptions(options) {
+  requireThat(options && typeof options === 'object' && !Array.isArray(options), 'Invalid optimizer configuration.')
+  const { decay, clip, ramp, cosine, end } = options
+  requireThat(Number.isFinite(decay) && decay>=0 && decay<=1,'Weight decay must be between 0 and 1.')
+  requireThat(Number.isFinite(clip) && clip>=0.01 && clip<=100,'Gradient limit must be between 0.01 and 100.')
+  integer(ramp,0,128,'Rate warmup')
+  integer(end,1,8192,'Schedule duration')
+  requireThat(typeof cosine === 'boolean' && (!cosine || end > Math.max(1,ramp)),
+    'Cosine decay needs at least one step after rate warmup.')
+  return { decay, clip, ramp, cosine, end }
+}
+
+// Use absolute update numbers. Forking at step n continues with n+1 on
+// the original schedule. A longer continuation stays at the final rate.
+export function effectiveRate(base, step, tuning) {
+  if (!tuning || step === 0) return base
+  const { ramp, cosine, end } = tuning
+  if (step <= ramp) return base * step / ramp
+  if (!cosine) return base
+  const peak = Math.max(1,ramp)
+  const t = Math.min(1,(step-peak)/(end-peak))
+  return base * (.1 + .45 * (1 + Math.cos(Math.PI*t)))
+}
+
+export function shape({ context, width, layers, heads, batch, seed, tuning }) {
   integer(context, 2, limits.context, 'Context')
   integer(width, 4, limits.width, 'Width')
   integer(heads, 1, limits.heads, 'Attention heads')
@@ -28,7 +52,9 @@ export function shape({ context, width, layers, heads, batch, seed }) {
   integer(layers, 1, limits.layers, 'Layers')
   integer(batch, 1, limits.batch, 'Batch')
   integer(seed, 0, 0xffffffff, 'Seed')
-  return { context, width, layers, heads, batch, seed }
+  const spec = { context, width, layers, heads, batch, seed }
+  if (tuning !== undefined) spec.tuning = trainingOptions(tuning)
+  return spec
 }
 
 export function splitText(text, context) {

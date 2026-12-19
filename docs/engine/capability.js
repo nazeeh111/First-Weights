@@ -9,10 +9,11 @@ export function compileTests(engine, tests) {
   })
 }
 
-export function scoreTests(engine, state, tests, mute = null) {
+export function scoreTests(engine, state, tests, mute = null, inspect = null) {
   let correct = 0, probability = 0, loss = 0
   for (const { ids, target } of tests) {
     const { probs, top, logits } = engine.forward(state, ids, mute)
+    if (inspect) inspect(top,probs[target],target)
     probability += probs[target]
     correct += Number(top === target)
     const high = Math.max(...logits)

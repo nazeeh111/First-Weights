@@ -2,11 +2,13 @@ import { bookmark } from './bookmark.js'
 import { Laboratory, newFormat, restoreRule } from './branches.js'
 import { checkOrder, fingerprint, lastState, observe, sides, stride, validPrompt } from './experiment.js'
 import { engineVersion } from './model.js'
-import { integer, limits, rate, requireThat } from './data.js'
+import { effectiveRate, integer, limits, rate, requireThat } from './data.js'
 
 import { sameRow, verifyTrack } from './verification.js'
 
 const format = 'first-weights/1'
+const studioFormat = 'first-weights/3'
+const studio = spec => spec.tuning !== undefined || spec.width > 32 || spec.layers > 2 || spec.context > 32
 const hostLittleEndian = new Uint8Array(Uint16Array.of(1).buffer)[0] === 1
 
 export async function sha256(text) {
@@ -47,7 +49,7 @@ export async function save(exp, guess = null, view = null) {
   if (view) body.view = bookmark(exp, view)
   const digest = await sha256(JSON.stringify(body))
   const extended = body.view || exp.config.tests || exp.config.treatment || exp.pairs.some(p => p.treatment)
-  const text = JSON.stringify({ format: extended ? newFormat : format, digest, body })
+  const text = JSON.stringify({ format: studio(exp.config.spec) ? studioFormat : extended ? newFormat : format, digest, body })
   requireThat(new TextEncoder().encode(text).length <= limits.archive, 'Archive size limit exceeded.')
   return text
 }
@@ -103,10 +105,11 @@ export async function recover(text, warn, { pinned, progress, onState } = {}) {
   requireThat(typeof text === 'string' && text.length <= limits.archive &&
     new TextEncoder().encode(text).length <= limits.archive, 'Use an experiment file up to 32 MiB.')
   const { format: type, body, digest } = JSON.parse(text)
-  requireThat([format, newFormat].includes(type) && body?.version === engineVersion, 'Unsupported experiment version.')
+  requireThat([format, newFormat, studioFormat].includes(type) && body?.version === engineVersion, 'Unsupported experiment version.')
   requireThat(await sha256(JSON.stringify(body)) === digest, 'Experiment checksum mismatch.')
   if (pinned) requireThat(digest === pinned, 'The recording differs from the released version.')
-  requireThat(type === newFormat || (!body.view && !body.config.tests && !body.config.treatment && !body.pairs.some(p => p.treatment)),
+  requireThat((type===studioFormat)===studio(body.config.spec),'Experiment version and optimizer settings disagree.')
+  requireThat(type !== format || (!body.view && !body.config.tests && !body.config.treatment && !body.pairs.some(p => p.treatment)),
     'A legacy file cannot specify additional training evidence.')
   const exp = new Laboratory(body.config, warn)
   const { engine, config } = exp
@@ -185,7 +188,7 @@ export function metricsCSV(exp) {
   function write(track, id, parent, side, rate) {
     for (const r of track.rows) {
       const u = r.update
-      rows.push([id, parent, side, r.step, rate, r.backend, u?.loss, r.valid, r.correct, r.total, r.top,
+      rows.push([id, parent, side, r.step, u ? effectiveRate(rate,r.step,exp.engine.spec.tuning) : rate, r.backend, u?.loss, r.valid, r.correct, r.total, r.top,
         r.confidence, u?.norm, u?.clip, u?.change, u?.offsets.join(' '), r.hash])
     }
   }

@@ -20,7 +20,7 @@ for (const file of ['trials','novel/trials','clock','mechanism','controls']) {
     const original = execFileSync('git',['show',measuredCommit+':'+path],{maxBuffer:4*1024*1024})
     assert.equal(sha(original),measured,path)
     if(current!==measured) {
-      assert.match(path,/^docs\/engine\/(branches|data|model|graph|experiment|microscope|gpu|cpu)\.js$/)
+      assert.match(path,/^docs\/engine\/(branches|data|model|graph|experiment|microscope|gpu|cpu|meters|capability)\.js$/)
       files[path]={measured,current}
     }
   }
