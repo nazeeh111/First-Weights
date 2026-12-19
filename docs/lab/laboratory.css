@@ -630,3 +630,29 @@ button.letter:disabled { opacity:1 }
 .switch-progress button { white-space:nowrap }
 #screen[inert] { opacity:.65 }
 .edit-warning { margin-top:14px; padding:12px 16px; background:#271d1b; color:#f9c5b1; border-left:2px solid var(--b) }
+
+#score-math summary { font-size:15px; color:var(--text) }
+#score-math p { max-width:84ch }
+.math-controls,.math-controls label { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+.math-controls { gap:14px 28px; margin-block:18px }
+.math-controls label { margin:0 }
+.math-controls select { width:118px }
+.math-controls input { padding:0; margin:0; width:190px; cursor:pointer; accent-color:var(--mint); height:24px }
+.math-controls output { font:13px var(--mono); color:var(--mint); min-width:42px }
+.math-row { display:grid; align-items:center; grid-template-columns:120px 2fr 1.2fr minmax(120px,1fr) 110px;
+  gap:10px; padding-block:10px; border-top:1px solid var(--border) }
+.math-row .key { margin-right:4px }
+.math-row code:last-child { text-align:right }
+.math-row .math-mass { background:#191d21; position:relative; isolation:isolate; padding:6px; text-align:right; font:14px var(--mono); color:white }
+.math-mass i { position:absolute; left:0; top:0; bottom:0; z-index:-1; background:color-mix(in srgb,var(--series) 35%,transparent) }
+#score-math .small { margin-top:12px }
+@media(max-width:970px) {
+  .math-row { grid-template-columns:1fr 1fr }
+  .math-row > code:nth-child(2) { grid-row:2; grid-column:1/-1 }
+  .math-row .math-mass { grid-column:2; grid-row:1 }
+}
+@media(max-width:520px) {
+  .math-controls label:nth-child(2) { width:100% }
+  .math-controls input { width:100% }
+  .math-row code { font-size:12px }
+}

@@ -2,6 +2,7 @@ import { button, iconButton, icon, fmt, num, signed, pct, seconds, esc, chip, fu
   choices, token, select, number, field } from './ui.js'
 import { distribution, heatmap } from './chart.js'
 
+import { mathPanel } from './softmax.js'
 import { causalPanel } from './causality.js'
 import { spark, scoreAt, catalogue, guided, stageTitle, playbackBar, stageBody, metadata } from './stage.js'
 import { attentionPanel, editStatus, weightPanel, updateGroups, testsPanel, examplesPanel } from './inspectors.js'
@@ -33,7 +34,8 @@ export function header(page, data, busy, hidden, movie) {
 
 export function stageActions(data) {
   return (data.source === 'recorded' ? button('share', 'Share', 'share', 'link') +
-    button('fork', 'Fork here', 'fork', 'secondary') : button('design', 'Experiment design', 'guide', 'link'))
+    button('fork', 'Fork here', 'fork', 'secondary') :
+    (data.match ? button('share', 'Share', 'share', 'link') : '') + button('design', 'Experiment design', 'guide', 'link'))
 }
 
 const stat = (title, value) => `<span class="stat">${title} <b>${value}</b></span>`
@@ -249,7 +251,8 @@ export function inspector(data, items, options) {
       ? 'Only this step uses the other rate. Each model keeps its own history, batch and optimizer.'
       : intervention ? 'Only the displayed predictions change. The timeline and saved weights stay intact.'
         : 'Try a change on copies. The saved weights stay intact.'}</span></div>
-    <div class="lower">${sides.map(s => effectCard(items[s], s, vocab, intervention)).join('')}</div>`
+    <div class="lower">${sides.map(s => effectCard(items[s], s, vocab, intervention)).join('')}</div>
+    ${mathPanel(data,items,lens)}`
   if (tab === 'attention') body = attentionPanel(data, focus, lens)
   if (tab === 'changes') body = updateGroups(data, focus, lens)
   if (tab === 'tests') body = testsPanel(data, items, lens)

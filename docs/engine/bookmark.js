@@ -62,6 +62,12 @@ export function bookmark(exp, input) {
     },
     intervention: intervention(exp, at, input.intervention, time)
   }
+  if (lens.temperature != null) {
+    requireThat(Number.isFinite(lens.temperature) && lens.temperature >= 0.1 && lens.temperature <= 3, 'Invalid worksheet temperature.')
+    view.lens.temperature = lens.temperature
+    view.lens.tokenId = integer(lens.tokenId,0,vocab.length - 1,'Worksheet token')
+  }
+  if (lens.mathOpen === true) view.lens.mathOpen = true
   // No custom links, callbacks, DOM state or untrusted numerical results.
   return view
 }

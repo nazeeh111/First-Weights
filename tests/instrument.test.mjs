@@ -149,3 +149,17 @@ test('clock sums separate both orders, score every answer and retain their split
   measureChallenge(altered)
   assert.equal(measurementHistory(altered).label,'Your challenges')
 })
+
+test('the worksheet uses the same temperature normalization and stable loss as the model', async () => {
+  const { scoreMath } = await import('../docs/lab/softmax.js')
+  const exp = new Laboratory(recipe('sky'))
+  const p = exp.engine.probe(exp.engine.start(), exp.config.prompt)
+  for (const target of [p.top,0,1]) {
+    const r = scoreMath(p.logits,target,1)
+    assert.deepEqual(r.probs,p.probs)
+    assert.ok(Math.abs(r.numerator/r.denominator-p.probs[target])<1e-12)
+    assert.ok(Math.abs(r.loss+Math.log(p.probs[target]))<1e-10)
+  }
+  assert.ok(scoreMath(p.logits,p.top,.2).probs[p.top] > p.probs[p.top])
+  assert.equal(scoreMath([1000,-1000],1,.1).loss,20000)
+})

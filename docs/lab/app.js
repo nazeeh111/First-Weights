@@ -8,6 +8,7 @@ import { stored, download } from './storage.js'
 import { $, esc, button, iconButton, icon, select, field, number, kb, num, pct, fmt, token } from './ui.js'
 import { lens as makeLens, guided, playbackBar, stageBody, isFeature } from './stage.js'
 import { freshMovie, filmLayout, stepMovie, stepFrame, nudge, route, shareForm, interventionFor, arcsHelp, design } from './guided.js'
+import { mathRows } from './softmax.js'
 import { findings, findingsView } from './findings.js'
 import { patchForm, channels, exampleForm } from './inspectors.js'
 import { clockTask } from './clock.js'
@@ -393,6 +394,14 @@ function display() {
   pageRoot.innerHTML = viewer(data, hidden, pos, metric, playing, busy, lens, fieldShown)
   preparePlot()
   if (!busy) read()
+}
+
+function temperatureCheck() {
+  if (!$('#math-rows') || !items) return
+  lens.temperature = Number($('#temperature').value)
+  lens.tokenId = Number($('#math-token').value)
+  $('#temperature-result').textContent = fmt(lens.temperature,2)
+  $('#math-rows').innerHTML = mathRows(items,lens.tokenId,lens.temperature)
 }
 
 function paint() {
@@ -861,6 +870,7 @@ const actions = {
       notice('Public link copied.')
     } catch { error('Copy the selected link with your keyboard.') }
   },
+  neutral: () => { $('#temperature').value = '1'; temperatureCheck() },
   dismiss: quiet, close: () => dialog.close(),
   lessons: () => show('Open a recording', ['copy','flags','conflict','sky'].map(key =>
     button('lesson',esc(recipe(key).title),'play','secondary wide','data-key="' + key + '"')).join('')),
@@ -1085,7 +1095,12 @@ document.addEventListener('submit', event => {
   submit().catch(handle)
 })
 
+document.addEventListener('toggle', ({ target }) => {
+  if (target.id === 'score-math' && target.isConnected && lens) lens.mathOpen = target.open
+}, true)
+
 document.addEventListener('input', ({ target }) => {
+  if (target.id === 'temperature' || target.id === 'math-token') temperatureCheck()
   if (target.id === 'film-scrub') {
     stopPlayback()
     stepFrame(movie, Number(target.value))

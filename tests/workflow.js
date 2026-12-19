@@ -223,6 +223,15 @@ async function signature() {
   click('last')
   await until(() => ready() && find('#step').textContent === '640', 'last')
   const original = strip()
+  find('#score-math').open = true
+  set('#math-token',1)
+  const neutral = find('#math-rows').textContent
+  check(neutral.includes('84.2%'), 'softmax worksheet agrees with trained model')
+  set('#temperature',0.2)
+  check(neutral !== find('#math-rows').textContent && strip() === original, 'temperature experiment leaves the inspector unchanged')
+  click('neutral')
+  check(neutral === find('#math-rows').textContent, 'worksheet reset')
+  find('#score-math').open = false
   click('mute')
   await until(() => ready() && control('undo'), 'mute head')
   check(original !== strip() && find('.prediction-line bdi').textContent === 'C', 'mute changes the pick')
