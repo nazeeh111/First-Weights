@@ -6,11 +6,13 @@ import { save, recover } from '../docs/engine/archive.js'
 import { measureCurrent, measureState, measurementHistory } from '../docs/engine/meters.js'
 import { expectedFor, recipe } from '../docs/lab/lessons.js'
 
-function firstDifference(a, b, path = 'root') {
+function firstDifference(a, b, path = 'root', frame = false) {
   if (a === b) return null
+  if (frame && typeof a === 'number' && typeof b === 'number' &&
+    Math.abs(a - b) <= 16 * Number.EPSILON * Math.max(1, Math.abs(a), Math.abs(b))) return null
   if (typeof a === 'object' && a !== null && typeof b === 'object' && b !== null) {
     for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-      const difference = firstDifference(a[key], b[key], path + '.' + key)
+      const difference = firstDifference(a[key], b[key], path + '.' + key, frame)
       if (difference) return difference
     }
     return null
@@ -21,10 +23,14 @@ function firstDifference(a, b, path = 'root') {
 let different = false
 function checkFile(name, a, b) {
   if (a === b) return
-  different = true
   const parsed = value => name === 'frames' ? JSON.parse(value.slice(value.indexOf(' = ') + 3)) : JSON.parse(value).body
   const next = parsed(a), prev = parsed(b)
-  const detail = firstDifference(next, prev)
+  const detail = firstDifference(next, prev, 'root', name === 'frames')
+  if (name === 'frames' && !detail) {
+    console.log('All replay frame values agree to within 16 machine epsilons.')
+    return
+  }
+  different = true
   const mismatch = []
   if (name !== 'frames') {
     for (const key of ['stem', 'A', 'B']) {

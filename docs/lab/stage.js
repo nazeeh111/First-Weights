@@ -288,14 +288,14 @@ function reel({ config, step, end, playing, readings, score, hidden, film, busy,
   </section>`
 }
 
-export function metadata({ config, params, elapsed, pairs, active, match }, film) {
+export function metadata({ config, params, elapsed, pairs, active, match, exact }, film) {
   const s = config.spec
   return `<div class="meta stage-meta">
     ${pairs?.length > 1 ? select('pair', 'Comparison', pairs.map((r, i) =>
       [i, '#' + (i + 1) + (r.parent ? ' from #' + (r.parent.pair + 1) + r.parent.side + ' · step ' + r.base : ' · original')]), active, 'id="pair"') : ''}
     <span>${num(params)} parameters</span><span>${s.layers} layers × ${s.heads} heads</span><span>Seed ${s.seed}</span>
     ${elapsed ? '<span>' + seconds(elapsed) + '</span>' : ''}
-    ${match ? '<span class="pass">' + icon('check') + ' Exact reproduction</span>' : ''}
+    ${match ? '<span class="pass">' + icon('check') + (exact ? ' Exact reproduction' : ' Training states match') + '</span>' : ''}
     ${film ? button('design', 'Experiment design', 'guide', 'link') : button('settings', 'Run details', 'controls', 'link')}
   </div>`
 }

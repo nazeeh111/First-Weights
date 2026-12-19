@@ -328,7 +328,7 @@ async function train(type, options = {}) {
     dirty = true
     resetView(value, 'trained', type === 'step' ? value.timeline.end : null)
     if (value.match !== undefined) {
-      const line = value.match ? 'CPU reproduction matches every recorded state.' : 'Reproduction differs from the recording. Check replay on the original runtime.'
+      const line = value.match ? 'CPU reproduction matches every recorded state.' + (value.exact ? '' : ' Scalar metadata differs.') : 'Reproduction differs from the recording. Check replay on the original runtime.'
       if (value.match) notice(line)
       else error(line)
     }

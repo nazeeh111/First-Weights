@@ -274,6 +274,7 @@ async function signature() {
   await paint()
   clearInterval(timer)
   timing.liveThroughPaintMs = now() - clock
+  timing.digestResult = find('.stage-meta .pass').textContent.trim()
   timing.timerTicks = ticks
   timing.mainTimerMaxGapMs = worst
   check(timing.liveThroughPaintMs < 300000 && ticks > 0 && strip() === original, 'default 640-step CPU run matches within five minutes')
@@ -385,7 +386,8 @@ async function run() {
   report.timings.mainTimerMaxGapMs = maxFrameGapMs
   report.timings.timerTicks = frames
   check(report.timings.liveThroughPaintMs < 300000, 'CPU reproduction under five minutes')
-  check(find('#notice').textContent.includes('matches every recorded state'), 'all live CPU states match the recording')
+  check(find('#notice').textContent.includes('matches every recorded state'), 'all live CPU states match the recording · ' +
+    find('#notice').textContent + ' ' + find('#alert').textContent)
   const model = await download(() => { click('export'); click('modelB') })
   const json = JSON.parse(model.text)
   check(json.step === 76 && json.weights.length === 3072 && !json.texts && !json.prompt, 'model-only file at cursor')

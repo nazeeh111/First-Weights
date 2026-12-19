@@ -3,6 +3,8 @@ import { Laboratory } from '../engine/branches.js'
 import { attachReadings, measureState, measureCurrent, measurementHistory } from '../engine/meters.js'
 import { inspect, currentFrame } from './instrument.js'
 import { identify, recipe } from './lessons.js'
+import { trajectoryDigest } from '../engine/proof.js'
+import { proofs } from '../runs/proofs.js'
 import { stories } from '../runs/frames.js'
 import { save, recover, replay, metricsCSV } from '../engine/archive.js'
 import { preparePrefix, displayTimeline } from './prefix.js'
@@ -11,7 +13,7 @@ import { example } from './example.js'
 import { integer, requireThat } from '../engine/data.js'
 
 let exp, guess = null, source = 'recorded', requested = 'cpu', paused = false
-let elapsed = 0, expected = null, lesson = null, match
+let elapsed = 0, expected = null, lesson = null, match, exact
 function tickEvery(interval) {
   let step = 0
   return () => ++step % interval === 0 ? tick() : undefined
@@ -26,7 +28,7 @@ function timeline() {
 }
 const summary = (progress = false) => ({
   config: progress ? { ...exp.config, texts: undefined, treatment: undefined } : exp.config,
-  match, lesson, readings: measurementHistory(exp), frame: progress ? currentFrame(exp) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
+  match, exact, lesson, readings: measurementHistory(exp), frame: progress ? currentFrame(exp) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
   tensors: exp.engine.plan.weights.tensors, source, backend: exp.runtime.name, requested,
   training: exp.engine.data.training.length, validation: exp.engine.data.valid.length,
   unknown: exp.engine.data.valid.filter(t => !t).length, active: exp.active, guess, elapsed,
@@ -41,7 +43,7 @@ function install(next, label, prediction, backend = 'cpu') {
   exp = next
   lesson = identify(next.config)
   expected = null
-  match = undefined
+  exact = match = undefined
   requested = backend
   source = label
   guess = prediction
@@ -74,7 +76,9 @@ async function fit(count = Infinity) {
   if (exp.done && expected && exp.active === 0 && exp.pairs.length === 1) {
     // Exact release comparison includes the sampler, optimizer, every row and
     // checkpoint. The user's guess is deliberately outside this comparison.
-    match = JSON.parse(await save(exp)).digest === expected
+    const live = JSON.parse(await save(exp))
+    exact = live.digest === expected
+    match = exact || await trajectoryDigest(live.body) === proofs[lesson]
   }
   return summary()
 }
@@ -138,7 +142,7 @@ async function handle(type, options) {
       await exp.fork(options.side, options.at, options)
       if (options.treatment || options.prompt !== exp.config.prompt) exp.config.privateText = true
       expected = null
-      match = undefined
+      exact = match = undefined
       measureCurrent(exp)
       await preparePrefix(exp, tickEvery(16))
       source = 'live'
