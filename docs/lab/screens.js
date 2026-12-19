@@ -14,7 +14,8 @@ const warning = '<p class="privacy">' + icon('lock') +
 
 export function newRun() {
   const d = example()
-  return `<div class="builder-top"><h1>New experiment</h1><p>Train a transformer on this device. Compare two learning rates from the same checkpoint.</p></div>
+  return `<div class="builder-top spread"><div><h1>New experiment</h1><p>Train from random weights. Compare two rates from the same checkpoint.</p></div>
+  ${button('lora','Fine-tune a larger model','lora','secondary')}</div>
   <form id="new-form">
     <div class="lower forms run-builder">
       <section class="data-config">
@@ -124,6 +125,7 @@ export function files(rows = [], error = '') {
     </section>
     <section><h2>Move a run between devices</h2>
       <label>Import experiment JSON<input id="import" type="file" accept="application/json,.json"></label>
+      <p>Have a trace.json? ${button('lora','Open the LoRA viewer','lora','link')}</p>
       <p>Files are checked before replacing the active run. Maximum size is 32 MiB. Model-only files cannot resume training. Experiment files can restore your selected step and temporary edit.</p>
       ${button('export', 'Export current run', 'export', 'secondary')}
       <h2>Start over</h2>

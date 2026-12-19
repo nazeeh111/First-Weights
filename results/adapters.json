@@ -1,0 +1,42 @@
+{
+  "commit": "01bad11522d1fec19e170d381c70f3503f37c097",
+  "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50540317345",
+  "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50540317345/job/155946446215",
+  "versions": "2.10.0+cpu 4.57.6 0.18.1",
+  "small": {
+    "test": "recovery",
+    "device": "cpu",
+    "base": "trained on the original four-label code",
+    "parameters": 75584,
+    "perAdapter": 1792,
+    "steps": 24,
+    "control": true,
+    "reload": true,
+    "resume": true,
+    "elapsed": 1.7083103950000122,
+    "loss": [
+      2.0136810541152954,
+      1.992606669664383,
+      0.7664113193750381
+    ],
+    "traceSha256": "72ae6438ebba3c9e781fe57f8f9b086c60c868cc538e5cf17362cdfaa12121de"
+  },
+  "large": {
+    "test": "scale",
+    "device": "cpu",
+    "base": "random",
+    "parameters": 1009408000,
+    "perAdapter": 53248,
+    "steps": 8,
+    "control": true,
+    "reload": true,
+    "resume": true,
+    "elapsed": 56.26006007199999,
+    "loss": [
+      2.884665012359619,
+      2.8775714635849,
+      2.912335991859436
+    ],
+    "traceSha256": "e8a0b2be5afc3eb545ff4b5764dc18a9e56a548034228ef8ade3be56994dce17"
+  }
+}

@@ -1,3 +1,4 @@
+import { mountAdapters } from './adapter-view.js'
 import { coordinates, learningMap, paintLearningMap, previewSample, selection } from './learning-map.js'
 import { modelHelp, drawMaps } from './network.js'
 import { render } from './render.js'
@@ -28,7 +29,7 @@ let data, client, page = 'lab', pos = 0, hidden = true, playing = false, busy = 
 let prompt = '', tab = 'tokens', metric = 'loss', intervention = null, items, loading = false
 let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, history, report
 const results = { group: 'heads', seed: 29, comparator: 'fresh', full: false }
-let selectedStudyHead = null
+let selectedStudyHead = null, leaveAdapters, draftForm, draftScroll = 0
 let selecting = false
 let movie, returnMovie, lens, fieldShown = 'main', playTimer, jumpOnLoad, returnTo
 let studyClient, importing, revision = 0, saving = false
@@ -240,6 +241,8 @@ function paintMovie(scrub = false) {
 }
 
 async function openRecording(key = 'copy', link) {
+  leaveAdapters?.()
+  leaveAdapters = null
   stopPlayback()
   if (movie && loading) cancelImport(true)
   movie = null
@@ -360,7 +363,11 @@ function lesson(key) {
 // link, malformed URL or pending edit must never replace an experiment.
 window.addEventListener('hashchange', event => {
   if (event.newURL !== location.href) return
-  const toStart = !location.hash && route(new URL(event.oldURL).hash, null)
+  if (location.hash === '#lora' || location.hash === '#scale') {
+    if (!busy && !selecting && !study.busy && !dialog.open && (!loading || movie)) navigate('lora').catch(handle)
+    return
+  }
+  const toStart = !location.hash && (route(new URL(event.oldURL).hash, null) || page === 'lora')
   const link = route(location.hash, toStart ? { key: 'copy' } : null)
   if (!link) return
   const locked = busy || study.busy || selecting || saving || dialog.open || page === 'new' ||
@@ -374,6 +381,8 @@ window.addEventListener('hashchange', event => {
     if (location.href !== event.newURL) setAddress(event.newURL)
     if (importing?.recorded) cancelImport(true)
     returnTo = null
+    leaveAdapters?.()
+    leaveAdapters = null
     if (link.step == null || data?.source !== 'recorded' || data.lesson !== link.key) {
       return openRecording(link.key, link)
     }
@@ -628,7 +637,16 @@ async function navigate(next) {
     if (next === 'study') return notice('The research workspace will be ready when the recording opens.')
     cancelImport(true)
   }
-  if (busy || loading || study.busy) return
+  if (busy || loading || study.busy || selecting) return
+  if (page==='new' && next==='new') return
+  if (page==='new' && $('#new-form')) {
+    draftScroll = window.scrollY
+    draftForm = Array.from(pageRoot.childNodes)
+  }
+  leaveAdapters?.()
+  leaveAdapters=null
+  if (location.protocol !== 'file:' && page==='lora' && next!=='lora' && ['#lora','#scale'].includes(location.hash))
+    window.history.replaceState(null,'',location.pathname+location.search)
   const id = movie?.key
   if (movie) {
     stopPlayback()
@@ -656,7 +674,14 @@ async function navigate(next) {
   quiet()
   chrome()
   if (page === 'lab') display()
-  if (page === 'new') { pageRoot.innerHTML = newRun(); estimate() }
+  if (page === 'new') {
+    if (draftForm) {
+      pageRoot.replaceChildren(...draftForm)
+      draftForm=null
+    } else { pageRoot.innerHTML=newRun(); draftScroll=0 }
+    estimate()
+  }
+  if (page==='lora') leaveAdapters=mountAdapters(pageRoot)
   if (page === 'guide') pageRoot.innerHTML = guide()
   if (page === 'findings') {
     pageRoot.innerHTML = '<h1>Lab findings</h1><p role="status">Opening the published measurements…</p>'
@@ -684,7 +709,7 @@ async function navigate(next) {
     }
   }
   pageRoot.focus({ preventScroll: true })
-  window.scrollTo(0, 0)
+  window.scrollTo(0, page==='new'?draftScroll:0)
 }
 
 function privateMode(clear) {
@@ -1215,7 +1240,7 @@ document.addEventListener('click', event => {
       if (['close', 'cancelCheck'].includes(key)) cancelImport()
       return
     }
-    if (['lab', 'new', 'study', 'files', 'guide'].includes(key)) return navigate(key)
+    if (['lab', 'new', 'study', 'files', 'guide','lora'].includes(key)) return navigate(key)
     if (busy && !['pause','stop','dismiss','close','aboutHeads','perspective','readModel','head','side','point','tempo','breakpoint','toggleScore'].includes(key)) return
     if (el.closest('#inspector[aria-busy], #spotlight[aria-busy], #labScope[aria-busy]')) return
     if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
@@ -1385,7 +1410,8 @@ document.addEventListener('change', ({ target }) => {
 
 chrome()
 const start = route(location.hash)
-openRecording(start.key, start).catch(err => {
+const opening = ['#lora','#scale'].includes(location.hash) ? navigate('lora') : openRecording(start.key, start)
+opening.catch(err => {
   failed()
   error(err.message + ' Serve the docs directory on localhost or HTTPS.')
 })

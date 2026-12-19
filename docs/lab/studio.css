@@ -487,3 +487,127 @@ button.score .hits { grid-column:1/-1; display:flex; gap:2px; height:5px; width:
  .map-scale span:nth-child(2) { display:none }
  .profile-row button { font-size:12px }
 }
+
+/* The native trainer is optional. Its viewer is read-only. */
+#lora-lab { padding-top:12px }
+#lora-lab p { max-width:84ch }
+.adapter-intro,.adapter-toolbar,.adapter-tabs,.adapter-metrics,.adapter-spec,.adapter-transport,.adapter-summary { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+.adapter-intro,.adapter-toolbar,.adapter-transport { justify-content:space-between }
+.adapter-intro>div { flex:1; min-width:min(360px,100%) }
+.adapter-intro p { font-size:16px }
+.adapter-intro .primary { min-height:44px }
+.adapter-toolbar { margin:24px 0 18px; border-bottom:1px solid var(--border); padding-bottom:12px }
+.adapter-tabs { gap:4px }
+.adapter-tabs button,.adapter-toolbar .secondary { padding:6px 13px; border-color:var(--control); color:var(--body); background:transparent; font-size:14px }
+.adapter-tabs [aria-pressed=true],.adapter-metrics [aria-pressed=true] { color:var(--text); background:#25303b; border-color:#4a555f }
+#lora-lab .adapter-file { display:inline-flex; position:relative; overflow:hidden; width:auto; margin:0; padding:6px 12px; min-height:36px;
+  cursor:pointer; border:1px solid var(--control); border-radius:7px; font-size:14px; color:var(--text); align-items:center }
+#lora-lab .adapter-file:focus-within { outline:2px solid var(--mint) }
+.adapter-file input[type=file] { display:block; position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer }
+#adapter-status:not(:empty) { margin:14px 0; color:var(--mint) }
+#adapter-status.problem { color:#ffaf87 }
+.trace-intro .caption { font-size:11px; color:var(--mint) }
+.trace-intro h2 { margin-top:5px; font-weight:580; font-size:clamp(21px,2.2vw,31px); line-height:1.2 }
+.trace-intro p { margin:6px 0 12px }
+.adapter-spec { gap:8px 24px; font-size:13px; color:var(--muted); margin-bottom:16px }
+.adapter-spec b { color:var(--text); font:15px var(--mono) }
+.adapter-panels { border:1px solid var(--border); border-radius:13px; display:grid; grid-template-columns:minmax(0,1.45fr) minmax(368px,1fr); overflow:hidden }
+.adapter-chart,.adapter-probe { min-width:0; padding:22px 24px; background:var(--surface) }
+.adapter-chart { display:flex; flex-direction:column }
+.adapter-probe { border-left:1px solid var(--border); background:#141a20 }
+.adapter-probe.shared { --series:var(--mint) }
+.adapter-panels .spread { gap:8px }
+.adapter-metrics { gap:3px }
+.adapter-metrics button { padding:5px 10px; min-height:32px; font-size:13px }
+.adapter-metrics button[aria-pressed=true] { color:var(--series,var(--text)) }
+.adapter-lines { position:relative; flex:1; margin:26px 10px 8px 47px; min-height:169px }
+.adapter-lines svg { width:100%; height:100%; position:absolute; overflow:visible; fill:none }
+.adapter-lines svg>* { vector-effect:non-scaling-stroke }
+.adapter-lines polyline { stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round }
+.adapter-lines i { position:absolute; width:10px; height:10px; background:var(--series); border:1.5px solid var(--ground); border-radius:50%; transform:translate(-50%,-50%) }
+.adapter-lines span,.adapter-scale { font:12px var(--mono); line-height:1; color:var(--muted) }
+.adapter-lines span { position:absolute; right:calc(100% + 12px); transform:translateY(50%) }
+.adapter-scale { display:flex; justify-content:space-between; margin:8px 5px 14px 44px }
+.adapter-summary { justify-content:center; gap:6px 26px; margin-top:10px }
+.adapter-summary>span { display:flex; gap:8px; align-items:center; color:var(--muted); font-size:13px }
+.adapter-summary b { font:15px var(--mono); color:var(--series,var(--text)) }
+.probe-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:16px 0 }
+.probe-values>div { display:flex; flex-flow:column wrap; gap:3px }
+.probe-values span,.tiny-label,.adapter-switch span { color:var(--muted); font-size:13px }
+.probe-values bdi { font:clamp(22px,2.25vw,34px)/1.2 var(--mono); color:var(--series); word-break:break-word; white-space:pre-wrap; overflow-wrap:anywhere; max-height:3.5em; overflow:auto }
+.probe-values>div+div bdi { color:var(--text) }
+.probe-values strong { font:18px var(--mono) }
+.mass-bands { display:flex; gap:3px; margin:5px 0 11px }
+.mass-bands i { flex:1; background:var(--series); height:17px; border-radius:2px }
+.adapter-switch .link { color:var(--mint); padding-left:0 }
+.adapter-transport { min-width:0; padding:16px 0; gap:12px }
+.adapter-transport label.scrub { margin:0; flex:1; min-width:150px; display:flex; gap:16px; align-items:center }
+.adapter-transport .scrub>span { white-space:nowrap }
+#adapter-cursor { min-width:30px; flex:1; accent-color:var(--mint) }
+.adapter-transport>span { font-size:13px; color:var(--muted) }
+.adapter-table { margin-top:15px; white-space:nowrap }
+.adapter-table th,.adapter-table td { padding-inline:15px }
+.adapter-notes,.adapter-foot,#lora-lab .adapter-explanation { color:var(--muted); margin-top:10px; font-size:13px }
+.adapter-foot { border-top:1px solid var(--border); padding-top:15px }
+.adapter-setup { margin:12px 0 23px }
+.adapter-setup .file { background:var(--surface); border:1px solid var(--border); padding:15px; border-radius:10px }
+.adapter-setup input[type=file] { display:block; position:static; width:100%; height:auto; opacity:1; padding:8px; font-size:13px }
+.adapter-memory { padding:15px 18px; border-radius:9px; border:1px solid var(--border) }
+.adapter-memory>span { color:var(--muted); display:block; margin-bottom:7px; font-size:13px }
+.adapter-memory strong { display:block; font:26px var(--mono); color:var(--mint); letter-spacing:-.05em }
+.adapter-memory>div { display:flex; justify-content:space-between; gap:5px 15px; padding-top:8px; margin-top:8px; border-top:1px solid var(--border); color:var(--body) }
+.adapter-memory b { font:14px var(--mono); color:white }
+.adapter-memory>span:last-child { margin-top:12px; margin-bottom:0 }
+#native-estimate { color:var(--body); margin-bottom:12px }
+#native-recipe pre { margin:10px 0; white-space:pre-wrap }
+@media(max-width:1080px) {
+  #rail button { padding-inline:7px }
+  #bar .state { font-size:11px; margin:0 }
+  .adapter-chart,.adapter-probe { padding:15px 17px }
+  .adapter-table th,.adapter-table td { padding-inline:8px }
+}
+@media(max-width:970px) and (min-width:821px) {
+  #rail { gap:0 }
+  #rail button { gap:4px; font-size:12px; padding-inline:6px }
+  .header-inner { gap:10px }
+  #bar .actions .primary { padding-inline:9px }
+}
+@media(max-width:820px) {
+  #rail { grid-template-columns:repeat(6,minmax(0,1fr)) }
+  #rail button { padding-inline:0 }
+  .adapter-intro p { font-size:14px }
+  .adapter-panels { grid-template-columns:minmax(0,1fr) minmax(320px,1fr) }
+  .adapter-summary { gap:6px 16px }
+  .adapter-summary b { font-size:14px }
+  .adapter-metrics button { padding-inline:7px }
+  .adapter-setup { grid-template-columns:1fr; gap:26px }
+}
+@media(max-width:720px) {
+  .adapter-toolbar { gap:10px; margin:15px 0 }
+  .adapter-panels { grid-template-columns:minmax(0,1fr) }
+  .adapter-probe { border-left:0; border-top:1px solid var(--border) }
+  .adapter-transport { flex-wrap:wrap; gap:8px }
+  .adapter-transport .scrub { flex-basis:100%; min-width:100%; order:3 }
+  .adapter-transport .secondary,.adapter-tabs button,.adapter-toolbar .secondary { font-size:13px; padding-inline:9px }
+  .adapter-transport label.scrub { flex-basis:100%; width:100% }
+  .adapter-spec { gap:7px 15px }
+  .adapter-spec b { font-size:14px }
+  .adapter-lines { min-height:130px }
+  .adapter-summary { justify-content:space-between; gap:6px }
+  .adapter-summary>span { gap:4px }
+  .adapter-summary b { font-size:13px }
+  .adapter-summary .key { width:18px; height:20px; font-size:11px }
+  .adapter-chart,.adapter-probe { padding:14px }
+  .adapter-chart h2,.adapter-probe h2 { font-size:17px }
+  .adapter-memory { padding:13px }
+  .adapter-intro .primary { min-height:37px }
+  .adapter-notes { font-size:13px }
+  #native-recipe .fields { gap:10px }
+}
+@media(max-width:390px) {
+  #rail button { font-size:11px; gap:4px }
+}
+@media(max-width:350px) {
+  #rail button { font-size:10px }
+  .adapter-transport .secondary { padding-inline:8px }
+}

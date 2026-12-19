@@ -295,6 +295,76 @@ async function studioWalk() {
   click('close')
 }
 
+async function adapterWalk() {
+  const old=doc()
+  frame.src='/?native#lora'
+  frame.style.width='1280px'
+  const action=k=>find('[data-adapter="'+k+'"]')
+  const press=k=>action(k).click()
+  await until(()=>doc()!==old && action('play'),'load native example')
+  check(find('#adapter-step').textContent==='24' && find('.probe-values').textContent.includes('red'),
+    'trained example loads actual adapter measurements')
+  press('first')
+  check(find('#adapter-step').textContent==='6','first sampled LoRA disagreement')
+  press('disable')
+  check(find('.probe-values').textContent.includes('white') && find('.adapter-switch').textContent.includes('Adapter off'),
+    'frozen probe is the actual adapter-disabled reading')
+  press('B')
+  press('targetP')
+  check(find('.adapter-chart h2').textContent.includes('Probability'),'toggle native metric')
+  press('scale')
+  await until(()=>find('.adapter-spec')?.textContent.includes('1,009,408,000'),'billion parameter scale example')
+  check(find('.adapter-spec').textContent.includes('53,248') && find('#adapter-step').textContent==='8',
+    'scale trace distinguishes base weights and trainable parameters')
+  set('#adapter-cursor',2)
+  check(find('#adapter-step').textContent==='2','scrub observed native steps')
+  press('play')
+  await until(()=>find('#adapter-step').textContent==='3','advance the recorded adapter run')
+  press('play')
+  for(const width of [1280,768,390,320]){
+    frame.style.width=width+'px'
+    await paint()
+    check(doc().documentElement.scrollWidth<=width+1,'adapter player fits '+width)
+  }
+  press('setup')
+  check(find('.adapter-memory').textContent.includes('53,248'),'initial rank estimate')
+  choose('rank',8)
+  check(find('.adapter-memory').textContent.includes('106,496'),'estimator responds to rank')
+  const config={model_type:'llama',hidden_size:64,intermediate_size:128,num_attention_heads:4,
+    num_hidden_layers:2,num_key_value_heads:2,vocab_size:12,max_position_embeddings:128}
+  upload('#native-shape','config.json',JSON.stringify(config))
+  await until(()=>find('#native-estimate').textContent.includes('75,584'),'import local dimensions')
+  check(find('#native-estimate').textContent.includes('3,584'),'GQA-adjusted trainable weights')
+  const payload=await download(()=>find('#native-recipe button.primary').click())
+  const cfg=JSON.parse(payload.text)
+  check(cfg.rank===8 && cfg.format==='first-weights/lora-1' && !payload.text.includes('llama'),
+    'export settings without the local model configuration or file paths')
+  for (const width of [320,390,768,1280]){
+    frame.style.width=width+'px'
+    await paint()
+    check(doc().documentElement.scrollWidth<=width+1,'LoRA form fits '+width)
+  }
+  const content=await (await fetch('./runs/adapters.json')).json()
+  content.tokens[9]='<i id="unsafe">word</i>'
+  upload('#native-file','trace.json',JSON.stringify(content))
+  await until(()=>find('#adapter-status').textContent.includes('Opened a local trace'),'open an actual exported trace')
+  check(!find('#unsafe') && find('.probe-values').textContent.includes('<i id="unsafe">'),
+    'imported labels remain text')
+  content.rows[1].B.targetP=2
+  upload('#native-file','bad.json',JSON.stringify(content))
+  await until(()=>find('#adapter-status').classList.contains('problem'),'reject invalid score')
+  check(find('#adapter-step').textContent==='24','failed trace import preserves working trace')
+  click('new')
+  await until(()=>find('#new-form'),'return to builder')
+  set('#source','private')
+  set('#corpus','private draft for the new run '.repeat(7))
+  click('lora')
+  await until(()=>action('play'),'visit adapter from draft')
+  click('new')
+  check(find('#corpus').value.startsWith('private draft') && find('#source').value==='private',
+    'model builder draft survives switching tools within the tab')
+}
+
 async function signature() {
   const timing = report.timings.copy = {}
   const before = doc(), started = now()
@@ -792,6 +862,7 @@ async function run() {
   await signature()
   await networkWalk()
   await studioWalk()
+  await adapterWalk()
 }
 
 try {
