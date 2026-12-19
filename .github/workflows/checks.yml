@@ -88,5 +88,5 @@ jobs:
         run: |
           python -m unittest native.test_recipe
           python -m native.demo --output work/lora-demo
-      - name: Smoke test a random billion-parameter base with two small trainable adapters
+      - name: Train and resume paired adapters on a random billion-parameter base
         run: python -m native.demo --output work/scale-check --scale

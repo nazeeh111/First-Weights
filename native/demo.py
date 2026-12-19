@@ -54,7 +54,7 @@ def build(root, large=False):
     text=root/"evidence.txt"
     text.write_text(NEW*60,encoding="utf-8")
     cfg=checked({**read_json(Path(__file__).with_name("recipe.json")),
-        "context":10,"rateA":.0003,"rateB":.008,"steps":1 if large else 24,
+        "context":10,"rateA":.0003,"rateB":.008,"steps":8 if large else 24,
         "every":1 if large else 2,"schedule":"constant" if large else "cosine",
         "ramp":0 if large else 2,"decay":.01,"targets":"qv","batch":1 if large else 3})
     publish(root/"recipe.json",cfg)
@@ -65,7 +65,7 @@ def exercise(root,large):
     torch.set_num_threads(2)
     base,text,cfg,tok=build(root,large)
     outputs=root/"paired"
-    trace=train(base,text,outputs,cfg,device="cpu",labels=not large)
+    trace=train(base,text,outputs,cfg,device="cpu",labels=not large,save_every=4 if large else 0)
     rows=trace["rows"]
     run=outputs/f"step-{cfg['steps']:06d}"
     assert rows[0]["A"]==rows[0]["B"]==trace["base"]==trace["control"]
@@ -76,16 +76,18 @@ def exercise(root,large):
     assert str(root).encode() not in raw and NEW.strip().encode() not in raw
     if large:
         assert trace["tokens"]=={}
+        saved=outputs/"step-000004"
     else:
-        # Resume both optimizers and compare against uninterrupted training.
         train(base,text,root/"early",cfg,device="cpu",stop=8,labels=True)
         saved=root/"early"/"step-000008"
-        restored=train(base,text,root/"restored",cfg,device="cpu",resume=saved,labels=True)
-        assert restored["rows"]==rows
-        for file in ("A/adapter_model.safetensors","B/adapter_model.safetensors","moments.safetensors"):
-            before=load_file(str(run/file))
-            after=load_file(str(root/"restored"/"step-000024"/file))
-            assert set(before)==set(after) and all(torch.equal(before[k],after[k]) for k in before)
+    gc.collect()
+    restored=train(base,text,root/"restored",cfg,device="cpu",resume=saved,labels=not large)
+    assert restored["rows"]==rows
+    for file in ("A/adapter_model.safetensors","B/adapter_model.safetensors","moments.safetensors"):
+        before=load_file(str(run/file))
+        after=load_file(str(root/"restored"/run.name/file))
+        assert set(before)==set(after) and all(torch.equal(before[k],after[k]) for k in before)
+    if not large:
         # A changed recipe must never consume the saved moments.
         try:
             train(base,text,root/"bad",{**cfg,"rateB":.01},device="cpu",resume=saved,labels=True)
@@ -117,23 +119,23 @@ def exercise(root,large):
         "base":"random" if large else "trained on the original four-label code",
         "parameters":trace["baseParameters"],"perAdapter":trace["trainablePerBranch"],
         "steps":cfg["steps"],"control":trace["control"]==trace["base"],
-        "reload":True, "resume":not large,"elapsed":trace["elapsed"],
+        "reload":True, "resume":True,"elapsed":trace["elapsed"],
         "loss":[trace["base"]["loss"],rows[-1]["A"]["loss"],rows[-1]["B"]["loss"]],
         "traceSha256":hashlib.sha256(raw).hexdigest()}
     print("::notice::LoRA test "+json.dumps(summary))
     # Only the fixed synthetic fixture can emit an example for the public viewer.
     # Never log model state or training text from the general trainer.
-    if not large:
-        import base64
-        payload=base64.b64encode(raw).decode()
-        for i in range(0,len(payload),6000):
-            print("::notice::LoRA example "+str(i)+" "+payload[i:i+6000])
+    import base64
+    payload=base64.b64encode(raw).decode()
+    tag="scale" if large else "example"
+    for i in range(0,len(payload),3500):
+        print("::notice::LoRA "+tag+" "+str(i)+" "+payload[i:i+3500])
 
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output",type=Path,required=True)
-    p.add_argument("--scale",action="store_true",help="Allocate a random billion-parameter base for a one-step stress test")
+    p.add_argument("--scale",action="store_true",help="Allocate a random billion-parameter base for a paired resume test")
     args=p.parse_args()
     try:
         exercise(args.output,args.scale)
