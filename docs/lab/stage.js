@@ -240,7 +240,7 @@ export function spark(readings, max, fork, step, hidden, film, field) {
     <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
       ${[4, 51, 98].map(height => `<path d="M0 ${height}H1000" vector-effect="non-scaling-stroke" class="grid"/>`).join('')}
       ${trace(shared, 'shared')}
-      ${!hidden ? tracks.map(s => trace(points(s).filter(p => p.step >= fork), s)).join('') : ''}
+      ${!hidden ? ['B','A'].map(s => trace(points(s).filter(p => p.step >= fork), s)).join('') : ''}
     </svg>
     <span class="y-top">100%</span><span class="y-bottom">0%</span>
     ${fork < max ? `<i class="fork-line" style="left:${edge}%"><span>Fork · ${fork}</span></i>` : ''}

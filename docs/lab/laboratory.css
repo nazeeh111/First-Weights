@@ -150,7 +150,7 @@ button.score[aria-pressed=true],button.score:hover { border-color:var(--series);
 .spark .grid { stroke:#333a40 }
 .spark .trace { stroke-width:2 }
 .spark .trace.A { stroke-dasharray:5 3 }
-.y-top,.y-bottom { position:absolute; right:calc(100% + 14px); line-height:1 }
+.y-top,.y-bottom { white-space:nowrap; width:max-content; overflow-wrap:normal; position:absolute; right:calc(100% + 14px); line-height:1 }
 .y-top { top:-1px }
 .y-bottom { bottom:-3px }
 .fork-line,.read-line { position:absolute; top:0; height:100%; border-left:1px dashed #77828d; pointer-events:none; z-index:1 }

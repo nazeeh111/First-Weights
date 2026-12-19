@@ -144,6 +144,7 @@ test('clock sums separate both orders, score every answer and retain their split
   const value = summary(again,null)
   const html = viewer(value,false,7,'main',false,false,l,'main')
   assert.match(html,/Practiced sums/)
+  assert.match(html,/15 practiced and [0-9]+\/10 unseen sums/)
   assert.doesNotMatch(html,/NaN|undefined/)
   const altered = new Laboratory({ ...c,tests:[...tests.slice(1),seen[0]] })
   measureChallenge(altered)

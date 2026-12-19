@@ -71,8 +71,18 @@ function verdict(data, busy) {
   if (!v?.done) return [p ? 'Matched branches' : 'Shared training', p ?
     'Both branches start from the same weights and optimizer at step ' + p.base + '.' :
     'Train from random weights to the fork at step ' + data.config.warmup + '.']
-  const title = v.winner === 'tie' ? 'The branches tied' : 'Branch ' + v.winner + (p.treatment ? ' had lower loss' : ' learned faster')
-  const prefix = data.guess ? 'You picked ' + data.guess + '. ' : ''
+  const clock = data.readings?.id === 'clock'
+  let title = v.winner === 'tie' ? 'The branches tied' : 'Branch ' + v.winner + (p.treatment || clock ? ' had lower loss' : ' learned faster')
+  let prefix = data.guess ? 'You picked ' + data.guess + '. ' : ''
+  if (clock) {
+    const a = data.readings.A.points.at(-1), b = data.readings.B.points.at(-1)
+    const summary = s => s.other.correct + '/15 practiced and ' + s.main.correct + '/10 ' +
+      (data.edits?.length ? 'probe sums' : 'unseen sums')
+    if (summary(a) === summary(b)) {
+      prefix += title + ' on the validation windows. '
+      title = 'Both scored ' + summary(a)
+    } else prefix += 'At step ' + a.step + ', A solved ' + summary(a) + '. B solved ' + summary(b) + '. '
+  }
   return [title, prefix + (data.edits?.length ? 'Mean validation loss over ' : 'Mean held-out loss over ') + v.n + ' paired steps was ' + fmt(v.meanA) + ' for A and ' +
     fmt(v.meanB) + ' for B. Lower is better.']
 }

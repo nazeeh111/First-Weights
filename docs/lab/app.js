@@ -132,7 +132,7 @@ function resetView(value, mode, from = null) {
   }
   if (selectedStudyHead != null && data.lesson === 'copy') lens.head = selectedStudyHead
   selectedStudyHead = null
-  pos = clamp(from ?? (hidden ? 0 : data.done && !guided(data) && data.timeline.verdict?.first ? data.timeline.verdict.first : data.timeline.end))
+  pos = clamp(from ?? (hidden ? 0 : data.done && !guided(data) && data.readings?.id !== 'clock' && data.timeline.verdict?.first ? data.timeline.verdict.first : data.timeline.end))
   page = 'lab'
   display()
 }
