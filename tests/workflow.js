@@ -237,8 +237,9 @@ async function teachingWalk() {
   await until(()=>ready() && find('#step')?.textContent==='76' && find('#pair')?.value==='0','revisit parent')
   check(find('.manual-picks .B bdi').textContent==='d','restored parent still picks d')
   previous=doc()
-  frame.src='/?trace#copy/137/B/2/1/answer/96'
-  await until(()=>doc()!==previous && panel() && !!option('scan'),'load copy control')
+  frame.contentWindow.location.hash='#copy/137/B/2/1/answer/96'
+  await until(()=>panel() && !!option('scan') && current()?.dataset.slot==='95' && find('#step')?.textContent==='137','load copy control')
+  check(doc()===previous && find('#dialog').open,'answer links switch lessons in the same document')
   option('scan').click()
   await until(()=>panel() && find('.flip-key'),'copy scan',120000)
   check(!find('.loss-map .flip') && find('.scan-note').textContent.includes('0 of 96'),'negative result on copying is visible')
