@@ -23,7 +23,8 @@ async function until(predicate, label, ms = 60000) {
     if (predicate()) return
     await delay(20)
   }
-  throw Error('Timed out at ' + label + '. ' + (find('#alert')?.textContent || '') + ' ' + (find('h1')?.textContent || ''))
+  throw Error('Timed out at ' + label + '. ' + (find('#alert')?.textContent || '') + ' ' + (find('h1')?.textContent || '') + ' ' +
+    (find('#dialog-error')?.textContent || '') + ' ' + (find('#verification')?.textContent || ''))
 }
 const click = key => {
   const el = control(key)
@@ -83,7 +84,7 @@ async function stress() {
   // recording to replace an experiment started during the fetch.
   await fetch('/workflow-delay')
   const old = doc()
-  frame.src = '/'
+  frame.src = '/?slow#sky'
   await until(() => doc() !== old && control('new'), 'opening gate')
   check(control('new').disabled && !control('guessA'), 'recording fetch cannot overwrite a new experiment')
   await until(() => control('guessA') && !control('new').disabled, 'opening unblocked')
@@ -157,6 +158,165 @@ async function stress() {
   click('open')
   await until(() => ready() && find('#bar').textContent.includes('Restored'), 'restore near-limit run', 180000)
   check(Number(find('#step').textContent) === partial, 'resource-limited partial run restores')
+}
+
+async function signature() {
+  const timing = report.timings.copy = {}
+  const before = doc(), started = now()
+  frame.src = '/?copy'
+  await until(() => doc() !== before && control('guessB') && find('.arches'), 'copy projection')
+  await doc().fonts.ready
+  await paint()
+  timing.openMs = now() - started
+  check(!find('#inspector') && !control('onset') && !find('main').textContent.includes('learned faster'),
+    'recorded copying experiment conceals the result')
+  const fits = async tag => {
+    for (const width of [1440, 1024, 768, 390, 320]) {
+      frame.style.width = width + 'px'
+      await paint()
+      check(doc().documentElement.scrollWidth <= width + 1, tag + ' fits ' + width)
+    }
+    frame.style.width = '1240px'
+    await paint()
+  }
+  await fits('copy recording')
+  set('#film-scrub', 0)
+  check(find('#step').textContent === '0', 'shared replay reaches random initialization')
+  set('#film-scrub', 128)
+  click('guessB')
+  if (control('skip') && !control('skip').disabled) click('skip')
+  await until(() => ready() && find('#step')?.textContent === '640', 'play to last checkpoint')
+  const strip = () => find('.prediction-line').textContent
+  check(strip().includes('84.2%') && find('.score-panel').textContent.includes('You picked B'), 'recorded copy score and wager')
+  await fits('copy inspector')
+  click('first')
+  await until(() => ready() && find('#step').textContent === '137', 'first disagreement')
+  const tokens = () => new Set(Array.from(doc().querySelectorAll('.answer bdi'), e => e.textContent))
+  check(tokens().size === 2, 'first different copy predictions')
+  click('prev')
+  await until(() => ready() && find('#step').textContent === '136', 'previous agreement')
+  check(tokens().size === 1, 'predictions agreed before step 137')
+  click('onset')
+  await until(() => ready() && find('#step').textContent === '432', 'sustained accuracy')
+  check(find('.criteria').textContent.includes('confirmed at 464'), 'onset includes confirmation step')
+  click('last')
+  await until(() => ready() && find('#step').textContent === '640', 'last')
+  const original = strip()
+  click('mute')
+  await until(() => ready() && control('undo'), 'mute head')
+  check(original !== strip() && find('.prediction-line bdi').textContent === 'C', 'mute changes the pick')
+  click('undo')
+  await until(() => ready() && strip() === original, 'head restored')
+  click('swap')
+  await until(() => ready() && control('undo'), 'activation donor')
+  check(find('.prediction-line bdi').textContent === 'C' && find('.edit-status').textContent.includes('BECAHBE'), 'donor changes A to C')
+  click('share')
+  const link = find('#share-link').value
+  check(link.endsWith('#copy/640/B/2/1/swap'), 'portable link specifies a public intervention')
+  click('close')
+  click('undo')
+  await until(() => ready() && strip() === original, 'donor restored')
+  click('attention')
+  await until(() => ready() && find('.attn-grid'), 'attention math')
+  click('patch')
+  set('#patch-site', 'mlp')
+  set('#patch-mode', 'value')
+  choose('patchChannel', '2')
+  find('#patch-form button.primary').click()
+  await until(() => ready() && control('undo'), 'single activation')
+  check(find('.edit-status').textContent.includes('channel 3'), 'channel intervention visible')
+  click('undo')
+  await until(() => ready() && strip() === original, 'activation restored')
+  click('update')
+  await until(() => ready() && find('.weight-map'), 'weight coordinates')
+  set('#tensor', 0)
+  await until(() => ready() && find('.details-panel').textContent.includes('token['), 'token gradient')
+  click('zero')
+  await until(() => ready() && control('undo'), 'one weight intervention')
+  click('undo')
+  await until(() => ready() && strip() === original, 'one weight restored')
+  click('changes')
+  await until(() => ready() && find('.groups'), 'isolation masks')
+  click('group')
+  await until(() => ready() && control('group')?.getAttribute('aria-pressed') === 'false', 'group mixture')
+  click('tests')
+  await until(() => ready() && control('challenge'), 'inspect fixed tests')
+  check(doc().querySelectorAll('[data-action="challenge"]').length === 64, '32 new and 32 seen loops')
+  click('examples')
+  await until(() => ready() && control('editExample'), 'training batch')
+  click('editExample')
+  const sequence = find('[name="sequence"]').value
+  choose('sequence', sequence.slice(0, -1) + (sequence.endsWith('A') ? 'B' : 'A'))
+  choose('updates', '2')
+  find('#example-form button.primary').click()
+  await until(() => ready() && find('#pair')?.value === '1', 'alternative example')
+  const edited = await download(() => { click('export'); click('download') })
+  const body = JSON.parse(edited.text).body
+  const twin = body.pairs[1]
+  check(twin.treatment.kind === 'example' && twin.A.rows[1].hash === body.pairs[0].B.rows[512].hash &&
+    twin.B.rows[1].hash !== twin.A.rows[1].hash, 'example fork repeats the original on A and changes only B')
+  set('#pair', 0)
+  await until(() => ready() && find('#step').textContent === '640', 'select parent')
+  check(strip() === original, 'parent intact')
+  frame.src = '/?share' + new URL(link).hash
+  await until(() => ready() && control('undo') && find('.edit-status')?.textContent.includes('BECAHBE'), 'deep link in a new document')
+  click('undo')
+  await until(() => ready() && strip() === original, 'restore linked signal')
+  const clock = now()
+  let last = clock, worst = 0, ticks = 0
+  const timer = setInterval(() => {
+    worst = Math.max(worst, now() - last)
+    last = now()
+    ticks++
+  }, 16)
+  click('reproduce')
+  await until(() => ready() && find('.stage-meta .pass'), 'copy live CPU', 300000)
+  await paint()
+  clearInterval(timer)
+  timing.liveThroughPaintMs = now() - clock
+  timing.timerTicks = ticks
+  timing.mainTimerMaxGapMs = worst
+  check(timing.liveThroughPaintMs < 300000 && ticks > 0 && strip() === original, 'default 640-step CPU run matches within five minutes')
+  const seek = []
+  for (const n of [0, 128, 137, 416, 432, 464, 640]) {
+    const at = now()
+    set('#scrub', n)
+    await until(() => ready() && find('#step').textContent === String(n), 'seek ' + n)
+    await paint()
+    seek.push({ step: n, ms: now() - at })
+  }
+  timing.scrubToPaint = seek
+  const stamp = now()
+  click('save')
+  await until(() => find('#notice')?.textContent.includes('Saved on this device'), 'copy saved')
+  timing.saveMs = now() - stamp
+  const file = await download(() => { click('export'); click('download') })
+  check(JSON.parse(file.text).body.pairs[0].B.rows.length === 513, 'copy export complete')
+  const time = now()
+  frame.src = '/?recover#sky'
+  await until(() => control('guessA') && find('.before .matrix'), 'new document before recovery')
+  click('files')
+  await until(() => control('open'), 'newest recording in library')
+  click('open')
+  await until(() => ready() && find('#bar')?.textContent.includes('Restored') && find('#step')?.textContent === '640', 'copy restore', 300000)
+  timing.reloadAndRestoreMs = now() - time
+  check(strip() === original, 'restored seed-to-copy run after reload')
+  click('settings')
+  const verify = now()
+  click('verify')
+  await until(() => find('#verification')?.textContent.includes('Matched 1155'), 'copy full replay', 300000)
+  timing.replayMs = now() - verify
+  click('close')
+  for (const key of ['flags', 'conflict']) {
+    find('[data-action="lesson"][data-key="' + key + '"]').click()
+    await until(() => control('guessA') && control('reveal'), 'open ' + key)
+    click('reveal')
+    if (!control('skip')?.disabled && control('skip')) click('skip')
+    await until(() => ready() && find('.score-panel'), 'reveal ' + key)
+    check(find('.score-panel').textContent.includes('0/4'), key + ' measured loss of original rule')
+    click('first')
+    await until(() => ready() && tokens().size === 2, key + ' earliest disagreement')
+  }
 }
 
 async function run() {
@@ -242,7 +402,7 @@ async function run() {
   await until(() => find('#notice')?.textContent.includes('Saved on this device'), 'persistent save')
   report.timings.localSaveMs = now() - saveBegin
   const restore = now()
-  frame.src = '/index.html'
+  frame.src = '/index.html#sky'
   await until(() => control('guessA') && find('.before .matrix'), 'true reload')
   click('files')
   await until(() => control('open'), 'list local saves')
@@ -327,6 +487,7 @@ async function run() {
   check(lastState(exp.pair.A).w.every((v, i) => v === lastState(cloned.exp.pair.A).w[i]), 'portable file round trip')
   await testGpu()
   await stress()
+  await signature()
 }
 
 try {

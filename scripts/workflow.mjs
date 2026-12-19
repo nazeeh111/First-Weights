@@ -30,6 +30,12 @@ try {
     GiB: Math.round(os.totalmem() / 2 ** 30), node: process.version }
   const json = JSON.stringify(report, null, 2) + '\n'
   console.log(json)
+  if (process.env.GITHUB_ACTIONS) {
+    const annotation = (s) => String(s).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
+    if (report.error) console.log('::error::' + annotation([report.error, report.stack, report.checks.slice(-2)].join(' ')))
+    console.log('::notice::' + annotation(JSON.stringify({ status: report.status, checks: report.checks.length, timings: report.timings,
+      device: report.device, gpu: report.webgpu?.status })))
+  }
   await writeFile('work/browser.json', json)
   if (report.status !== 'passed') process.exitCode = 1
 } finally {

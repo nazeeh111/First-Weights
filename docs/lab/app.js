@@ -5,7 +5,11 @@ import { example } from './example.js'
 import { limits, splitText, requireThat, corpus, shape } from '../engine/data.js'
 import { stored, download } from './storage.js'
 import { $, esc, button, iconButton, icon, select, field, number, kb, num, pct, fmt, token } from './ui.js'
-import { navigation, header, viewer, inspector, livePanel } from './view.js'
+import { lens as makeLens, guided, playbackBar, stageBody, isFeature } from './stage.js'
+import { freshMovie, filmLayout, stepMovie, stepFrame, nudge, route, shareForm, interventionFor, arcsHelp, design } from './guided.js'
+import { patchForm, channels, exampleForm } from './inspectors.js'
+import { customTests, recipe } from './lessons.js'
+import { header, viewer, inspector, livePanel } from './view.js'
 import { curve } from './chart.js'
 import { files, newRun, guide, studyView, settings, exportForm, forkForm } from './screens.js'
 import { recommend } from '../study/controller.js'
@@ -14,7 +18,8 @@ import { journal, observation, restoreJournal, journalLimit } from '../study/jou
 const pageRoot = $('#screen'), dialog = $('#dialog')
 let data, client, page = 'lab', pos = 0, hidden = true, playing = false, busy = false, dirty = false
 let prompt = '', tab = 'tokens', metric = 'loss', intervention = null, items, loading = false
-let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, recording, history, report
+let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, history, report
+let movie, returnMovie, lens, fieldShown = 'main', playTimer, jumpOnLoad, returnTo
 let studyClient, importing, revision = 0, saving = false
 const study = { local: [], extra: [], prior: [], busy: false, kept: false, options: null, imported: false }
 const p = () => data.pairs[data.active]
@@ -67,6 +72,7 @@ function resetStudy() {
 
 function failed() {
   revision++
+  movie = null
   busy = false
   loading = false
   readId++
@@ -83,12 +89,20 @@ function failed() {
 }
 
 function chrome() {
-  $('#rail').innerHTML = navigation(page)
-  $('#bar').innerHTML = header(page, data, busy, hidden)
-  if (busy || study.busy || loading) {
-    document.querySelectorAll('#rail button, #rail .mark, #bar [data-action]:not([data-action="stop"])')
-      .forEach(el => { if (el.tagName === 'BUTTON') el.disabled = true })
+  $('#bar').innerHTML = header(page, data, busy, hidden, movie)
+  if (busy || study.busy || (loading && !movie)) {
+    document.querySelectorAll('#bar button:not([data-action="stop"])').forEach(el => { el.disabled = true })
   }
+}
+
+function clearLens() {
+  lens = makeLens(data.config.spec)
+  fieldShown = 'main'
+  intervention = null
+  tab = 'tokens'
+  prompt = fixed()
+  metric = 'loss'
+  items = null
 }
 
 function resetView(value, mode, from = null) {
@@ -96,14 +110,11 @@ function resetView(value, mode, from = null) {
   data = value
   busy = false
   loading = false
-  hidden = mode === 'recorded'
-  if (mode !== 'inspect') {
-    intervention = null
-    tab = 'tokens'
-    prompt = fixed()
-    metric = 'loss'
-  }
-  pos = clamp(from ?? (hidden ? 0 : data.timeline.verdict?.first && data.done ? data.timeline.verdict.first : data.timeline.end))
+  movie = null
+  returnMovie = null
+  hidden = mode === 'recorded' && !guided(data)
+  clearLens()
+  pos = clamp(from ?? (hidden ? 0 : data.done && !guided(data) && data.timeline.verdict?.first ? data.timeline.verdict.first : data.timeline.end))
   page = 'lab'
   display()
 }
@@ -118,7 +129,7 @@ async function load(read, recorded = false) {
   if (!recorded) show('Checking experiment', '<p id="verification" role="status">Checking text, checkpoints and recorded metrics…</p>' +
     button('cancelCheck', 'Cancel import', 'close', 'secondary'))
   chrome()
-  const timeout = setTimeout(() => ticket.cancel.abort(), 20000)
+  const timeout = setTimeout(() => ticket.cancel.abort(), 60000)
   try {
     const text = await read(ticket.cancel.signal)
     clearTimeout(timeout)
@@ -134,8 +145,16 @@ async function load(read, recorded = false) {
     client = next
     revision++
     resetStudy()
-    resetView(value, recorded ? 'recorded' : 'restored')
     dirty = false
+    if (movie && movie.key === recorded) {
+      data = value
+      loading = false
+      if (movie.waiting || jumpOnLoad?.step != null) finishMovie(jumpOnLoad?.step)
+    } else if (recorded && jumpOnLoad?.step != null) {
+      data = value
+      loading = false
+      enterStep(jumpOnLoad.step)
+    } else resetView(value, recorded ? 'recorded' : 'restored')
     if (!recorded) notice('Recovered and checked · ' + value.digest.slice(0, 12))
   } catch (err) {
     if (ticket === importing) throw err
@@ -151,7 +170,7 @@ async function load(read, recorded = false) {
   }
 }
 
-function cancelImport() {
+function cancelImport(silent = false) {
   const ticket = importing
   if (!ticket) return
   importing = null
@@ -160,26 +179,136 @@ function cancelImport() {
   ticket.worker?.close()
   dialog.close()
   chrome()
-  notice('Import cancelled. The current experiment is unchanged.')
+  if (!silent) notice('Import cancelled. The current experiment is unchanged.')
 }
 
-async function openRecording() {
-  return load(async signal => {
-    if (!recording) {
-      const response = await fetch('./runs/sky.json', { signal })
-      if (!response.ok) throw Error('The recording could not be loaded. Check the static server.')
-      recording = await response.text()
+function paintMovie(scrub = false) {
+  if (movie) stepMovie(movie, lens, fieldShown, scrub)
+}
+
+async function openRecording(key = 'copy', link) {
+  stopPlayback()
+  if (movie && loading) cancelImport(true)
+  movie = null
+  returnMovie = null
+  jumpOnLoad = link
+  fieldShown = 'main'
+  quiet()
+  readId++
+  queued = null
+  page = 'lab'
+  if (isFeature(key) && link?.step == null) {
+    const fresh = freshMovie(key)
+    movie = fresh.movie
+    lens = fresh.lens
+    hidden = true
+    pageRoot.innerHTML = filmLayout(key)
+    paintMovie()
+  } else {
+    if (isFeature(key)) {
+      const fresh = freshMovie(key)
+      movie = fresh.movie
+      lens = fresh.lens
+      Object.assign(movie, { hidden: false, waiting: true })
+      stepFrame(movie, link.step)
+      pageRoot.innerHTML = filmLayout(key)
+      paintMovie()
+    } else {
+      pageRoot.innerHTML = '<h1>The color of the sky</h1><p role="status">Opening the recorded experiment…</p>'
     }
-    return recording
-  }, true)
+  }
+  window.scrollTo(0, 0)
+  try {
+    await load(async signal => {
+      const response = await fetch('./runs/' + key + '.json', { signal })
+      if (!response.ok) throw Error('Recording unavailable. Reproduce live to build it here.')
+      return response.text()
+    }, key)
+  } catch (err) {
+    jumpOnLoad = null
+    if (movie) {
+      movie.waiting = false
+      movie.error = true
+      paintMovie()
+    } else if (data) resetView(data, 'return')
+    else failed()
+    error(err.message + ' Reproduce live starts from the seed on this device.')
+  }
+}
+
+function enterStep(step, guess) {
+  const jump = jumpOnLoad
+  jumpOnLoad = null
+  const keepLens = !!movie
+  stopPlayback()
+  movie = null
+  busy = false
+  hidden = false
+  page = 'lab'
+  data.guess = guess ?? null
+  if (!keepLens) clearLens()
+  tab = 'tokens'
+  items = null
+  prompt = fixed()
+  intervention = null
+  if (jump?.step != null) {
+    Object.assign(lens, { side: jump.side, layer: jump.layer, head: jump.head, position: null })
+    intervention = interventionFor(lens, jump.effect)
+  }
+  pos = clamp(step - data.timeline.base)
+  display()
+}
+
+function finishMovie(step) {
+  if (!movie) return
+  stopPlayback()
+  if (step != null) stepFrame(movie, step)
+  if (loading || data?.lesson !== movie.key || data.source !== 'recorded') {
+    movie.waiting = true
+    if (movie.error) {
+      movie.waiting = false
+      error('Open the recording again or use Reproduce live for full inspection.')
+    }
+    paintMovie()
+    return
+  }
+  enterStep(step ?? movie.frames[movie.index].step, movie.guess)
+}
+
+function toggleMovie() {
+  if (movie.running) { stopPlayback(); paintMovie(); return }
+  const limit = movie.hidden ? movie.config.warmup : movie.frames.at(-1).step
+  if (movie.frames[movie.index].step >= limit) movie.index = 0
+  movie.running = true
+  paintMovie()
+  playTimer = setInterval(() => {
+    if (!movie || !movie.running) return clearInterval(playTimer)
+    if (!nudge(movie, finishMovie)) clearInterval(playTimer)
+    paintMovie()
+  }, movie.hidden ? 340 : 160)
+}
+
+function lesson(key) {
+  return replaceCurrent(() => {
+    if (location.protocol !== 'file:') window.history.replaceState(null, '', '#' + key)
+    return openRecording(key)
+  })
 }
 
 async function train(type, options = {}) {
+  if (movie && loading && type === 'reproduce') cancelImport(true)
   if (busy || loading) return
   stopPlayback()
+  movie = null
+  jumpOnLoad = null
   dialog.close()
   if (!client || client.closed) client = new Client('./worker.js', progress)
   if (type === 'new' || type === 'reproduce') resetStudy()
+  if (type === 'new' || type === 'reproduce') {
+    lens = makeLens(type === 'new' ? options.config.spec : recipe(options.lesson).spec)
+    fieldShown = 'main'
+  }
+  items = null
   const was = client
   window.scrollTo(0, 0)
   revision++
@@ -232,7 +361,10 @@ function preparePlot() {
 
 function refreshTop() {
   if (!$('#top') || hidden) return
-  $('#top').innerHTML = livePanel(data, busy, pos, metric, playing)
+  if (guided(data)) {
+    $('#top').innerHTML = playbackBar(data, pos, playing, busy, fieldShown)
+    if (busy) $('#spotlight').innerHTML = stageBody(data, pos, lens, null, fixed(), null, true)
+  } else $('#top').innerHTML = livePanel(data, busy, pos, metric, playing)
   chrome()
   preparePlot()
 }
@@ -240,21 +372,34 @@ function refreshTop() {
 function display() {
   chrome()
   if (page !== 'lab' || !data) return
-  pageRoot.innerHTML = viewer(data, hidden, pos, metric, playing, busy)
+  pageRoot.innerHTML = viewer(data, hidden, pos, metric, playing, busy, lens, fieldShown)
   preparePlot()
   if (!busy) read()
 }
 
 function paint() {
   if (items && $('#inspector')) {
-    $('#inspector').innerHTML = inspector(data, items, { hidden, pos, tab, prompt, intervention })
+    if ($('#spotlight')) {
+      $('#spotlight').innerHTML = stageBody(data, pos, lens, items, prompt, intervention, false)
+      $('#spotlight').removeAttribute('aria-busy')
+    }
+    $('#inspector').innerHTML = inspector(data, items, { hidden, pos, tab, prompt, intervention, lens })
+    if (returnTo) {
+      const target = $(returnTo)
+      if (target) {
+        target.scrollIntoView({ block: 'start' })
+        target.focus({ preventScroll: true })
+      }
+      returnTo = null
+    }
     $('#inspector').removeAttribute('aria-busy')
   }
 }
 
 // Latest-only queue. Dragging through hundreds of steps cannot flood the worker.
 async function read() {
-  queued = { id: ++readId, options: { at: pos, prompt, intervention } }
+  queued = { id: ++readId, options: { at: pos, prompt, intervention, tab: hidden ? 'opening' : tab, ...lens } }
+  $('#spotlight')?.setAttribute('aria-busy', 'true')
   $('#inspector')?.setAttribute('aria-busy', 'true')
   if (reading) return
   reading = true
@@ -269,7 +414,16 @@ async function read() {
           paint()
         }
       } catch (err) {
-        if (req.id === readId) handle(err)
+        if (req.id === readId) {
+          handle(err)
+          if (intervention) {
+            intervention = null
+            read()
+          } else {
+            $('#inspector')?.removeAttribute('aria-busy')
+            $('#spotlight')?.removeAttribute('aria-busy')
+          }
+        }
       }
     }
   } finally { reading = false }
@@ -281,6 +435,15 @@ function go(index, scrub = false) {
   if (intervention?.kind === 'rate' && (pos <= 0 || data.timeline.A[parentStep()]?.backend !== 'cpu')) intervention = null
   if (scrub) {
     $('#step').textContent = parentStep()
+    if (guided(data)) {
+      const spare = document.createElement('div')
+      spare.innerHTML = playbackBar(data, pos, false, false, fieldShown)
+      for (const key of ['.spark', '.jumps', '.reel-head']) {
+        $('#top ' + key)?.replaceWith(spare.querySelector(key))
+      }
+      const slider = $('#scrub')
+      slider.style.setProperty('--amount', (100 * slider.value / Math.max(1, slider.max)) + '%')
+    }
     const legend = $('#legend')
     if (legend) {
       const spare = document.createElement('div')
@@ -295,6 +458,8 @@ function go(index, scrub = false) {
   read()
 }
 function stopPlayback() {
+  clearInterval(playTimer)
+  if (movie) movie.running = false
   clearInterval(playback)
   playing = false
 }
@@ -312,7 +477,29 @@ function togglePlayback() {
 }
 
 async function navigate(next) {
+  if (movie && next === 'lab') return
+  if (movie && loading) {
+    if (next === 'study') return notice('The research workspace will be ready when the recording opens.')
+    cancelImport(true)
+  }
   if (busy || loading || study.busy) return
+  const id = movie?.key
+  if (movie) {
+    stopPlayback()
+    movie = null
+    jumpOnLoad = null
+    if (data) {
+      clearLens()
+      hidden = false
+      pos = data.timeline.end
+    }
+  }
+  if (next === 'lab' && returnMovie) {
+    const key = returnMovie
+    returnMovie = null
+    return openRecording(key)
+  }
+  if (id) returnMovie = id
   if (next === 'lab' && !data) return openRecording()
   if (!data && next === 'study') return error('Open an experiment to use it for research.')
   stopPlayback()
@@ -364,7 +551,15 @@ function estimate() {
 function privateMode(clear) {
   const custom = $('#source').value === 'private'
   $('#private').hidden = !custom
-  if (clear) $('#corpus').value = custom ? '' : example().texts.train + example().texts.validation
+  if (clear) {
+    const source = $('#source').value
+    const c = recipe(source === 'copy' ? 'copy' : 'sky')
+    $('#corpus').value = custom ? '' : c.texts.train + c.texts.validation
+    if (!custom) {
+      for (const [name, value] of Object.entries({ ...c.spec, warmup: c.warmup, initialRate: c.initialRate, updates: c.updates,
+        prompt: c.prompt, rateA: c.rateA, rateB: c.rateB })) $('#new-form [name="' + name + '"]').value = value
+    }
+  }
   $('#counts').textContent = custom
     ? 'The final 15% or one context plus a target is held out. Maximum 256 KiB and 255 unique training characters.'
     : 'Built-in text has a fixed held-out split. Editing this text starts a private run.'
@@ -379,11 +574,14 @@ function pairOptions(form) {
 function startOptions(form) {
   const spec = Object.fromEntries(['seed', 'context', 'width', 'heads', 'layers', 'batch'].map(k => [k, attrNum(form, k)]))
   const privateText = form.get('source') === 'private'
-  const texts = privateText ? splitText(form.get('corpus'), spec.context) : example().texts
+  const texts = privateText ? splitText(form.get('corpus'), spec.context) :
+    form.get('source') === 'copy' ? recipe('copy').texts : example().texts
   shape(spec)
-  corpus(texts, spec.context)
+  const vocabulary = corpus(texts, spec.context).vocab
+  const lines = form.get('tests')
+  const tests = lines ? customTests(lines, vocabulary, spec.context) : undefined
   const { backend, guess, ...pair } = pairOptions(form)
-  return { backend, guess, config: { ...pair, spec, texts, privateText, title: form.get('title'),
+  return { backend, guess, config: { ...pair, spec, texts, tests, privateText: privateText || !!tests, title: form.get('title'),
     warmup: attrNum(form, 'warmup'), initialRate: attrNum(form, 'initialRate') } }
 }
 
@@ -492,10 +690,92 @@ async function search(options, resume = false) {
   }
 }
 
+function focusPrompt(text) {
+  prompt = text
+  intervention = null
+  lens.position = null
+  lens.cell = null
+  lens.focus = null
+  lens.mask = 15
+  read()
+}
+
+function observe(patch, clear = true) {
+  if (!movie && !busy) stopPlayback()
+  Object.assign(lens, patch)
+  if (clear) intervention = null
+  if (movie) return paintMovie()
+  if (!busy) return read()
+}
+
+function applyEdit(edit) {
+  stopPlayback()
+  intervention = edit
+  dialog.close()
+  return read()
+}
+
 const actions = {
+  lesson: el => lesson(el.dataset.key),
+  filmPlay: toggleMovie, seed: toggleMovie,
+  skip: () => finishMovie(movie.frames.at(-1).step),
+  toggleScore: () => {
+    fieldShown = fieldShown === 'main' ? 'other' : 'main'
+    if (movie) paintMovie()
+    else refreshTop()
+  },
+  jump: el => {
+    stopPlayback()
+    intervention = null
+    go(Number(el.dataset.step) - data.timeline.base)
+  },
+  onset: el => {
+    lens.side = 'B'
+    actions.jump(el)
+    const r = data.readings.B.onset
+    notice('At least 75% correct at three samples from step ' + r.step + ' through ' + r.confirmed + '.')
+  },
+  design: () => show('Experiment design', design(movie?.key || data.lesson)),
+  aboutHeads: () => show('Reading attention', arcsHelp),
+  head: el => observe({ head: Number(el.dataset.head), layer: Number(el.dataset.layer), cell: null }),
+  side: el => observe({ side: el.dataset.side, mask: 15, cell: null }),
+  point: el => {
+    const position = Number(el.dataset.at)
+    return observe({ position: lens.position === position ? null : position, cell: null }, false)
+  },
+  cell: el => {
+    const r = Number(el.dataset.row), c = Number(el.dataset.col)
+    return observe({ cell: { r, c }, position: c }, false)
+  },
+  channel: el => observe({ channel: Number(el.dataset.at) }, false),
+  mute: () => applyEdit(interventionFor(lens, 'mute')),
+  swap: () => applyEdit(interventionFor(lens, 'swap')),
+  patch: () => show('Patch an activation', patchForm(data, items, lens, prompt)),
+  weight: el => observe({ index: Number(el.dataset.index) }),
+  largest: () => observe({ index: null }),
+  zero: () => applyEdit({ kind: 'weight', index: items[lens.side].weight.index, value: 0, side: lens.side }),
+  group: el => observe({ mask: lens.mask ^ (1 << Number(el.dataset.index)) }),
+  mask: el => observe({ mask: Number(el.dataset.mask) }),
+  editExample: el => show('Change one training example', exampleForm(data, items[lens.side], Number(el.dataset.index), lens.side)),
+  challenge: el => {
+    const row = items[lens.side].tests[el.dataset.key][Number(el.dataset.index)]
+    tab = 'tokens'
+    returnTo = guided(data) ? '#spotlight' : '#inspector'
+    focusPrompt(row.prompt)
+  },
+  share: () => show('Share this step', shareForm(data.lesson, parentStep(), lens, intervention, prompt === fixed())),
+  copyLink: async () => {
+    const input = $('#share-link')
+    input.select()
+    try {
+      await navigator.clipboard.writeText(input.value)
+      dialog.close()
+      notice('Public link copied.')
+    } catch { error('Copy the selected link with your keyboard.') }
+  },
   dismiss: quiet, close: () => dialog.close(),
-  recorded: () => replaceCurrent(openRecording),
-  reproduce: () => train('reproduce', { guess: data.guess }),
+  recorded: () => lesson('copy'),
+  reproduce: () => train('reproduce', { lesson: movie?.key || data.lesson, guess: movie ? movie.guess : data.guess }),
   guessA: () => reveal('A'), guessB: () => reveal('B'), reveal: () => reveal(null),
   pause: () => { client.pause(); notice('Pausing after this matched step…') },
   stop: () => { client.close(); failed() },
@@ -503,14 +783,14 @@ const actions = {
   prev: () => { stopPlayback(); go(pos - 1) }, next: () => { stopPlayback(); go(pos + 1) },
   play: togglePlayback,
   last: () => { stopPlayback(); intervention = null; go(data.timeline.end) },
-  first: () => { stopPlayback(); tab = 'tokens'; intervention = null; prompt = fixed(); go(p().first) },
+  first: () => { stopPlayback(); lens.position = null; lens.cell = null; tab = 'tokens'; intervention = null; prompt = fixed(); go(p().first) },
   loss: () => { metric = 'loss'; refreshTop() }, confidence: () => { metric = 'confidence'; refreshTop() },
   fork: () => show('Fork a checkpoint', forkForm(data, pos, prompt)),
   undo: () => { intervention = null; read() },
   prompt: () => show('Edit the probe', '<form id="prompt-form">' + field('prompt', 'Predict after', prompt,
     'required maxlength="512" spellcheck="false" autocomplete="off"') +
     '<p>Only this inspection changes. The recorded comparison keeps its original prompt.</p><button class="primary">Inspect</button></form>'),
-  resetPrompt: () => { prompt = fixed(); read() },
+  resetPrompt: () => focusPrompt(fixed()),
   settings: () => show('Run details', settings(data)),
   device: async el => {
     const target = $('#parity')
@@ -582,12 +862,20 @@ const actions = {
   },
   forgetHistory: () => { study.extra = []; study.kept = false; return navigate('study') },
   testRate: () => replaceCurrent(() => train('new', { backend: study.options.backend, train: true, config: {
-    ...data.config, title: 'Recommendation vs 0.01', warmup: 0, updates: study.options.steps,
+    ...data.config, treatment: undefined, title: 'Recommendation vs 0.01', warmup: 0, updates: study.options.steps,
     rateA: 0.01, rateB: recommend(study.local)
   } }))
 }
 
 function reveal(guess) {
+  if (movie) {
+    stopPlayback()
+    jumpOnLoad = null
+    Object.assign(movie, { guess, hidden: false, index: 0 })
+    lens.side = 'B'
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finishMovie(movie.frames.at(-1).step)
+    return toggleMovie()
+  }
   data.guess = guess
   hidden = false
   pos = p().first ?? data.timeline.end
@@ -604,15 +892,18 @@ document.addEventListener('click', event => {
   event.preventDefault()
   const key = el.dataset.action
   const run = async () => {
-    if (loading) {
+    if (loading && !movie) {
       if (['close', 'cancelCheck'].includes(key)) cancelImport()
       return
     }
     if (['lab', 'new', 'study', 'files', 'guide'].includes(key)) return navigate(key)
-    if (['tokens', 'attention', 'update', 'generate'].includes(key)) {
+    if (busy && !['pause', 'stop', 'dismiss', 'close', 'aboutHeads'].includes(key)) return
+    if (el.closest('#inspector[aria-busy], #spotlight[aria-busy]')) return
+    if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
       stopPlayback()
       tab = key
-      intervention = null
+      if (el.closest('#spotlight, .details-panel')) returnTo = '#inspector'
+      if (intervention?.kind === 'rate' && tab !== 'tokens') intervention = null
       refreshTop()
       read()
     } else if (key === 'modelA' || key === 'modelB') {
@@ -634,7 +925,35 @@ document.addEventListener('submit', event => {
         return replaceCurrent(() => train('new', { ...opts, train: start }))
       }
       case 'fork-form': return train('fork', { ...pairOptions(form), side: form.get('side'), at: pos, train: start })
-      case 'prompt-form': prompt = form.get('prompt'); dialog.close(); return read()
+      case 'prompt-form': dialog.close(); return focusPrompt(form.get('prompt'))
+      case 'coordinate-form': {
+        const { start, cols } = event.target.dataset
+        return observe({ index: Number(start) + attrNum(form, 'weightRow') * Number(cols) + attrNum(form, 'weightCol') })
+      }
+      case 'weight-form':
+        return applyEdit({ kind: 'weight', side: lens.side, index: items[lens.side].weight.index, value: attrNum(form, 'weightValue') })
+      case 'patch-form': {
+        const patch = { kind: 'activation', stage: form.get('stage'), position: attrNum(form, 'patchPosition'),
+          side: lens.side, layer: attrNum(form, 'patchLayer'), head: attrNum(form, 'patchHead'),
+          channel: form.get('patchChannel') === '' ? null : attrNum(form, 'patchChannel') }
+        if (form.get('patchMode') === 'donor') {
+          patch.donor = form.get('donor')
+          requireThat([...patch.donor].length === items[lens.side].before.ids.length,
+            'Enter one donor character for each visible input.')
+        } else patch.value = attrNum(form, 'patchValue')
+        return applyEdit(patch)
+      }
+      case 'example-form': {
+        const side = lens.side, w = items[side].weight
+        const index = Number(event.target.dataset.index)
+        const sequence = form.get('sequence')
+        const source = w.examples[index].ids.map(i => data.vocab[i]).join('')
+        requireThat(sequence !== source, 'Change at least one character in the replacement.')
+        requireThat([...sequence].length === data.config.spec.context + 1 && [...sequence].every(c => data.vocab.includes(c)),
+          'Use the same number of characters and the original alphabet.')
+        return train('fork', { side, at: pos - 1, rateA: w.rate, rateB: w.rate, prompt, updates: attrNum(form, 'updates'),
+          train: true, backend: 'cpu', treatment: { kind: 'example', index, sequence } })
+      }
       case 'sample-form': return sample(form)
       case 'study-form': return search({ method: form.get('method'), backend: form.get('backend'),
         rounds: attrNum(form, 'rounds'), steps: attrNum(form, 'steps') })
@@ -644,6 +963,11 @@ document.addEventListener('submit', event => {
 })
 
 document.addEventListener('input', ({ target }) => {
+  if (target.id === 'film-scrub') {
+    stopPlayback()
+    stepFrame(movie, Number(target.value))
+    paintMovie(true)
+  }
   if (target.id === 'scrub') { stopPlayback(); go(Number(target.value) - data.timeline.base, true) }
   if (target.id === 'corpus') { $('#source').value = 'private'; privateMode(false) }
   if (target.closest('#new-form')) estimate()
@@ -651,6 +975,19 @@ document.addEventListener('input', ({ target }) => {
 
 document.addEventListener('change', ({ target }) => {
   const changed = async () => {
+    if (target.id === 'tensor') return observe({ index: Number(target.value) })
+    if (target.id === 'focus') return observe({ focus: Number(target.value) }, false)
+    if (target.id === 'patch-mode') {
+      const other = target.value === 'donor'
+      $('#patch-source').hidden = !other
+      $('#patch-input').hidden = other
+      $('#patch-source input').disabled = !other
+      $('#patch-input input').disabled = other
+    }
+    if (target.id === 'patch-site') {
+      $('#patch-head').disabled = target.value !== 'head'
+      $('#patch-channel').replaceChildren(...channels(data.config.spec, target.value).map(([v, name]) => new Option(name, v)))
+    }
     if (target.id === 'source') privateMode(true)
     if (target.id === 'pair') {
       target.disabled = true
@@ -690,7 +1027,8 @@ document.addEventListener('change', ({ target }) => {
 })
 
 chrome()
-openRecording().catch(err => {
+const start = route(location.hash)
+openRecording(start.key, start).catch(err => {
   failed()
   error(err.message + ' Serve the docs directory on localhost or HTTPS.')
 })

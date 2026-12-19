@@ -134,10 +134,11 @@ export async function recover(text, warn, { pinned, progress, onState } = {}) {
     restoreRule(exp, pair, p.treatment, index)
     requireThat(pair.A.rows.length === pair.B.rows.length &&
       pair.A.rows.every((row, j) => row.backend === pair.B.rows[j].backend), 'Unmatched branches.')
+    // The score observer needs this pair's own sampling interval and endpoint.
+    exp.active = exp.pairs.push(pair) - 1
     if (!pinned) for (const side of sides) {
       await verifyTrack(engine, pair[side], base, pair['rate' + side], prompt, progress, (t, i, state) => onState?.(exp, t, i, state))
     }
-    exp.pairs.push(pair)
   }
   exp.active = integer(body.active, 0, Math.max(0, exp.pairs.length - 1), 'Active comparison')
   return { exp, digest, guess: body.guess }

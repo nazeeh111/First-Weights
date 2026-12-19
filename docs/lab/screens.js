@@ -18,12 +18,15 @@ export function newRun() {
     <div class="lower forms">
       <section>
         <h2>Text and prediction</h2>
-        ${select('source', 'Training text', [['demo', 'Color sentences · built in'], ['private', 'My private text']], 'demo', 'id="source"')}
+        ${select('source', 'Training text', [['demo', 'Color sentences · built in'], ['copy', 'Looping letters · built in'], ['private', 'My private text']], 'demo', 'id="source"')}
         <div id="private" hidden><label class="file">Open UTF-8 text<input id="text-file" type="file" accept="text/plain,.txt"></label></div>
         <label>Corpus<textarea id="corpus" name="corpus" rows="8" maxlength="262144" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" required>${esc(d.texts.train + d.texts.validation)}</textarea></label>
         <p id="counts">Built-in text uses a separate validation split. Editing switches to a private run and holds out the final 15% or one complete context plus a target.</p>
         ${field('title', 'Experiment name', 'My experiment', 'required maxlength="80" autocomplete="off"')}
         ${field('prompt', 'Predict the character after', d.prompt, 'required maxlength="512" spellcheck="false" autocomplete="off"')}
+        <details id="challenges"><summary>Design your own tests</summary>
+        <label>One complete sequence per line<textarea name="tests" maxlength="2200" rows="4" autocomplete="off" spellcheck="false" placeholder="the sky is b&#10;the sun is g"></textarea></label>
+        <p>The last character is the answer. Use up to 32 prompts no longer than the model context. Only characters in training are allowed. These tests measure performance every eight updates and never train the model.</p></details>
         ${warning}
       </section>
       <section>
@@ -52,7 +55,7 @@ export function newRun() {
 
 export function forkForm(data, pos, prompt) {
   const p = data.pairs[data.active]
-  return `<p>Copy the weights, Adam moments and data stream at step ${pos + data.timeline.base}. The parent comparison stays available.</p>
+  return `<p>Copy the weights, Adam moments and data stream at step ${pos + data.timeline.base}. The parent comparison stays available.</p>${p.treatment ? '<p>The new branches both train on the original text. This comparison’s edited data ends here.</p>' : ''}
     <form id="fork-form">
     <div class="fields">
       ${select('side', 'Copy from', [['A', 'Branch A'], ['B', 'Branch B']], 'A')}
@@ -76,6 +79,8 @@ export function settings(data) {
     ['Probe', fullPrompt(pair?.prompt ?? c.prompt)], ['Training backend', data.backend.toUpperCase()]
   ].map(([a, b]) => `<div class="spread line"><span>${a}</span><strong>${b}</strong></div>`).join('')}</div>
   <details><summary>Training text</summary><pre>${esc(c.texts.train)}</pre></details>
+  ${c.treatment?.kind === 'corpus' ? '<details><summary>Original comparison after fork · A</summary><pre>' + esc(c.treatment.A) +
+    '</pre></details><details><summary>Original comparison after fork · B</summary><pre>' + esc(c.treatment.B) + '</pre></details>' : ''}
   <details><summary>Held-out text</summary><pre>${esc(c.texts.validation)}</pre></details>
   <p>The chart measures mean negative log probability on fixed held-out windows. Attention and weights describe a state. To test a change, fork or mute a head.</p>
   <div class="actions">${button('verify', 'Check replay from seed', 'undo', 'secondary')}
@@ -117,10 +122,17 @@ export function guide() {
   return `${title('Field guide', 'A transformer predicts the next character. An update changes its weights to put more probability on the actual next character.')}
   <div class="lower forms">
   <section class="reading">
+    <h2>Try a controlled change</h2>
+    <p>Open Copying, predict the faster branch and watch the last E in BEACHBE. Inspect B at the end of training. At layer 2, head 1, try Mute head, restore it, then try Swap signal.</p>
+    <p>The donor BECAHBE has the same final cue and letters. Its next letter should be C. Swap signal replaces just the last head output with the donor’s value. Read how the next prediction changes. Now try the other head, the slower branch, and step 128.</p>
+    <p>To check your explanation, inspect Tests. A single prompt can be misleading. The 75% marker needs three consecutive samples. A stable score still leaves room for errors.</p>
     <h2>Read the experiment</h2>
     <p>A random model starts with a vector for each character and position. Each attention head blends information from earlier positions and the current one. A feed-forward layer transforms that mixture. The last layer gives every possible next character a score, called a logit.</p>
     <p>Softmax turns the scores into probabilities that sum to one. The highest probability wins the next-token prediction. A space is shown as ␣, a line break as ↵, and an unfamiliar character as UNK. Displayed percentages are rounded.</p>
     <p>A step trains on several pieces of text at once. Loss is the average negative logarithm of the probability assigned to the correct character. Putting 50% on the answer costs about 0.69 nats, while 10% costs about 2.30. Lower is better.</p>
+    <h2>Compare histories</h2>
+    <p>Fork here copies a checkpoint and its optimizer to two new branches. Training examples lets you change exactly one row once and replay from just before that update. The original comparison stays in the selector.</p>
+    <p>Isolate update tries every combination of four groups of weight changes. An individual effect depends on which other groups changed. These are local interventions on this model.</p>
     <h2>Make a prediction</h2>
     <p>Pick A or B before seeing the future steps. Both models start with the same weights, optimizer and random data order. The lower mean loss across all post-fork steps wins. A tie is a difference below 0.00000001 nats.</p>
     <p>“First disagreement” is the earliest paired update where the two most likely next characters differ on the recorded prompt. It need not be a correct answer. In Generate, compare the first disagreement while extending the same prefix instead.</p>

@@ -2,30 +2,37 @@ import { button, iconButton, icon, fmt, num, signed, pct, seconds, esc, chip, fu
   choices, token, select, number, field } from './ui.js'
 import { distribution, heatmap } from './chart.js'
 
-export function header(page, data, busy, hidden) {
-  const origin = { recorded: 'Recorded', live: 'Live run', restored: 'Restored' }[data?.source]
+import { catalogue, guided, stageTitle, playbackBar, stageBody, metadata } from './stage.js'
+import { attentionPanel, editStatus, weightPanel, updateGroups, testsPanel, examplesPanel } from './inspectors.js'
+
+function navigation(page) {
+  return `<nav id="rail" aria-label="Laboratory">${[['lab', 'Lab'], ['new', 'New run'], ['study', 'Research'], ['files', 'Files'], ['guide', 'Guide']]
+    .map(([id, text]) => `<button data-action="${id}" title="${text}" aria-label="${text}"
+      ${page === id ? 'aria-current="page"' : ''}>${icon(id)}<span>${text}</span></button>`).join('')}</nav>`
+}
+
+export function header(page, data, busy, hidden, movie) {
+  const origin = { recorded: 'Recorded', live: 'Live', restored: 'Restored' }[movie ? 'recorded' : data?.source]
   const lab = page === 'lab'
-  return `<div class="brand"><img src="assets/mark.svg" alt=""><strong>First Weights</strong></div>
-  <span class="divider"></span><span class="crumb">${lab ? esc(data?.config.title || 'Transformer lab') :
-    ({ new: 'New experiment', study: 'Research', files: 'Files', guide: 'Field guide' })[page]}</span>
-  ${lab && data ? '<span class="state">' + icon(data.source === 'recorded' ? 'clock' : 'cpu') + origin + '</span>' : ''}
-  <div class="actions">
-    ${lab && data ? `<span class="local" title="Training runs on this device">${icon('cpu')}${data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span>
-      ${busy ? '' : iconButton('save', 'Save on this device', 'save') + iconButton('export', 'Export experiment', 'export')}
+  const ready = lab && !movie && !!data
+  return `<div class="header-inner">
+    <a class="brand" href="#lab" data-action="lab"><img src="assets/mark.svg" alt=""><strong>First Weights</strong></a>
+    ${navigation(page)}
+    <div class="actions">
+    ${lab && (data || movie) ? `<span class="state"><i></i>${origin} · ${movie || data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span>
+      <span class="sr-only">${esc(movie?.config.title || data.config.title)}</span>
+      ${ready && !busy ? iconButton('save', 'Save on this device', 'save') + iconButton('export', 'Export experiment', 'export') : ''}
       ${busy ? button('stop', 'Stop worker', 'close', 'secondary') :
-        data.source === 'recorded' ? button('reproduce', 'Reproduce live', 'play', 'primary') :
+        movie || data.source === 'recorded' ? button('reproduce', 'Reproduce live', 'play', 'primary') :
         button('fork', 'Fork here', 'fork', 'primary', !data.pairs.length ? 'disabled' : '')}` :
-      button('lab', 'Experiment', 'lab', 'secondary')}
+      '<a class="secondary" href="https://github.com/nazeeh111/First-Weights" rel="noopener" target="_blank">GitHub ' + icon('external') + '</a>'}
+    </div>
   </div>`
 }
 
-export function navigation(page) {
-  return `<a class="mark" href="#lab" data-action="lab" aria-label="First Weights"><img alt="" src="assets/mark.svg"></a>
-  <nav>${[['lab', 'Experiment'], ['new', 'New run'], ['study', 'Research'], ['files', 'Files'], ['guide', 'Guide']]
-    .map(([id, text]) => `<button data-action="${id}" title="${text}" aria-label="${text}"
-     ${page === id ? 'aria-current="page"' : ''}>${icon(id)}<span>${text}</span></button>`).join('')}</nav>
-  <a class="repo" href="https://github.com/nazeeh111/First-Weights" rel="noopener" target="_blank" aria-label="Source on GitHub" title="Source on GitHub">
-  ${icon('external')}</a>`
+export function stageActions(data) {
+  return (data.source === 'recorded' ? button('share', 'Share', 'share', 'link') +
+    button('fork', 'Fork here', 'fork', 'secondary') : button('design', 'Experiment design', 'guide', 'link'))
 }
 
 const stat = (title, value) => `<span class="stat">${title} <b>${value}</b></span>`
@@ -61,7 +68,7 @@ function verdict(data, busy) {
   if (!v?.done) return [p ? 'Matched branches' : 'Shared training', p ?
     'Both branches start from the same weights and optimizer at step ' + p.base + '.' :
     'Train from random weights to the fork at step ' + data.config.warmup + '.']
-  const title = v.winner === 'tie' ? 'The branches tied' : 'Branch ' + v.winner + ' learned faster'
+  const title = v.winner === 'tie' ? 'The branches tied' : 'Branch ' + v.winner + (p.treatment ? ' had lower loss' : ' learned faster')
   const prefix = data.guess ? 'You picked ' + data.guess + '. ' : ''
   return [title, prefix + 'Mean held-out loss over ' + v.n + ' paired steps was ' + fmt(v.meanA) + ' for A and ' +
     fmt(v.meanB) + ' for B. Lower is better.']
@@ -104,16 +111,22 @@ export function livePanel(data, busy, pos, metric, playing) {
     </section>`
 }
 
-export function viewer(data, hidden, pos, metric, playing, busy) {
+export function viewer(data, hidden, pos, metric, playing, busy, lens, field) {
+  if (guided(data)) return `${stageTitle(data.lesson, busy ? '' : stageActions(data), busy)}
+    <div id="spotlight">${stageBody(data, pos, lens, null, data.config.prompt, null, busy)}</div>
+    <div id="top">${playbackBar(data, pos, playing, busy, field)}</div>
+    <div id="compare-meta">${busy ? '' : metadata(data)}</div>
+    <div id="inspector">${busy ? '<p>Pause to inspect weights or save the run.</p>' : '<p role="status">Restoring this step…</p>'}</div>`
+
   const p = data.pairs[data.active]
-  return `<div id="top">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
+  return `<div class="legacy-top spread">${catalogue(data.lesson, busy)}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div><div id="top">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
     <div id="comparison" class="meta">
       ${data.pairs.length > 1 ? select('pair', 'Comparison', data.pairs.map((r, i) =>
         [i, '#' + (i + 1) + (r.parent ? ' from #' + (r.parent.pair + 1) + r.parent.side + ' · step ' + r.base : ' · original')]), data.active,
       'id="pair" ' + (busy ? 'disabled' : '')) : ''}
       ${stat('Parameters', num(data.params))}${stat('Context', data.config.spec.context + ' characters')}
       ${stat('Seed', data.config.spec.seed)}
-      ${stat('Data', data.builtIn ? 'Color sentences' : 'Local text')}
+      ${stat('Data', data.builtIn ? 'Color sentences' : data.lesson === 'copy' ? 'Loops' : 'Local text')}
       ${p && !hidden ? stat('Fork', 'Step ' + p.base) : ''}
       ${!hidden && data.elapsed ? stat('Training', seconds(data.elapsed)) : ''}
       ${button('settings', 'Run details', 'controls', 'link')}
@@ -155,29 +168,17 @@ function effectCard(item, side, vocab, intervention) {
       <h3>${chip(side)} Branch ${side}</h3>
       <div class="winner">${item.after ? '<span class="small">After change</span>' : ''}<bdi>${token(vocab[probe.top])}</bdi><strong>${pct(probe.probs[probe.top])}</strong></div>
     </div>
-    ${intervention ? (item.after ? `<p>Effect on original pick <bdi class="mono">${token(vocab[id])}</bdi> · ${signed(100 * diff, Math.abs(diff) < 0.0001 ? 4 : 2)} percentage points</p>` :
+    ${intervention && (!intervention.side || intervention.side === side) ? (item.after ? `<p>Effect on original pick <bdi class="mono">${token(vocab[id])}</bdi> · ${signed(100 * diff, Math.abs(diff) < 0.0001 ? 4 : 2)} percentage points</p>` :
       '<p>No update at this checkpoint to undo.</p>') : ''}
     ${distribution(probe, vocab, side)}
     <details><summary>All ${vocab.length} scores and probabilities</summary>
       <div class="small spread"><span>Token</span><span>Probability · logit</span></div>
       ${distribution(probe, vocab, side, true)}</details>
-    <details><summary>Where the winning score came from</summary>
+    ${probe.components ? `<details><summary>Where the winning score came from</summary>
     <p>Each residual term’s contribution to the winning logit, using the final normalization scale. This decomposition describes the prediction.</p>
-    ${probe.components.map(c => `<div class="spread line"><span>${c.name}</span><span class="mono">${signed(c.value, 4)}</span></div>`).join('')}
+    ${(probe.components || []).map(c => `<div class="spread line"><span>${c.name}</span><span class="mono">${signed(c.value, 4)}</span></div>`).join('')}
     <div class="spread line"><strong>Logit</strong><span class="mono">${signed(probe.logits[probe.top], 4)}</span></div>
-    </details></section>`
-}
-
-function attention(item, vocab, side) {
-  const p = item.before
-  return `<section><h3>${chip(side)} Attention to the prompt</h3>
-    ${p.attention.map((heads, layer) => heads.map((weights, head) => `
-      <div class="attn"><span class="small">Layer ${layer + 1} · head ${head + 1}</span>
-      <div class="attn-row ${side}">${weights.map((v, i) => `<div title="Position ${i + 1} · ${pct(v)}">
-      <i style="height:${Math.max(1, v * 88)}px"></i><bdi>${token(vocab[p.ids[i]])}</bdi>
-      <small>${fmt(100 * v, 0)}%</small></div>`).join('')}</div>
-    </div>`).join('')).join('')}
-    </section>`
+    </details>` : ''}</section>`
 }
 
 function updatePanel(item, side, data) {
@@ -199,7 +200,7 @@ function updatePanel(item, side, data) {
 }
 
 export function inspector(data, items, options) {
-  const { hidden, pos, tab, prompt, intervention } = options
+  const { hidden, pos, tab, prompt, intervention, lens } = options
   if (hidden) return forkPreview(data, items.A, prompt)
   const { vocab, timeline } = data, step = pos + timeline.base
   const pair = data.pairs[data.active]
@@ -210,25 +211,33 @@ export function inspector(data, items, options) {
   const status = pos <= 0 ? 'Shared checkpoint' : atFirst ? 'First disagreement' :
     a.top === b.top ? 'Same top character' : 'Different top characters'
   const sides = ['A', 'B']
+  const focus = items[lens.side]
+  const lesson = guided(data)
+  const comparison = pair?.treatment === 'example' ? 'One training example changed on B at the first update.' :
+    pair?.treatment ? 'Only the training text changed between branches.' :
+      pair?.rateA === pair?.rateB ? 'Both learning rates are equal.' : 'Only the learning rate changed between branches.'
   const muteChoices = [['off', 'No intervention'], ['weight', 'Undo largest weight change']]
-  if (pos > 0 && items.A.row.backend === 'cpu') muteChoices.push(['rate', 'Swap rates for this update'])
+  if (pos > 0 && !pair?.treatment && items.A.row.backend === 'cpu') muteChoices.push(['rate', 'Swap rates for this update'])
   for (let l = 0; l < data.config.spec.layers; l++) for (let h = 0; h < data.config.spec.heads; h++) {
     muteChoices.push([l + '-' + h, 'Mute layer ' + (l + 1) + ' · head ' + (h + 1)])
   }
-  const target = intervention?.kind === 'head' ? intervention.layer + '-' + intervention.head : intervention?.kind || 'off'
+  const target = intervention?.side ? 'off' : intervention?.kind === 'head' ? intervention.layer + '-' + intervention.head : intervention?.kind || 'off'
   let body = ''
   if (tab === 'tokens') body = `
     <div class="intervention">${select('effect', 'Test a change', muteChoices, target, 'id="effect"')}
-    ${intervention ? button('undo', 'Undo', 'undo', 'secondary') : ''}
+    ${button('patch', 'Patch an activation', 'fork', 'secondary')}
     <span>${intervention?.kind === 'rate'
       ? 'Only this step uses the other rate. Each model keeps its own history, batch and optimizer.'
       : intervention ? 'Only the displayed predictions change. The timeline and saved weights stay intact.'
         : 'Try a change on copies. The saved weights stay intact.'}</span></div>
     <div class="lower">${sides.map(s => effectCard(items[s], s, vocab, intervention)).join('')}</div>`
-  if (tab === 'attention') body = `<p>These are the original attention weights at the last character. A large weight alone cannot explain a prediction. Use “Test a change” in Next token to measure a head’s effect.</p>
-    <div class="lower">${sides.map(s => attention(items[s], vocab, s)).join('')}</div>`
-  if (tab === 'update') body = `<p>Both branches draw from the same offsets. A gradient measures how loss changes with a weight. Adam scales it using past gradients before applying the learning rate.</p>
-    <div class="lower">${sides.map(s => updatePanel(items[s], s, data)).join('')}</div>`
+  if (tab === 'attention') body = attentionPanel(data, focus, lens)
+  if (tab === 'changes') body = updateGroups(data, focus, lens)
+  if (tab === 'tests') body = testsPanel(data, items, lens)
+  if (tab === 'examples') body = examplesPanel(data, focus, lens)
+  if (tab === 'update') body = weightPanel(data, focus, lens) +
+    `<details><summary>Largest movements and embedding matrices</summary>
+    <div class="lower">${sides.map(s => updatePanel(items[s], s, data)).join('')}</div></details>`
   if (tab === 'generate') body = `
     <p>Generate from this step with a separate random stream, or compare greedy continuations up to the first different character.</p>
     <form id="sample-form" class="fields compact">
@@ -245,7 +254,7 @@ export function inspector(data, items, options) {
         <div class="prompt-line"><span>After</span>${fullPrompt(prompt)}${icon('arrow')}
         ${sides.map(s => `<span class="answer">${chip(s)}<bdi>${token(vocab[items[s].before.top])}</bdi></span>`).join('')}
         ${button('prompt', 'Edit prompt', null, 'link')}</div>
-        ${previous != null ? `<p>Both predicted <bdi class="mono">${token(previous)}</bdi> one step earlier. Only the learning rate changed between branches.</p>` : ''}
+        ${previous != null ? `<p>Both predicted <bdi class="mono">${token(previous)}</bdi> one step earlier. ${comparison}</p>` : ''}
         ${sky ? `<p>In these sentences the sky is <strong>blue</strong>. ${a.top === b.top
           ? (vocab[a.top] === 'b' ? 'Both branches picked the correct first letter.' : 'Neither picked the first letter yet.')
           : (vocab[a.top] === 'b' || vocab[b.top] === 'b' ? 'Only branch ' + (vocab[a.top] === 'b' ? 'A' : 'B') + ' picked the first letter.' : 'Both missed the first letter.')}
@@ -254,10 +263,20 @@ export function inspector(data, items, options) {
         ${[...prompt].length > a.ids.length ? '<p>Only the last ' + a.ids.length + ' characters fit the context.</p>' : ''}
         ${a.ids.includes(0) ? '<p>Unseen characters map to UNK.</p>' : ''}
       </div>
-      <div class="tabs">${choices([['tokens', 'Next token'], ['attention', 'Attention'], ['update', 'Weight update'], ['generate', 'Generate']], tab)}</div>
+      ${lesson ? `<details class="criteria"><summary>How to read the timeline and the two scores</summary>
+        <p>Each point is a fresh test on a fixed set. A marker requires at least 75% correct at three consecutive samples, spaced ${data.readings.interval} steps apart. It marks the first qualifying sample. Changes in between are unresolved. A single right answer can occur much earlier.</p>
+        <p>${sides.map(s => {
+          const r = data.readings[s].onset
+          return s + (r ? ' first qualified at step ' + r.step + ', confirmed at ' + r.confirmed + '.' : ' has no sustained crossing in this run.')
+        }).join(' ')} The first disagreement checks the original prompt after every paired step.</p>
+        <p>The winner has lower mean validation loss over all paired updates. It can differ from the leader on a particular prompt or test set.</p>
+      </details>` : ''}
+      <div class="tabs">${choices([['tokens', 'Next token'], ['attention', 'Attention'], ['update', 'Weights'], ['changes', 'Isolate update'],
+        ['examples', 'Training examples'], ...(data.readings ? [['tests', 'Tests']] : []), ['generate', 'Generate']], tab)}</div>
+      ${editStatus(data, items, intervention)}
       ${body}
       <details><summary>Check the match</summary>
-        <p>Offsets are zero-based starting positions in the training split. The state ID covers the weights, optimizer moments, sampler and step.</p>
+        <p>Offsets are zero-based starting positions in the training split. The state ID covers the weights, optimizer moments, sampler and step. ${comparison}</p>
         ${sides.map(s => `<div class="line spread"><span>${s} · ${items[s].row.backend ?? 'start'} · ${items[s].row.update?.offsets.join(', ') ?? 'no batch'}</span><code>${items[s].hash}</code></div>`).join('')}
       </details>
     </section>`

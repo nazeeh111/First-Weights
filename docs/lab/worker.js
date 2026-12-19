@@ -1,33 +1,47 @@
-import { Experiment, comparison, fingerprint, sides } from '../engine/experiment.js'
+import { comparison, sides } from '../engine/experiment.js'
+import { Laboratory } from '../engine/branches.js'
+import { attachReadings, measureState, measureCurrent, measurementHistory } from '../engine/meters.js'
+import { inspect, currentFrame } from './instrument.js'
+import { identify, recipe } from './lessons.js'
+import { stories } from '../runs/frames.js'
 import { save, recover, replay, metricsCSV } from '../engine/archive.js'
 import { preparePrefix, displayTimeline } from './prefix.js'
-import { exchangeRate } from '../engine/intervene.js'
 import { checkDevice } from '../engine/diagnostics.js'
 import { example } from './example.js'
 import { integer, requireThat } from '../engine/data.js'
 
 let exp, guess = null, source = 'recorded', requested = 'cpu', paused = false
-let elapsed = 0, expected = null
+let elapsed = 0, expected = null, lesson = null, match
 function tickEvery(interval) {
   let step = 0
   return () => ++step % interval === 0 ? tick() : undefined
 }
 const warn = message => postMessage({ type: 'warning', message })
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
-const summary = () => ({
-  config: exp.config, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
+function timeline() {
+  const rows = displayTimeline(exp)
+  for (const s of sides) rows[s] = rows[s].map(({ step, valid, top, confidence, backend, total }) =>
+    ({ step, valid, top, confidence, backend, total }))
+  return rows
+}
+const summary = (progress = false) => ({
+  config: progress ? { ...exp.config, texts: undefined, treatment: undefined } : exp.config,
+  match, lesson, readings: measurementHistory(exp), frame: progress ? currentFrame(exp) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
   tensors: exp.engine.plan.weights.tensors, source, backend: exp.runtime.name, requested,
   training: exp.engine.data.training.length, validation: exp.engine.data.valid.length,
   unknown: exp.engine.data.valid.filter(t => !t).length, active: exp.active, guess, elapsed,
-  pairs: exp.pairs.map(p => ({ parent: p.parent, prompt: p.prompt, limit: p.limit, rateA: p.rateA,
+  pairs: exp.pairs.map(p => ({ parent: p.parent, treatment: p.treatment?.kind, prompt: p.prompt, limit: p.limit, rateA: p.rateA,
     rateB: p.rateB, base: p.A.rows[0].step, ...comparison(p) })),
   builtIn: exp.config.texts.train === example().texts.train && exp.config.texts.validation === example().texts.validation,
-  done: exp.done, timeline: displayTimeline(exp)
+  done: exp.done, timeline: timeline()
 })
 
 function install(next, label, prediction, backend = 'cpu') {
   exp?.runtime.close()
   exp = next
+  lesson = identify(next.config)
+  expected = null
+  match = undefined
   requested = backend
   source = label
   guess = prediction
@@ -45,10 +59,11 @@ async function fit(count = Infinity) {
   try {
     while (!paused && !exp.done && count-- > 0) {
       await exp.advance()
+      measureCurrent(exp)
       requested = exp.runtime.name
       const now = performance.now()
       if (now >= nextReport || exp.done) {
-        postMessage({ type: 'progress', value: { ...summary(), elapsed: elapsed + now - started } })
+        postMessage({ type: 'progress', value: { ...summary(true), elapsed: elapsed + now - started } })
         nextReport = now + 90
         await tick()
       }
@@ -56,37 +71,12 @@ async function fit(count = Infinity) {
   } finally {
     elapsed += performance.now() - started
   }
-  const result = summary()
-  if (exp.done && expected && exp.active === 0 && JSON.stringify(exp.config) === expected.config) {
-    const rows = exp.timeline()
-    result.match = sides.every(s => rows[s].every((r, j) => expected[s][j] === r.hash))
+  if (exp.done && expected && exp.active === 0 && exp.pairs.length === 1) {
+    // Exact release comparison includes the sampler, optimizer, every row and
+    // checkpoint. The user's guess is deliberately outside this comparison.
+    match = JSON.parse(await save(exp)).digest === expected
   }
-  return result
-}
-
-async function inspect({ at, prompt, intervention }) {
-  const muted = intervention?.kind === 'head' ? { head: intervention.head, layer: intervention.layer } : null
-  const result = await exp.inspect(at, prompt, muted)
-  for (const side of sides) {
-    const item = result[side]
-    const state = await exp.seek(side, at)
-    item.hash = fingerprint(state)
-    item.embeddings = Array.from(state.w.slice(0, exp.engine.vocab.length * exp.engine.spec.width))
-    if (intervention?.kind === 'weight' && item.row.update) {
-      const { index, before } = item.row.update.largest
-      // 'seek' returns a copy, never a reference to a training state.
-      state.w[index] = before
-      item.after = exp.engine.probe(state, prompt)
-    }
-    if (intervention?.kind === 'rate' && item.row.backend === 'cpu' && at > 0) {
-      item.after = await exchangeRate(exp, side, at, prompt)
-    }
-    if (item.row.update) {
-      const offset = item.row.update.offsets[0]
-      item.sample = Array.from(exp.engine.data.training.slice(offset, offset + exp.config.spec.context + 1))
-    }
-  }
-  return result
+  return summary()
 }
 
 async function compareGenerated({ at, prompt }) {
@@ -114,24 +104,24 @@ async function handle(type, options) {
       }
       if (paused) throw Error('Import cancelled. The previous experiment is unchanged.')
     }
+    const story = options.recorded && Object.hasOwn(stories, options.recorded) ? stories[options.recorded] : null
+    requireThat(!options.recorded || story, 'Unknown recording.')
     const result = await recover(options.text, warn, {
-      pinned: options.recorded ? '3dd64c1eb4dc6b75e3fbeff3e56d908cb378d82dbd81773ce66119409863e870' : null,
-      progress
+      pinned: story?.digest, progress, onState: measureState
     })
+    if (story) attachReadings(result.exp, story.readings)
     await preparePrefix(result.exp, progress)
     if (paused) throw Error('Import cancelled. The previous experiment is unchanged.')
-    if (options.recorded) {
-      const timeline = result.exp.timeline()
-      expected = { config: JSON.stringify(result.exp.config),
-        A: timeline.A.map(r => r.hash), B: timeline.B.map(r => r.hash) }
-    } else result.exp.config.privateText = true
+    if (!options.recorded) result.exp.config.privateText = true
     install(result.exp, options.recorded ? 'recorded' : 'restored', result.guess)
     return { ...summary(), digest: result.digest }
   }
   if (type === 'new' || type === 'reproduce') {
     const demo = type === 'reproduce'
-    install(new Experiment(demo ? example() : options.config, warn), 'live',
-      options.guess ?? null, demo ? 'cpu' : options.backend)
+    const next = new Laboratory(demo ? recipe(options.lesson) : options.config, warn)
+    measureCurrent(next)
+    install(next, 'live', options.guess ?? null, demo ? 'cpu' : options.backend)
+    if (demo) expected = stories[options.lesson].digest
     if (demo || options.train) return fit()
     return summary()
   }
@@ -141,11 +131,15 @@ async function handle(type, options) {
     case 'status': return summary()
     case 'train': return fit()
     case 'step': return fit(1)
-    case 'inspect': return inspect(options)
+    case 'inspect': return inspect(exp, options)
     case 'compare': return compareGenerated(options)
     case 'fork':
       exp.checkBudget()
       await exp.fork(options.side, options.at, options)
+      if (options.treatment || options.prompt !== exp.config.prompt) exp.config.privateText = true
+      expected = null
+      match = undefined
+      measureCurrent(exp)
       await preparePrefix(exp, tickEvery(16))
       source = 'live'
       requested = options.backend

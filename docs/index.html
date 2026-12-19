@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Train a tiny transformer in your browser. Fork its weights, change one learning rate and find the first prediction that moves.">
+  <meta name="description" content="Watch a transformer learn to copy. Rewind training, patch an attention head and replay alternative histories in your browser.">
   <meta property="og:title" content="First Weights · Watch a transformer learn">
-  <meta property="og:description" content="Replay a matched experiment, train from scratch and inspect the first disagreement. No account or model download.">
+  <meta property="og:description" content="Rewind learning and change a single head, weight or training example. Train from random weights on your device.">
   <meta property="og:image" content="https://nazeeh111.github.io/First-Weights/assets/fork.jpg">
   <meta property="og:image:alt" content="The training trace forks at step 24 into two learning rates.">
   <meta property="og:url" content="https://nazeeh111.github.io/First-Weights/">
@@ -14,17 +14,17 @@
   <meta name="referrer" content="no-referrer">
   <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
   <link rel="stylesheet" href="lab/style.css">
+  <link rel="stylesheet" href="lab/laboratory.css">
   <link rel="preload" href="assets/PublicSans.ttf" as="font" type="font/ttf" crossorigin>
   <title>First Weights · Transformer lab</title>
 </head>
 <body>
   <a class="skip" href="#screen">Skip to experiment</a>
-  <aside id="rail" aria-label="Lab navigation"></aside>
   <div id="shell">
     <header id="bar"><strong>First Weights</strong></header>
     <div id="alert" role="alert" hidden></div>
     <main id="screen" tabindex="-1">
-      <h1>The color of the sky</h1>
+      <h1>When does it learn to copy?</h1>
       <p role="status">Opening the recorded experiment…</p>
       <noscript>Enable JavaScript to run this lab. No server-side training is needed.</noscript>
     </main>

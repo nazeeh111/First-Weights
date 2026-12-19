@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFile } from 'node:fs/promises'
+import { stories } from '../docs/runs/frames.js'
+import { recipe } from '../docs/lab/lessons.js'
+import { filmView, lens, movieFor, stageBody } from '../docs/lab/stage.js'
+import { route, permalink, interventionFor } from '../docs/lab/guided.js'
+import { inspector, viewer, header } from '../docs/lab/view.js'
+import { inspect } from '../docs/lab/instrument.js'
+import { recover } from '../docs/engine/archive.js'
+import { Laboratory } from '../docs/engine/branches.js'
+import { attachReadings, measurementHistory, measureState, measureCurrent } from '../docs/engine/meters.js'
+import { save } from '../docs/engine/archive.js'
+
+function summary(exp, key) {
+  return { lesson: key, timeline: exp.timeline(), config: exp.config, active: exp.active, readings: measurementHistory(exp),
+    vocab: exp.engine.vocab, params: exp.engine.plan.weights.count, tensors: exp.engine.plan.weights.tensors, pairs: exp.pairs,
+    source: 'recorded', backend: 'cpu' }
+}
+
+test('opening conceals the outcome and renders all measured public frames', () => {
+  for (const key of ['copy','flags','conflict']) {
+    const m = movieFor(key), l = lens(m.config.spec)
+    assert.match(header('lab', null, false, true, m), /Reproduce live/)
+    const start = filmView(m, l, 'main')
+    assert.equal(m.frames[m.index].step, m.config.warmup)
+    assert.match(start, /guessB/)
+    assert.doesNotMatch(start, /learned faster|Branch B kept|B copies/)
+    m.hidden = false
+    for (const [i, frame] of m.frames.entries()) {
+      m.index = i
+      const html = filmView(m, l, 'main')
+      assert.doesNotMatch(html, /NaN|undefined/)
+      assert.ok(html.includes('id="step">' + frame.step + '<'))
+    }
+  }
+})
+
+test('public links have bounded coordinates and cannot contain user text', () => {
+  const l = lens(recipe('copy').spec)
+  const edit = interventionFor(l, 'swap')
+  assert.deepEqual(route(permalink('copy', 640, l, edit)), { key: 'copy', step: 640, layer: 1, head: 0, side: 'B', effect: 'swap' })
+  assert.equal(permalink('copy', 640, l, { ...edit, donor: 'SECRET' }), '#copy/640/B/2/1/view')
+  for (const hash of ['#copy/641/B/2/1/view', '#sky/10/A/2/1/view', '#flags/10/A/2/1/swap', '#__proto__', '#copy/2/A/1/2/mute?secret']) {
+    assert.ok(!('step' in route(hash)))
+  }
+})
+
+test('every inspector consumes a real step and controls restore the same checkpoint', async () => {
+  const key = 'copy', m = movieFor(key), { spec, prompt } = m.config, l = lens(spec)
+  const { exp } = await recover(await readFile('docs/runs/copy.json', 'utf8'), null, { pinned: stories.copy.digest })
+  attachReadings(exp, stories.copy.readings)
+  const data = summary(exp, key)
+  const pos = data.timeline.end
+  assert.deepEqual(data.readings, stories.copy.readings)
+  assert.match(viewer(data, false, pos, 'loss', false, false, l, 'main'), /First disagreement/)
+  for (const tab of ['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate']) {
+    const options = { at: pos, tab, prompt, ...l }
+    const items = await inspect(exp, options)
+    const html = inspector(data, items, { pos, tab, prompt, lens: l })
+    assert.doesNotMatch(html, /NaN|undefined/)
+    assert.match(html, /step 640/)
+    assert.match(stageBody(data, pos, l, items, prompt, null, false), /84\.2%/)
+    assert.equal(data.vocab[items.B.before.top], 'A')
+  }
+  const options = { at: pos, tab: 'tokens', prompt, ...l }
+  const reference = await inspect(exp, options)
+  for (const mode of ['mute', 'swap']) {
+    const intervention = interventionFor(l, mode)
+    const items = await inspect(exp, { ...options, intervention })
+    assert.ok(!items.A.after)
+    assert.equal(data.vocab[items.B.after.top], 'C')
+    assert.match(inspector(data, items, { pos, tab: 'tokens', prompt, lens: l, intervention }), /Checkpoint|checkpoints/)
+    assert.deepEqual(await inspect(exp, options), reference)
+  }
+  const before = await inspect(exp, { ...options, at: 8 })
+  const after = await inspect(exp, { ...options, at: 9 })
+  assert.equal(before.A.before.top, before.B.before.top)
+  assert.notEqual(after.A.before.top, after.B.before.top)
+})
+
+test('challenge samples survive short non-aligned forks and a full import', async () => {
+  const exp = new Laboratory({ ...recipe('sky'), warmup: 2, updates: 5, tests: [{ prompt: 'sky is ', answer: 'b' }] })
+  measureCurrent(exp)
+  while (!exp.done) { await exp.advance(); measureCurrent(exp) }
+  await exp.fork('B', 3, { ...exp.config, updates: 7 })
+  measureCurrent(exp)
+  while (!exp.done) { await exp.advance(); measureCurrent(exp) }
+  const read = measurementHistory(exp)
+  assert.equal(read.A.points.at(-1).step, 12)
+  const restored = await recover(await save(exp), null, { onState: measureState })
+  assert.deepEqual(measurementHistory(restored.exp), read)
+})
