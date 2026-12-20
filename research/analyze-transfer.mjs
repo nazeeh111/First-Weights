@@ -1,4 +1,5 @@
 // Check all selections and reconstruct the paired estimates from token probabilities.
+import { checkProjection } from './verify-numbers.mjs'
 import assert from 'node:assert/strict'
 import { readFile,writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -112,8 +113,7 @@ if(process.argv.includes('--record')){
   await writeFile('docs/runs/transfer.json',JSON.stringify(report)+'\n')
   await writeFile('results/transfer.csv',csv)
 } else if(!local) {
-  assert.deepEqual(await read('docs/runs/transfer.json'),report)
-  assert.equal(await readFile('results/transfer.csv','utf8'),csv)
+  await checkProjection('transfer',report,csv)
 }
 console.log(JSON.stringify({estimates,unique,totalMs,selectionMs,interventionMs},null,1))
 if(process.argv.includes('--compare')){

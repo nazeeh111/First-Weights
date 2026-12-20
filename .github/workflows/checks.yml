@@ -46,8 +46,10 @@ jobs:
           node research/analyze-mechanism.mjs
           node research/analyze-control.mjs
           node scripts/check-clock.mjs
-          node research/analyze-omission.mjs
-          node research/analyze-transfer.mjs
+      - name: Recompute fixed and event-selected interventions
+        run: node research/analyze-omission.mjs
+      - name: Recompute disjoint prompt replication
+        run: node research/analyze-transfer.mjs
       - name: Build offline lab and test the file directly in Chrome
         timeout-minutes: 8
         run: |

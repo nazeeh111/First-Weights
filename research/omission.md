@@ -1,12 +1,12 @@
 # Which single training answer matters to another prediction?
 
-A next-token model can be very surprised by a training example yet barely change its prediction on a particular test prompt when we omit that example’s loss. Here we ask how to choose **one** target to test. The models have 4,608 parameters. We can afford to replay an actual Adam step under different conditions.
+A next-token model can be very surprised by a training example yet barely change its prediction on a particular test prompt when we omit that example’s loss. Here we ask how to choose **one** target to test. Both copying studies use models with 4,608 parameters. We can afford to replay an actual Adam step under different conditions.
 
-Try [a flip in the color lesson](https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6) or [a negative case in copying](https://nazeeh111.github.io/First-Weights/#copy/137/B/2/1/answer/96). Choose **Test all**. The gold diamonds mark a change in the most probable token. These are demonstrations on seed 42, outside both studies.
+Try [a flip in the color lesson](https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6) or [a negative case in copying](https://nazeeh111.github.io/First-Weights/#copy/137/B/2/1/answer/96). Choose **Test all**. The gold diamonds mark a change in the most probable token. These are demonstrations on seed 42, outside both studies. Sky colors has 3,072 parameters and 64 targets per update. Copying has 4,608 parameters and 96 targets per update.
 
 ## One controlled change
 
-Let $N=96$ be the number of targets in eight rows of twelve next-character predictions. In the original update the loss is $L=\sum_i \ell_i/N$. For target $j$ repeat the step using $L_{-j}=\sum_{i\ne j}\ell_i/N$. Keep the title, corpus, minibatch offsets, all input tokens, absolute step, learning rate, prior weights, first and second moments, and sampler state fixed. This removes the direct loss from one training position. It still allows later positions to read the same character. Recompute the full gradient, its global clipping factor and Adam update. The browser checks exact CPU reproduction of the control before offering a fork.
+For copying, let $N=96$ be the number of targets in eight rows of twelve next-character predictions. In the original update the loss is $L=\sum_i \ell_i/N$. For target $j$ repeat the step using $L_{-j}=\sum_{i\ne j}\ell_i/N$. Keep the title, corpus, minibatch offsets, all input tokens, absolute step, learning rate, prior weights, first and second moments, and sampler state fixed. This removes the direct loss from one training position. It still allows later positions to read the same character. Recompute the full gradient, its global clipping factor and Adam update. The browser checks exact CPU reproduction of the control before offering a fork.
 
 For a separate prompt $x$ with correct answer $a$, measure
 

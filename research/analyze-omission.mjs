@@ -1,4 +1,5 @@
 // Rebuild the summary from every omission and compare a fresh run if asked.
+import { checkProjection } from './verify-numbers.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile,writeFile } from 'node:fs/promises'
@@ -98,8 +99,7 @@ if(record){
   await writeFile('docs/runs/omission.json',JSON.stringify(report)+'\n')
   await writeFile('results/omission.csv',csv)
 } else if(!local){
-  assert.deepEqual(await data('docs/runs/omission.json'),report)
-  assert.equal(await readFile('results/omission.csv','utf8'),csv)
+  await checkProjection('omission',report,csv)
 }
 const brief=({points,...r})=>r
 console.log('Step 160',brief(report.fixed),'First split',brief(report.split))
