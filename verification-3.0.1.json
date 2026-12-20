@@ -1,7 +1,718 @@
 {
-  "commit": "546e35d08a59b460d236eb713152fcb68843b171",
-  "source": "https://github.com/nazeeh111/First-Weights/commit/546e35d08a59b460d236eb713152fcb68843b171",
-  "trackedFiles": 243,
+  "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
+  "source": "https://github.com/nazeeh111/First-Weights/commit/9699b8c9934b8a614c6b64c9044e66f249c93d48",
+  "trackedFiles": 251,
+  "pairedCPU": {
+    "baseline": "546e35d08a59b460d236eb713152fcb68843b171",
+    "oldCPU": "daa90fc68d84dd95fd47742f7e05b1ecaa41b077e813eeb11dd976db89bc5e1c",
+    "currentCPU": "eca05236f4635ff19ad097f20ff48d36e90eaf31121dc745240a542d0559772f",
+    "device": {
+      "cpu": "Apple M4",
+      "arch": "arm64",
+      "os": "darwin",
+      "GiB": 32,
+      "node": "v24.14.0"
+    },
+    "usage": "threadCpuUsage",
+    "trials": [
+      {
+        "name": "copy",
+        "spec": {
+          "seed": 42,
+          "width": 16,
+          "layers": 2,
+          "heads": 2,
+          "context": 12,
+          "batch": 8
+        },
+        "warmup": 10,
+        "steps": 8,
+        "archive": "96868b7dd817e42e2ddb147bc1c3a1d7a08e1b5b74f1124ae26c2d5a7890d648",
+        "pairs": [
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 107.93900000000002,
+              "elapsedMs": 4133.948125000001
+            },
+            "new": {
+              "cpuMs": 64.48800000000006,
+              "elapsedMs": 2065.949208000002
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 62.197,
+              "elapsedMs": 2096.6844579999997
+            },
+            "old": {
+              "cpuMs": 108.519,
+              "elapsedMs": 4117.842625000001
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 60.110000000000014,
+              "elapsedMs": 1301.687915999999
+            },
+            "old": {
+              "cpuMs": 107.76599999999996,
+              "elapsedMs": 3534.279125000001
+            }
+          },
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 106.875,
+              "elapsedMs": 2791.402333000002
+            },
+            "new": {
+              "cpuMs": 61.65300000000002,
+              "elapsedMs": 1648.1153339999983
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 59.63800000000015,
+              "elapsedMs": 2366.613457999996
+            },
+            "old": {
+              "cpuMs": 104.9820000000002,
+              "elapsedMs": 2922.6900419999947
+            }
+          },
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 105.38400000000001,
+              "elapsedMs": 3121.5595419999954
+            },
+            "new": {
+              "cpuMs": 64.27700000000004,
+              "elapsedMs": 1905.7803340000028
+            }
+          },
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 106.58600000000001,
+              "elapsedMs": 3339.4899579999983
+            },
+            "new": {
+              "cpuMs": 60.572000000000116,
+              "elapsedMs": 1469.5869170000005
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 56.480999999999995,
+              "elapsedMs": 1529.167499999996
+            },
+            "old": {
+              "cpuMs": 108.64199999999983,
+              "elapsedMs": 4158.276875000003
+            }
+          }
+        ],
+        "summary": {
+          "medianCPU": 1.7522102684422265,
+          "totalCPU": 1.7504392990829873,
+          "medianElapsed": 1.9824851831957093,
+          "lowerCPU": 8
+        }
+      },
+      {
+        "name": "wider",
+        "spec": {
+          "seed": 42,
+          "width": 32,
+          "layers": 3,
+          "heads": 4,
+          "context": 16,
+          "batch": 2
+        },
+        "warmup": 10,
+        "steps": 4,
+        "archive": "568851cc579b501eb229812b34c459f2c8dd25670ef0fe74b655ee53b33e45b5",
+        "pairs": [
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 159.78499999999985,
+              "elapsedMs": 5154.749624999997
+            },
+            "new": {
+              "cpuMs": 83.76199999999972,
+              "elapsedMs": 2594.6514580000076
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 84.94399999999996,
+              "elapsedMs": 1565.7067499999976
+            },
+            "old": {
+              "cpuMs": 161.28200000000015,
+              "elapsedMs": 4385.7310829999915
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 85.88599999999997,
+              "elapsedMs": 1833.3836250000022
+            },
+            "old": {
+              "cpuMs": 156.56600000000026,
+              "elapsedMs": 4693.440583000003
+            }
+          },
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 158.95199999999977,
+              "elapsedMs": 4370.822541999994
+            },
+            "new": {
+              "cpuMs": 85.96199999999999,
+              "elapsedMs": 1574.2448330000043
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 85.67500000000018,
+              "elapsedMs": 1559.058416999993
+            },
+            "old": {
+              "cpuMs": 161.19500000000016,
+              "elapsedMs": 3760.1538750000036
+            }
+          },
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 158.42899999999963,
+              "elapsedMs": 4891.101874999993
+            },
+            "new": {
+              "cpuMs": 86.31700000000001,
+              "elapsedMs": 2900.4762079999928
+            }
+          },
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 166.279,
+              "elapsedMs": 3856.507166999989
+            },
+            "new": {
+              "cpuMs": 89.14599999999973,
+              "elapsedMs": 1779.2383750000008
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 83.35399999999981,
+              "elapsedMs": 2049.7925419999956
+            },
+            "old": {
+              "cpuMs": 160.91399999999976,
+              "elapsedMs": 4098.822916999998
+            }
+          }
+        ],
+        "summary": {
+          "medianCPU": 1.8733571035697558,
+          "totalCPU": 1.873453753470571,
+          "medianElapsed": 2.2896576281325474,
+          "lowerCPU": 8
+        }
+      },
+      {
+        "name": "odd",
+        "spec": {
+          "seed": 42,
+          "width": 7,
+          "layers": 2,
+          "heads": 1,
+          "context": 11,
+          "batch": 3
+        },
+        "warmup": 10,
+        "steps": 10,
+        "archive": "1f25f4d8bea6fa213aacd31f1a2eddb7d62fda9d36eb7db1615b6aa4169d95c9",
+        "pairs": [
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 22.949999999999818,
+              "elapsedMs": 840.8485830000136
+            },
+            "new": {
+              "cpuMs": 15.681999999999789,
+              "elapsedMs": 231.11104099999648
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 17.70799999999963,
+              "elapsedMs": 687.4980420000065
+            },
+            "old": {
+              "cpuMs": 22.22400000000016,
+              "elapsedMs": 331.06370799998695
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 18.396999999999935,
+              "elapsedMs": 791.3232080000016
+            },
+            "old": {
+              "cpuMs": 21.708999999999833,
+              "elapsedMs": 480.341499999995
+            }
+          },
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 22.609999999999673,
+              "elapsedMs": 1026.8857500000013
+            },
+            "new": {
+              "cpuMs": 18.868999999999687,
+              "elapsedMs": 69.93341699999291
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 16.112999999999374,
+              "elapsedMs": 187.870207999993
+            },
+            "old": {
+              "cpuMs": 21.355000000000473,
+              "elapsedMs": 373.7640830000164
+            }
+          },
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 24.171000000000276,
+              "elapsedMs": 1149.0544170000067
+            },
+            "new": {
+              "cpuMs": 18.367999999999483,
+              "elapsedMs": 249.78074999997625
+            }
+          },
+          {
+            "first": "old",
+            "old": {
+              "cpuMs": 21.873000000000502,
+              "elapsedMs": 866.7046670000127
+            },
+            "new": {
+              "cpuMs": 19.50999999999931,
+              "elapsedMs": 784.4638749999867
+            }
+          },
+          {
+            "first": "new",
+            "new": {
+              "cpuMs": 19.40099999999984,
+              "elapsedMs": 958.8845419999852
+            },
+            "old": {
+              "cpuMs": 24.323999999999614,
+              "elapsedMs": 1261.375166999991
+            }
+          }
+        ],
+        "summary": {
+          "medianCPU": 1.254387891835293,
+          "totalCPU": 1.258025102743558,
+          "medianElapsed": 1.6524706370554125,
+          "lowerCPU": 8
+        }
+      }
+    ],
+    "shapes": [
+      [
+        4,
+        1,
+        3,
+        1,
+        2,
+        1
+      ],
+      [
+        5,
+        1,
+        5,
+        1,
+        5,
+        1
+      ],
+      [
+        6,
+        2,
+        6,
+        2,
+        3,
+        2
+      ],
+      [
+        7,
+        1,
+        7,
+        2,
+        5,
+        2
+      ],
+      [
+        16,
+        2,
+        9,
+        8,
+        12,
+        2
+      ],
+      [
+        19,
+        1,
+        12,
+        1,
+        9,
+        2
+      ],
+      [
+        64,
+        4,
+        255,
+        1,
+        8,
+        4
+      ]
+    ],
+    "checks": 56
+  },
+  "tagBaseline": {
+    "tagCheck": {
+      "commit": "546e35d08a59b460d236eb713152fcb68843b171",
+      "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50600586469",
+      "device": {
+        "cpu": "Intel(R) Xeon(R) 6973P-C",
+        "arch": "x64",
+        "os": "linux",
+        "osRelease": "7.0.0-1024-azure",
+        "GiB": 16,
+        "node": "v24.24.0"
+      },
+      "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "checkCount": 266,
+      "timing": {
+        "openMs": 135.6999999999971,
+        "liveThroughPaintMs": 6256.799999999988,
+        "digestResult": "Training states match",
+        "timerTicks": 391,
+        "mainTimerMaxGapMs": 29.69999999999709,
+        "measurements": "48 of 27,654 numbers differ. All 1,155 rows are within the file recovery tolerance.",
+        "groups": [
+          [
+            "Validation loss",
+            "0",
+            "0"
+          ],
+          [
+            "Top probability",
+            "48",
+            "2.22e-16"
+          ],
+          [
+            "Training loss",
+            "0",
+            "0"
+          ],
+          [
+            "Gradient and clipping",
+            "0",
+            "0"
+          ],
+          [
+            "Weight changes",
+            "0",
+            "0"
+          ]
+        ],
+        "scrubToPaint": [
+          {
+            "step": 0,
+            "ms": 39.19999999999709
+          },
+          {
+            "step": 128,
+            "ms": 50.19999999999709
+          },
+          {
+            "step": 137,
+            "ms": 133.10000000000582
+          },
+          {
+            "step": 416,
+            "ms": 66.80000000000291
+          },
+          {
+            "step": 432,
+            "ms": 66.5
+          },
+          {
+            "step": 464,
+            "ms": 66.80000000000291
+          },
+          {
+            "step": 640,
+            "ms": 66.59999999999127
+          }
+        ],
+        "saveMs": 294.5,
+        "reloadAndRestoreMs": 5833.400000000009,
+        "replayMs": 4620.200000000012
+      }
+    },
+    "command": "npm run demo",
+    "cli": {
+      "device": {
+        "model": "Apple M4",
+        "arch": "arm64",
+        "os": "darwin",
+        "release": "27.2.0",
+        "GiB": 32,
+        "node": "v24.14.0"
+      },
+      "instrumented": false,
+      "digest": "8bfb1cba6418ae47a549f1615de5c2c56834ea423036ab00f380f7234e694a10",
+      "bytes": 8256634,
+      "matched": {
+        "n": 512,
+        "first": 9,
+        "done": true,
+        "winner": "B",
+        "meanA": 1.9874855062862482,
+        "meanB": 1.708861171505836
+      },
+      "log": [
+        {
+          "step": 136,
+          "tops": [
+            "B",
+            "B"
+          ]
+        },
+        {
+          "step": 137,
+          "tops": [
+            "B",
+            "H"
+          ]
+        }
+      ],
+      "ends": {
+        "A": {
+          "hash": "f6ab85cd",
+          "scores": {
+            "step": 640,
+            "main": {
+              "correct": 10,
+              "total": 32,
+              "probability": 0.24105703508591955,
+              "loss": 1.6506668339644768
+            },
+            "other": {
+              "correct": 20,
+              "total": 32,
+              "probability": 0.3411487068981605,
+              "loss": 1.2433632286544982
+            }
+          },
+          "edits": {
+            "view": {
+              "top": 1,
+              "a": 0.2743487303012324,
+              "c": 0.159267816299976,
+              "margin": 0.5438128709793091
+            },
+            "mute": {
+              "top": 2,
+              "a": 0.09981056251573557,
+              "c": 0.11102287098133631,
+              "margin": -0.10646221041679382
+            },
+            "swap": {
+              "top": 8,
+              "a": 0.22403864939132337,
+              "c": 0.19304819742451784,
+              "margin": 0.14887869358062744
+            },
+            "control": {
+              "top": 1,
+              "a": 0.26448759720572523,
+              "c": 0.15665397692260563,
+              "margin": 0.5237549543380737
+            }
+          }
+        },
+        "B": {
+          "hash": "26cf7dc4",
+          "scores": {
+            "step": 640,
+            "main": {
+              "correct": 28,
+              "total": 32,
+              "probability": 0.7571594617636406,
+              "loss": 0.4515040179892071
+            },
+            "other": {
+              "correct": 32,
+              "total": 32,
+              "probability": 0.8847368168563485,
+              "loss": 0.1254907240707104
+            }
+          },
+          "edits": {
+            "view": {
+              "top": 1,
+              "a": 0.8418295094429059,
+              "c": 0.05732876029013337,
+              "margin": 2.6867750883102417
+            },
+            "mute": {
+              "top": 3,
+              "a": 0.048712058541807546,
+              "c": 0.23366479088853226,
+              "margin": -1.56796096265316
+            },
+            "swap": {
+              "top": 3,
+              "a": 0.00818146006251231,
+              "c": 0.9049142596593402,
+              "margin": -4.705969572067261
+            },
+            "control": {
+              "top": 1,
+              "a": 0.8520746971919517,
+              "c": 0.051982764210833594,
+              "margin": 2.796761989593506
+            }
+          }
+        }
+      },
+      "check": {
+        "checked": 1155,
+        "mismatch": null
+      },
+      "forkStep": 642,
+      "continuation": "4695a8cc",
+      "inspections": 0,
+      "matchesReleaseBytes": true,
+      "timingsMs": {
+        "trainToEnd": 333150.141959,
+        "testsDuringTraining": 0,
+        "inspectionsDuringTraining": 0,
+        "exports": 9795.740916000039,
+        "readAndRecover": 356993.617917,
+        "verifyAndInspect": 11124.17724999995,
+        "replay": 213195.49429199996,
+        "resumeControl": 1124.517833000049,
+        "total": 925383.690167
+      }
+    },
+    "repeatMethod": "New Laboratory(copying()), calling advance() until done, sampling elapsed wall, process and main-thread CPU clocks every 64 steps. Compared the resulting file to the published recording outside the timing interval.",
+    "repeat": {
+      "version": "v24.14.0",
+      "samples": [
+        {
+          "step": 64,
+          "elapsedMs": 18334.11,
+          "processMs": 665,
+          "mainThreadMs": 516
+        },
+        {
+          "step": 128,
+          "elapsedMs": 32883.44,
+          "processMs": 1086,
+          "mainThreadMs": 935
+        },
+        {
+          "step": 192,
+          "elapsedMs": 62969.35,
+          "processMs": 1892,
+          "mainThreadMs": 1738
+        },
+        {
+          "step": 256,
+          "elapsedMs": 88965.32,
+          "processMs": 2713,
+          "mainThreadMs": 2533
+        },
+        {
+          "step": 320,
+          "elapsedMs": 114222.81,
+          "processMs": 3509,
+          "mainThreadMs": 3305
+        },
+        {
+          "step": 384,
+          "elapsedMs": 143653.32,
+          "processMs": 4295,
+          "mainThreadMs": 4083
+        },
+        {
+          "step": 448,
+          "elapsedMs": 176195.06,
+          "processMs": 5116,
+          "mainThreadMs": 4876
+        },
+        {
+          "step": 512,
+          "elapsedMs": 199778.4,
+          "processMs": 5913,
+          "mainThreadMs": 5668
+        },
+        {
+          "step": 576,
+          "elapsedMs": 225350.72,
+          "processMs": 6713,
+          "mainThreadMs": 6464
+        },
+        {
+          "step": 640,
+          "elapsedMs": 251455.41,
+          "processMs": 7523,
+          "mainThreadMs": 7267
+        }
+      ],
+      "digest": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731",
+      "result": {
+        "n": 512,
+        "first": 9,
+        "done": true,
+        "winner": "B",
+        "meanA": 1.9874855062862482,
+        "meanB": 1.708861171505836
+      }
+    }
+  },
+  "comparisonScope": "Sources and derived keys for omission, transfer and routing are checked against each version separately. Their 34 metadata entries are outside the 127421 exact fields. The numeric count is unchanged.",
   "cleanCheckout": {
     "device": {
       "model": "Apple M4",
@@ -136,66 +847,67 @@
     "continuation": "4695a8cc",
     "inspections": 0,
     "matchesReleaseBytes": true,
+    "trainingProcessMs": 4527.346,
     "timingsMs": {
-      "trainToEnd": 53848.099,
+      "trainToEnd": 139966.65224999998,
       "testsDuringTraining": 0,
       "inspectionsDuringTraining": 0,
-      "exports": 2259.730291,
-      "readAndRecover": 97723.967042,
-      "verifyAndInspect": 3207.4512920000125,
-      "replay": 124352.55429099998,
-      "resumeControl": 56.86008399998536,
-      "total": 281448.66199999995
+      "exports": 9499.188875000022,
+      "readAndRecover": 169672.88104199996,
+      "verifyAndInspect": 5949.319375000021,
+      "replay": 144609.320375,
+      "resumeControl": 141.90083300002152,
+      "total": 469839.26275000005
     }
   },
   "reproducedFileSHA256": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731",
-  "unitTestsPassed": 67,
+  "unitTestsPassed": 73,
   "browser": {
-    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50575913178",
-    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50575913178/job/156058174806",
+    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846",
+    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846/job/156150798450",
     "event": "workflow_dispatch",
     "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
     "timings": {
-      "openMs": 475.3999999999651,
-      "revealMs": 116.29999999998836,
-      "liveThroughPaintMs": 626.5,
-      "mainTimerMaxGapMs": 27.70000000001164,
-      "timerTicks": 39,
-      "fullReplayMs": 383.30000000004657,
-      "localSaveMs": 60.5,
-      "reloadAndRestoreMs": 812.5,
+      "openMs": 455.8000000000029,
+      "revealMs": 83,
+      "liveThroughPaintMs": 465,
+      "mainTimerMaxGapMs": 24.30000000000291,
+      "timerTicks": 29,
+      "fullReplayMs": 262.5,
+      "localSaveMs": 103.70000000001164,
+      "reloadAndRestoreMs": 656.2999999999884,
       "scrubToPaint": [
         {
           "step": 0,
-          "ms": 38.29999999998836
+          "ms": 39.80000000000291
         },
         {
           "step": 24,
-          "ms": 49.899999999965075
+          "ms": 50.10000000000582
         },
         {
           "step": 40,
-          "ms": 50
+          "ms": 50.09999999999127
         },
         {
           "step": 75,
-          "ms": 50
+          "ms": 49.80000000000291
         },
         {
           "step": 76,
-          "ms": 50.100000000034925
+          "ms": 50.10000000000582
         },
         {
           "step": 96,
-          "ms": 50.29999999998836
+          "ms": 50
         }
       ],
       "copy": {
-        "openMs": 143.40000000002328,
-        "liveThroughPaintMs": 6138.79999999993,
+        "openMs": 166.20000000001164,
+        "liveThroughPaintMs": 3956.1999999999825,
         "digestResult": "Training states match",
-        "timerTicks": 382,
-        "mainTimerMaxGapMs": 28.099999999976717,
+        "timerTicks": 247,
+        "mainTimerMaxGapMs": 26,
         "measurements": "48 of 27,654 numbers differ. All 1,155 rows are within the file recovery tolerance.",
         "groups": [
           [
@@ -227,39 +939,39 @@
         "scrubToPaint": [
           {
             "step": 0,
-            "ms": 40.800000000046566
+            "ms": 42.30000000001746
           },
           {
             "step": 128,
-            "ms": 50.199999999953434
+            "ms": 53.39999999999418
           },
           {
             "step": 137,
-            "ms": 133
+            "ms": 96.29999999998836
           },
           {
             "step": 416,
-            "ms": 66.59999999997672
+            "ms": 66.80000000001746
           },
           {
             "step": 432,
-            "ms": 66.90000000002328
+            "ms": 66.59999999997672
           },
           {
             "step": 464,
-            "ms": 66.80000000004657
+            "ms": 66.5
           },
           {
             "step": 640,
-            "ms": 66.69999999995343
+            "ms": 50.10000000000582
           }
         ],
-        "saveMs": 260.0999999999767,
-        "reloadAndRestoreMs": 6045,
-        "replayMs": 4783.5
+        "saveMs": 276.6000000000058,
+        "reloadAndRestoreMs": 4222.1999999999825,
+        "replayMs": 3164.8000000000175
       },
-      "routeReplication": 5678.299999999988,
-      "skyOmissions": 124.59999999997672
+      "routeReplication": 3997.7000000000116,
+      "skyOmissions": 65.59999999997672
     },
     "status": "passed",
     "webgpu": {
@@ -274,7 +986,7 @@
       "node": "v24.24.0"
     },
     "checkCount": 266,
-    "commit": "546e35d08a59b460d236eb713152fcb68843b171",
+    "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
     "checks": [
       "outcome concealed",
       "no page overflow at 1440",
@@ -550,8 +1262,8 @@
       "chrome": "159.0.8154.58",
       "file": "file:",
       "timing": "driver start through undo, then live match",
-      "openAndUndoMs": 12443.572032,
-      "liveMs": 6135.114306999998
+      "openAndUndoMs": 13722.690196,
+      "liveMs": 3951.819529999999
     },
     "studies": {
       "exact": 90149,
@@ -560,12 +1272,12 @@
     },
     "omission": {
       "numeric": 16907,
-      "discrete": 14402,
+      "discrete": 14391,
       "worst": 8.881784197001252e-16
     },
     "transfer": {
       "numeric": 8582,
-      "discrete": 13110,
+      "discrete": 13100,
       "worst": 2.7755575615628914e-17
     },
     "projections": [
@@ -625,83 +1337,42 @@
     },
     "routing": {
       "numeric": 20736,
-      "discrete": 9794,
+      "discrete": 9781,
       "worst": 5.551115123125783e-17
+    },
+    "published": {
+      "site": "https://nazeeh111.github.io/First-Weights/",
+      "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
+      "files": 94,
+      "requests": 95,
+      "bytes": 19029425,
+      "manifest": "5cd681915d25d25a99e3f2de3021a9856e4e450efd61fc8d9177363d71c7452b",
+      "cpu": "eca05236f4635ff19ad097f20ff48d36e90eaf31121dc745240a542d0559772f",
+      "copy": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731"
     }
   },
   "liveDeployment": {
-    "device": {
-      "cpu": "Apple M4",
-      "memoryGiB": 32,
-      "architecture": "arm64",
-      "os": "macOS 27.2.1",
-      "client": "Chrome via Codex browser extension",
-      "adapterIdentity": "not measured"
+    "site": "https://nazeeh111.github.io/First-Weights/",
+    "build": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
+    "tested": {
+      "site": "https://nazeeh111.github.io/First-Weights/",
+      "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
+      "files": 94,
+      "requests": 95,
+      "bytes": 19029425,
+      "manifest": "5cd681915d25d25a99e3f2de3021a9856e4e450efd61fc8d9177363d71c7452b",
+      "cpu": "eca05236f4635ff19ad097f20ff48d36e90eaf31121dc745240a542d0559772f",
+      "copy": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731"
     },
-    "build": "546e35d08a59b460d236eb713152fcb68843b171",
-    "site": "https://nazeeh111.github.io/First-Weights/?verify=546e35d0",
-    "observation": {
-      "path": "On the opening screen, press Train live. Verify the two-branch CPU result after step 640.",
-      "clock": "The application displayed the worker time. The outer clock includes browser dispatch, rendering and reading the visible confirmation. The separate command-line verifier was running concurrently on this machine.",
-      "trainingSecondsDisplayed": 130.43,
-      "wallSeconds": 164.955,
-      "step": 640,
-      "digestResult": "Training states match",
-      "nextB": "A",
-      "percentB": 84.2,
-      "firstVisibleStepAfterClick": 0,
-      "scalarMetadata": {
-        "differences": 48,
-        "comparisons": 27654,
-        "kind": "Top-token probability",
-        "largestAbsoluteDifference": 2.22e-16,
-        "outsideTolerance": 0,
-        "report": "48 of 27,654 numbers differ. All 1,155 rows are within the file recovery tolerance.",
-        "remainingGroups": "No differences in validation loss, training loss, gradients and clipping or weight change summaries."
-      },
-      "liveReplay": "The public site accepted the replay request. The browser disconnected before its result could be read. The separate clean checkout and hosted Chrome workflow on this commit both recovered the experiment and matched all 1,155 states.",
-      "replayEvidence": {
-        "cleanCheckout": "cleanCheckout.check",
-        "hostedChrome": "browser.timings.copy.replayMs",
-        "hostedTest": "tests/workflow.js#L1034"
-      }
-    },
-    "webgpu": {
-      "command": "Run details, Check WebGPU",
-      "status": "passed",
-      "scope": "Maximum absolute differences against CPU over four updates per shape, including one ignored training target. Numbers from the device’s on-screen result.",
-      "samples": [
-        {
-          "layers": 1,
-          "lossError": 1.192e-07,
-          "gradientError": 5.96e-08,
-          "weightError": 1.878e-06,
-          "probabilityError": 7.467e-09
-        },
-        {
-          "layers": 2,
-          "lossError": 9.713e-08,
-          "gradientError": 1.192e-07,
-          "weightError": 5.96e-08,
-          "probabilityError": 1.258e-08
-        }
-      ],
-      "archiveCheck": {
-        "build": "546e35d08a59b460d236eb713152fcb68843b171",
-        "layers": 4,
-        "parameters": 34688,
-        "updates": 7,
-        "matched": true,
-        "scope": "Both branches, optimizer states and full archive matched after recovery."
-      }
-    }
+    "preflightRun": "https://github.com/nazeeh111/First-Weights/actions/runs/50604981547",
+    "scope": "Static GETs on the live Pages site matched all deployed files. Chrome ran the workflow and replay on the checked-out files on a local test origin. The offline browser test opened the standalone file. The Apple M4 interactive visit and WebGPU checks were on v3.0.1. The device browser did not reconnect for this patch."
   },
   "pages": {
-    "commit": "546e35d08a59b460d236eb713152fcb68843b171",
-    "created_at": "2026-12-20T07:11:00Z",
+    "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
+    "created_at": "2026-12-20T09:08:25Z",
     "error": null,
     "status": "built",
-    "updated_at": "2026-12-20T07:11:29Z"
+    "updated_at": "2026-12-20T09:09:06Z"
   },
   "independentReference": {
     "python": "3.14.7",
@@ -889,9 +1560,9 @@
     "tolerance": 1e-05
   },
   "native": {
-    "commit": "546e35d08a59b460d236eb713152fcb68843b171",
-    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50575913178",
-    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50575913178/job/156058174935",
+    "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
+    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846",
+    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846/job/156150798374",
     "versions": "2.10.0+cpu 4.57.6 0.18.1",
     "small": {
       "test": "recovery",
@@ -903,13 +1574,13 @@
       "control": true,
       "reload": true,
       "resume": true,
-      "elapsed": 1.1156808670000018,
+      "elapsed": 1.0134698960000037,
       "loss": [
-        2.0136889815330505,
-        1.9926152229309082,
-        0.7664134502410889
+        2.0136810541152954,
+        1.992606669664383,
+        0.7664113193750381
       ],
-      "traceSha256": "28946e7530cf53d99f4a73f1eccf64aba353f3f8eb6697805358602085084f25"
+      "traceSha256": "513b21e06968171a23bf4076bfbb9df5a14b736d0b478594f1c51aeed534996e"
     },
     "large": {
       "test": "scale",
@@ -921,19 +1592,19 @@
       "control": true,
       "reload": true,
       "resume": true,
-      "elapsed": 44.87856695399999,
+      "elapsed": 43.88681748299999,
       "loss": [
-        2.8846647143363953,
-        2.8775710463523865,
-        2.9123393297195435
+        2.884665012359619,
+        2.8775714635849,
+        2.912335991859436
       ],
-      "traceSha256": "f6fd5e87a223a911b4f63971104eb9c021419b6769f9a446e8e46b5dd7abce6b"
+      "traceSha256": "bae854478e61d60cc298eeb4575581445535393fe0b503ea535b8e343ace0a22"
     }
   },
   "pretrained": {
-    "commit": "546e35d08a59b460d236eb713152fcb68843b171",
-    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50575913178",
-    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50575913178/job/156058174972",
+    "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
+    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846",
+    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846/job/156150798186",
     "versions": "2.10.0+cpu 4.57.6 0.18.1",
     "model": "HuggingFaceTB/SmolLM2-1.7B",
     "revision": "d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b",
@@ -948,16 +1619,16 @@
         12,
         24
       ],
-      "withoutQuestionsSeconds": 115.11049054799997,
-      "withQuestionsSeconds": 181.934599817,
+      "withoutQuestionsSeconds": 115.97481509100004,
+      "withQuestionsSeconds": 187.333455882,
       "sameHost": true,
       "arch": "x86_64",
       "threads": 2
     },
-    "trainingSeconds": 181.934599817,
-    "totalSeconds": 416.388588989,
+    "trainingSeconds": 187.333455882,
+    "totalSeconds": 424.04108590600003,
     "textSHA256": "c2e3a4bf4e728f7e1314ea35cb5b1eacfe2ebd7de0a45134942208cbde4e3fd8",
-    "traceSHA256": "6c66b59e718ef5723de2514b5f8e67726386530ad89a47d838235adc0649f7ea",
+    "traceSHA256": "acefdb278265951f5ea633ce6156505e6988b41be0e31d4068ca63889fee6950",
     "probes": {
       "base": [
         {
@@ -1079,8 +1750,8 @@
     "adapters": {
       "sampledPairs": 28,
       "winnerChangesBetweenHosts": 0,
-      "largestLossDifference": 0.0003062337636947632,
-      "largestTargetPDifference": 5.173683166503906e-05
+      "largestLossDifference": 0.0,
+      "largestTargetPDifference": 0.0
     },
     "badges": {
       "sampledPairs": 16,
@@ -1096,8 +1767,8 @@
     "scale": {
       "sampledPairs": 18,
       "winnerChangesBetweenHosts": 0,
-      "largestLossDifference": 3.337860107421875e-06,
-      "largestTargetPDifference": 3.725290298461914e-07
+      "largestLossDifference": 0.0,
+      "largestTargetPDifference": 0.0
     }
   }
 }
