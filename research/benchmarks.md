@@ -23,6 +23,12 @@ This is an author walkthrough with browser tests. We have no timed study of firs
 
 The [browser workflow](../tests/workflow.js) uses the actual controls, public recordings, fresh training, private synthetic inputs, interrupts, recovery and browser file downloads. The interface comparisons above are qualitative. For large models we chose [low-rank adapters](https://arxiv.org/abs/2106.09685) and the [standard PEFT adapter layout](https://huggingface.co/docs/peft/en/developer_guides/checkpoint) so an exported result can be used outside the viewer.
 
+### From observation to an intervention
+
+[Head test](https://nazeeh111.github.io/First-Weights/#copy/640/B/1/2/mute/3) compares four heads over 55 retained states per complete path. An earlier interface changed the headline prediction but left the diagram showing the unedited network. The new comparison marks the edit site, recomputes later activity and lets the reader toggle the original view. On phones, inspector labels now wrap as individual controls. Each label has a width check because the outer page could fit even while the labels overlapped.
+
+[Follow one signal](https://nazeeh111.github.io/First-Weights/#path) asks whether restoring attention or restoring values changes an answer more. The demonstration and the [12-seed comparison](routing.md) lead to different conclusions. Each seed is replayable on the local paired engine without replacing the open model. The opening shortcuts display miniature plots derived from the three experiments by [a checked script](../scripts/previews.mjs).
+
 ## Checks for this release
 
 - **See a skill appear.** A recorded prediction and its attention pattern come from the same checkpoint. A separate bank of prompts scores the skill. A single lucky answer is insufficient.

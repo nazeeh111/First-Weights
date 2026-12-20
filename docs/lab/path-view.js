@@ -84,7 +84,7 @@ export function pathPanel(report,state,vocab,link) {
     return `<div title="${title}" class="path-point${i===position?' affected':''}">
       <bdi>${token(x)}</bdi>
       <div class="path-measure"><i style="height:${100*w}%"></i><b style="bottom:${100*was}%"></b></div>
-      <code>${pct(w)}</code>
+      <code>${w>0 && w<.001?'&lt;0.1%':pct(w)}</code>
       <div class="path-vec" role="img" aria-label="Value vector for ${token(x)} at ${i+1}">
         ${values[i].map((z,k)=>`<i style="--tone:${z<0?'var(--b)':'var(--mint)'};--intensity:${Math.abs(Math.tanh(z)).toFixed(4)}" title="Channel ${k+1} · ${fmt(z,4)}"></i>`).join('')}
       </div></div>`
@@ -117,7 +117,7 @@ export function pathPanel(report,state,vocab,link) {
       <div class="path-points">${cells}</div>
       <div class="path-vector-key"><span>Values · 8 channels per token</span><span class="negative">− Negative</span><span class="positive">+ Positive</span></div>
     </div>
-    <p class="path-boundary">Each test recomputes one head’s final output. The first layer stays muted and the other head stays unchanged. Differences are in percentage points (pp).</p>
+    <p class="path-boundary">Each test recomputes one head’s final output. The earlier edit stays in place. The other head keeps its output from the muted run. Differences are in percentage points (pp).</p>
     <details><summary>Compute one channel</summary>
       <p>${name} multiplies each attention weight by the value at that position, then adds the products. Pick an output channel.</p>
       <div class="path-channels" role="group" aria-label="Output channel">${chosen.vector.map((_,i)=>action('channel',String(i+1),'data-n="'+i+'" aria-pressed="'+(i===channel)+'"')).join('')}</div>

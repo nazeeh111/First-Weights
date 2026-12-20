@@ -25,11 +25,19 @@ The [version 3 scalar reference](../results/reference-v3.json) covers 12 updates
 
 ### Study replication
 
-A manual run rebuilt all six studies. Across the four earlier studies, 90,149 discrete fields and 184,840 numerical fields matched within the stated comparison rules. The two new runs compared another 27,512 discrete and 25,489 floating values. The largest absolute difference across the six studies was 8.882 × 10⁻¹⁶. The checks omit machine and duration metadata. Recomputing the two new summary files and CSV tables from the same raw rows exposed platform differences in logarithms of up to 1.388 × 10⁻¹⁷. [The comparison](verify-numbers.mjs) reports the largest difference and location. It requires exact schema, integer counts, seed IDs, signs of decisions represented as categories, and other non-floating values. The absolute rounding tolerance for non-integer derived values is 128 machine epsilons, about 2.84 × 10⁻¹⁴.
+The earlier manual run rebuilt six studies. Across the four earlier studies, 90,149 discrete fields and 184,840 numerical fields matched within the stated comparison rules. The two new runs compared another 27,512 discrete and 25,489 floating values. The largest absolute difference across the six studies was 8.882 × 10⁻¹⁶. The checks omit machine and duration metadata. Recomputing the two new summary files and CSV tables from the same raw rows exposed platform differences in logarithms of up to 1.388 × 10⁻¹⁷. [The comparison](verify-numbers.mjs) reports the largest difference and location. It requires exact schema, integer counts, seed IDs, signs of decisions represented as categories, and other non-floating values. The absolute rounding tolerance for non-integer derived values is 128 machine epsilons, about 2.84 × 10⁻¹⁴.
 
 The [omission report](omission.md) gives the prespecified outcomes, failures, denominators and timings. The [native experiments](../native/README.md) use a separate CPU process. The strongest inspection check compares both adapters and the Adam tensors with and without additional probe scoring, on the same machine at steps 12 and 24. The independent browser session uses real local files in a temporary profile. One test supplies a stand-in file handle to check polling as a real trace grows. Browser file-picker permissions and behavior across all operating systems are unverified.
 
 The verification JSON attached to each release records the final tested commit, a fresh clone, browser tests, local recovery, and live deployment measurements. The tables in the repository retain the exact earlier builds that produced them.
+
+### Seven-study replication
+
+The [new routing study](routing.md) added a prespecified negative result. [Run 50573037505](https://github.com/nazeeh111/First-Weights/actions/runs/50573037505) retrained all seven studies on Linux at [3edd3e9](https://github.com/nazeeh111/First-Weights/commit/3edd3e95fc4873becc392d07d366534ec27a7613). The [receipt](../results/seven-studies.json) includes 257 browser checks. Across seven studies, 127,455 discrete fields matched exactly and 231,065 floating values agreed within tolerance. The largest absolute difference was 8.882 × 10⁻¹⁶. The new study contributed 9,794 discrete fields and 20,736 numbers, with a maximum difference of 5.551 × 10⁻¹⁷. Timings and device descriptions are excluded.
+
+On this runner Chrome’s two-branch CPU run took 6.06 s through confirmation. Of 27,654 numeric measurements in the reproduction, 48 top-token probabilities differed by at most 2.22 × 10⁻¹⁶. Validation and training losses, gradient and clipping summaries and the recorded weight-change summaries matched. The trajectory digest includes all retained checkpoints, intervening fingerprints, sampled offsets, winners, recipe and branch metadata. **Run details → Compare measurements** additionally checks the numbers against the pinned recording on demand. **Check replay from seed** runs a separate verification.
+
+An [independent Python calculation](../scripts/routing_reference.py) re-read checkpoint weights and recomputed attention and value interventions at three steps on both branches. Its largest absolute probability discrepancy was 2.34 × 10⁻⁷, with identical winning tokens on all 120 passes. [Reference report](../results/routing-reference.json).
 
 ## Version 2 browser measurements
 
@@ -90,6 +98,7 @@ cd First-Weights
 git rev-parse HEAD
 node --test tests/*.test.mjs
 python3 scripts/reference.py
+python3 -B scripts/routing_reference.py
 node scripts/reproduce.mjs
 cmp docs/runs/copy.json work/copy.fw.json
 node scripts/reproduce.mjs --instrumented
@@ -98,6 +107,7 @@ node scripts/record.mjs
 node scripts/proofs.mjs
 node scripts/impacts.mjs
 node scripts/first-difference.mjs
+node scripts/previews.mjs
 npm run check:research
 python3 -B -m unittest native.test_recipe
 node scripts/compare-sources.mjs
@@ -121,6 +131,7 @@ node research/control.mjs --fresh
 node research/novel/run.mjs --fresh
 node scripts/compare-studies.mjs
 npm run study:answers
+npm run study:routing
 ```
 
 To rerun the separate public-adapter checks, see the [native guide](../native/README.md). The manual workflow has a `pretrained` option for the 3.42 GB model download. For GitHub release checks, `node scripts/receipt.mjs RUN_ID COMMIT_SHA` uses the GitHub CLI to require a successful run, verify the head, reconstruct the named checks and write a report under `work/`. Each report describes the indicated build. Older v1 device readings are retained separately in [browser.json](../results/browser.json) and [device.json](../results/device.json).

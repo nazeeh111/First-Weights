@@ -182,6 +182,9 @@ export function guide() {
     ${button('recorded', 'Open recorded experiment', 'clock', 'secondary')}
   </section>
   <section class="reading">
+    <h2>Follow one signal</h2>
+    <p><a href="#path">Restore attention or values</a> while leaving one earlier head muted. Attention controls where a head looks. Values are the numbers it reads from each position. Try each separately, then both.</p>
+    <p>Now check the other models. The repairs split six to six across new seeds. Select 10 and train that seed again. Download the result to reopen it in Files.</p>
     <h2>Test a cause</h2>
     <p>Look at the last agreement and first disagreement. In Next token, mute a head or revert the largest single weight change. The displayed effect compares probabilities on the same prompt with all other weights held fixed. Undo returns to the saved state.</p>
     <p>Attention, component scores and update sizes describe associations. A controlled intervention establishes a local effect on this model and prompt. Several mechanisms can interact. One fork does not establish a universal best learning rate.</p>

@@ -42,6 +42,10 @@ All 12 models completed both measurements on the same 32 balanced new questions.
 
 The selected-head difference at 640 was the only primary test. The same difference at step 160 was −0.14 points. For the other head at 640 it was −1.70 points. The largest opposed results for the primary contrast occurred on consecutive seeds, +10.62 points for 72009 and −10.45 for 72010. These are descriptive extremes. The controlled edits identify effects on a given forward pass. The calibration rule, the role of a specific head and the reason for differences between seeds remain open questions.
 
+## Reproduce a counterexample in the browser
+
+[Open the experiment](https://nazeeh111.github.io/First-Weights/#path) and expand **Which worked better?**. Select **10** to inspect seed 72010, where restoring values helped more. Choose **Train seed 72010**. This trains a new pair from random weights in a separate worker. It checks the published B branch at both dates, using the same questions and an independent route through the attention inspector to select heads. Stop it without touching your current model. The comparison file reports differences and timings. The experiment file includes both branches, Adam moments and the 32 questions. Open it in **Files** to fork a checkpoint. The extra A branch is for exploration and played no role in the estimates above.
+
 ## Verify and extend
 
 Run these commands at the repository root with Node 22.14+ and Python 3.10+.

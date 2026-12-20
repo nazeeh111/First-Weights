@@ -2,7 +2,7 @@
 
 **Train a transformer from random weights. Rewind to the first prediction that changed. Remove one training signal and replay both futures.**
 
-[**Open the lab**](https://nazeeh111.github.io/First-Weights/) · [Skip one answer](https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6) · [Explore a 1.7B model](https://nazeeh111.github.io/First-Weights/#badges) · [Use it offline](https://github.com/nazeeh111/First-Weights/releases/latest) · [Reproduce the results](research/verification.md) · [Read the studies](research/omission.md)
+[**Open the lab**](https://nazeeh111.github.io/First-Weights/) · [Follow a signal](https://nazeeh111.github.io/First-Weights/#path) · [Skip one answer](https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6) · [Explore a 1.7B model](https://nazeeh111.github.io/First-Weights/#badges) · [Use it offline](https://github.com/nazeeh111/First-Weights/releases/latest) · [Reproduce the results](research/verification.md) · [Read the studies](research/omission.md)
 
 [![Step zero. Seven letters feed two transformer layers. The model guesses E. Which branch will learn faster?](docs/assets/copy.jpg)](https://nazeeh111.github.io/First-Weights/)
 
@@ -34,6 +34,21 @@ B gives A 84.2% probability. Take one head’s output from `BECAHBE`, where C sh
 We chose this example after pilot runs. In each of two separate eight-seed studies, seven seeds favored the attention-selected head on the specified logit contrast. Other seeds reversed the result. These interventions identify local effects. [Methods, negative cases and raw data](research/copying.md).
 
 </details>
+
+## Is it the attention pattern or the values?
+
+[**Follow one signal →**](https://nazeeh111.github.io/First-Weights/#path) On B at step 640, P(A) is **84.2%**. Mute layer 1 head 2 only at the earlier A and it falls to **45.9%**. Keep that mute and restore one part of a later head.
+
+[![A one-position mute drops the next layer’s attention on A from 95.1% to 29.7%. The head test shows the same intervention at 55 checkpoints.](results/one-position.jpg)](https://nazeeh111.github.io/First-Weights/#copy/640/B/1/2/mute/3)
+
+| Restore in layer 2 head 1 | P(A) |
+| --- | ---: |
+| Where it looks, its attention weights | [76.5%](https://nazeeh111.github.io/First-Weights/#copy/640/B/1/2/mute/3/path/1/row) |
+| What it reads, its value vectors | [49.6%](https://nazeeh111.github.io/First-Weights/#copy/640/B/1/2/mute/3/path/1/value) |
+
+**Does the apparent advantage generalize?** In a [prespecified test](research/routing-plan.md) on 12 new models and 32 new prompts, six seeds favored attention and six favored values. The paired gap averaged −0.32 percentage points, with a 95% interval of −3.58 to +2.93. We found no clear advantage for either repair across seeds.
+
+Open the 12-seed study in the lab. Pick **10** and train seed 72010 to reproduce the largest reversal. The lab checks two B checkpoint IDs, head choices, correct counts and 16 probability means. Download the matched pair to explore it in **Files**. [Methods and all outcomes](research/routing.md).
 
 ## What did a single answer do?
 
@@ -70,6 +85,7 @@ The browser shows actual measurements and builds a recipe. The separate [local P
 
 Choose **New run** for local UTF-8 text or edit a starter dataset. Set context, width, depth, heads, batch size and seed. Configure gradient clipping, AdamW, rate warmup and cosine decay. A memory estimate can shorten the run to fit the checkpoint budget. Add one challenge per line with the expected next character at the end. **Start paused** lets you examine the random starting point. Training, validation and inference use the same small [decoder](research/engine.md).
 
+- **Head test** measures all four heads over time. Select a colored cell to jump to its saved step. Mute just one position, then switch between the original and recomputed network.
 - **Attention** traces actual query–key products, normalization and the weighted value sum. Patch a single channel or a whole vector at a chosen position.
 - **Weights** shows the input batch, gradient clipping, Adam moments and signed change at a selected coordinate. **Isolate update** runs all 16 combinations of four weight groups.
 - **Fork here** copies the state at the cursor. Compare rates, create identical twins or edit the training text with matched offsets. **Training examples** can also replay a single changed row from the preceding checkpoint.
@@ -96,12 +112,13 @@ To rebuild all four distributions, run `npm run bundle` in a clean Git checkout 
 
 Open [localhost](http://127.0.0.1:4173/) or double-click `work/first-weights.html`. The source `docs/index.html` needs an HTTP origin. Serve `docs/` unchanged on HTTPS for a static deployment. The demo trains both branches, writes `work/copy.fw.json`, reopens it, replays all 1,155 states, and checks that a matched fork continues identically. Run `node scripts/reproduce.mjs --instrumented` to exercise inspection during training.
 
-The measured [version 3 browser run](results/suite-v3.json) on a Linux Xeon 6975P-C with Chrome 159 took **6.63 s** through confirmation. Reload and recovery took 6.22 s. On a [32 GiB Apple M4](results/device-v3.json) the live site displayed **30.70 s** of training. Command-line rebuilds include extra work and can take several minutes. [Measured phases, independent checks and limits](research/verification.md).
+The measured [version 3 browser run](results/suite-v3.json) on a Linux Xeon 6975P-C with Chrome 159 took **6.63 s** through confirmation. Reload and recovery took 6.22 s. On a [32 GiB Apple M4](results/device-v3.json) the live site displayed **30.70 s** of training. Command-line rebuilds include extra work and can take several minutes. [Measured phases, independent checks and limits](research/verification.md). The [release verification file](https://github.com/nazeeh111/First-Weights/releases/latest) gives the exact build, device and timing for the published downloads.
 
 ## Reproduce or extend the research
 
+- [Attention and value restoration](research/routing.md) includes a [12-seed table](results/routing.csv) and [all trials](results/routing.json). Run `npm run study:routing` for fresh training.
 - [Single-answer experiments](research/omission.md) include the [full sweep](results/omission.json), [replication](results/transfer.json), plans and uncertainty. Run `npm run study:answers` for fresh training.
-- [Pinned copying studies](research/copying.md) include the raw interventions, calibration and uncertainty. [Six studies were independently rerun on Linux](results/suite-v3.json).
+- [Pinned copying studies](research/copying.md) include the raw interventions, calibration and uncertainty. [Seven studies were independently rerun on Linux](results/seven-studies.json).
 - [Transfer on disjoint contexts](research/novel/results.md) includes the 360 cases, all discovery trials, equal budgets, held-out gains and costs. The [first transfer study](research/results.md) remains available.
 - [Engine and archive format](research/engine.md) covers the causal mask, gradients, data order, file validation and resource limits. GPU updates use WebGPU for gradients and CPU for Adam. **Run details → Check WebGPU** tests the current device.
 - [Design comparison](research/benchmarks.md) describes what we learned from Transformer Explainer, TensorFlow Playground, TransformerLens and Rewire.

@@ -11,6 +11,7 @@ Use Node 22.14 or later. Run `npm start` at the repository root and open [the lo
 | Model and derivatives | [Shared tape](docs/engine/graph.js), [CPU](docs/engine/cpu.js), [GPU](docs/engine/gpu.js) | `node --test tests/math.test.mjs` and `python3 scripts/reference.py` |
 | Checkpoints, interventions and restoration | [Branches](docs/engine/branches.js), [verification](docs/engine/verification.js), [archive](docs/engine/archive.js) | `npm run demo` |
 | Lesson and visual measurements | [Lessons](docs/lab/lessons.js), [telemetry](docs/lab/telemetry.js), [trajectory](docs/lab/trajectory.js) | `node --test tests/history.test.mjs tests/telemetry.test.mjs` |
+| Head interventions and routing | [Time samples](docs/lab/head-effects.js), [two-factor test](docs/engine/routing.js), [paired replay](docs/lab/repeat-path.js) | `node --test tests/head-effects.test.mjs tests/routing.test.mjs` and `python3 -B scripts/routing_reference.py` |
 | Skipping one target | [Engine](docs/engine/teaching.js), [interface](docs/lab/teaching.js), [method](research/omission.md) | `node --test tests/teaching.test.mjs` |
 | Search | [Controller](docs/study/controller.js), [journal](docs/study/journal.js), [evaluation](research/novel/protocol.md) | `npm run check:research` |
 | Adapter training | [CLI](native/train.py), [viewer](docs/lab/adapter-view.js) | `python3 -B -m unittest native.test_recipe` and `node --test tests/adapters.test.mjs` |
