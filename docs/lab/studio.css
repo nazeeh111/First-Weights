@@ -1249,3 +1249,91 @@ dialog>.spread:first-child h2 { margin:0 }
   .signal .model-tools .compare-flow { font-size:12px; padding-inline:0 }
   .model-tools:has(.compare-flow) .actions { flex-shrink:0 }
 }
+
+/* Compare attention and values in one final query. */
+#dialog:has(#repair) { width:min(94vw,700px); max-height:94dvh; background:#13171c }
+#repair { color:var(--body); font-size:14px }
+.path-head,.path-foot,.path-focus>div:first-child { display:flex; align-items:center; justify-content:space-between; gap:6px 12px; flex-wrap:wrap }
+.path-head .caption { font:12px var(--mono); letter-spacing:0; color:var(--muted); text-transform:none }
+.path-head [role=group],.path-channels { display:flex; gap:4px }
+.path-head [role=group] button,.path-channels button {
+  border:1px solid var(--border); border-radius:5px; padding:4px 9px; min-height:30px; color:var(--muted); font:13px var(--mono)
+}
+#repair [aria-pressed=true] { background:#203932; border-color:#78bcac; color:var(--mint) }
+#repair p { margin:9px 0 13px; font-size:14px; line-height:1.55 }
+.path-outcomes,.path-switch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px }
+.repair-output {
+  --shade:#aec7ff; display:grid; gap:7px; padding:13px 15px; border:1px solid var(--border);
+  border-radius:10px; background:#0e1217; color:var(--body); line-height:1.35; font-size:13px
+}
+.repair-output.cut { --shade:var(--b) }
+.repair-output.restored { --shade:var(--mint); background:#112320; border-color:#33594f }
+.repair-output strong { font:clamp(22px,4.3vw,32px)/1.15 var(--mono); color:var(--shade) }
+.repair-output i { height:5px; border-radius:2px; background:#323941; overflow:hidden }
+.repair-output b { display:block; height:100%; background:var(--shade) }
+.repair-output small,.path-focus span { color:var(--muted); font-size:12px }
+.path-switch { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:11px }
+.repair-toggle {
+  display:flex; align-items:center; justify-content:flex-start; gap:10px; text-align:left; min-height:64px;
+  border:1px solid var(--control); background:#1c2228; padding:9px 14px; border-radius:8px; font-size:14px
+}
+.repair-toggle i { display:grid; place-content:center; flex:none; width:18px; height:18px; border:1px solid #72818d; border-radius:4px }
+.repair-toggle[aria-pressed=true] i { border-color:var(--mint); background:var(--mint); color:#0e2021 }
+.repair-toggle[aria-pressed=false] svg { display:none }
+.repair-toggle small,.repair-toggle strong { display:block }
+.repair-toggle small { color:var(--muted); font-size:12px; margin-top:3px }
+.path-delta { margin:12px 0; color:var(--body); font-size:13px }
+.path-delta strong { color:var(--text) }
+.path-focus { background:#0d1116; border-radius:8px; padding:14px; border:1px solid var(--border) }
+.path-focus strong { font-size:14px }
+.path-points { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; margin-top:10px }
+.path-point { display:grid; justify-items:center; gap:5px; font:14px/1.2 var(--mono); color:var(--text) }
+.path-point code { color:var(--muted); font-size:12px }
+.path-point.affected bdi,.path-point.affected code { color:var(--mint) }
+.path-measure { position:relative; width:100%; height:60px; background:#1e252c; border-radius:3px }
+.path-measure i { position:absolute; inset:auto 0 0; background:#577c7a; border-radius:2px }
+.path-point.affected .path-measure i { background:var(--mint) }
+.path-measure b { position:absolute; height:2px; width:100%; background:#f4f6fc; box-shadow:0 1px 2px #0006 }
+#repair p.path-boundary { color:var(--muted); font-size:13px }
+.path-foot { border-top:1px solid var(--border); padding-top:12px; margin-top:4px }
+.path-foot .secondary { margin-left:auto }
+.path-foot .link { font-size:13px; padding-inline:0 }
+#repair details { min-width:0; padding:11px 0; border:0 }
+#repair details summary { color:var(--mint); font-size:14px }
+.path-channels button { flex:1; min-width:0; padding-inline:2px }
+#repair table { width:100%; margin-top:12px; font:12px var(--mono) }
+#repair td,#repair th { padding:6px 4px; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
+#repair th:first-child { text-align:left }
+@media(prefers-reduced-motion:no-preference) {
+  .repair-output b { transition:width .24s ease }
+  .path-measure i { transition:height .24s ease }
+}
+@media(max-width:540px) {
+  #dialog:has(#repair) { padding:14px 12px }
+  .path-head { gap:7px }
+  .path-head .caption { font-size:11px }
+  .path-head [role=group] button { font-size:12px; padding-inline:7px }
+  .path-outcomes,.path-switch { gap:5px }
+  .repair-output { font-size:11px; gap:6px; padding:10px 7px }
+  .repair-output small { font-size:11px }
+  .repair-toggle { padding:7px; gap:6px; font-size:12px; min-height:57px; line-height:1.4 }
+  .repair-toggle small { font-size:11px }
+  .repair-toggle i { width:15px; height:15px }
+  .repair-toggle .icon { width:13px }
+  .path-focus { padding:10px 8px }
+  .path-focus strong,.path-delta,#repair p,#repair p.path-boundary { font-size:12px }
+  .path-focus span,.path-point code { font-size:10px }
+  .path-points { gap:4px }
+  .path-measure { height:49px }
+  .path-foot { gap:6px 13px }
+  .path-foot .link { font-size:12px }
+  #repair table { font-size:10px }
+  #repair td,#repair th { padding:6px 1px }
+}
+@media(max-width:359px) {
+  .path-switch .repair-toggle { flex-direction:column; align-items:flex-start; gap:4px }
+  .repair-output { padding:8px 5px }
+  .repair-output strong { font-size:18px }
+  .repair-output small { font-size:10px }
+  .path-point code { font-size:9px }
+}

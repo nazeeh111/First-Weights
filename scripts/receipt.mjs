@@ -17,6 +17,12 @@ assert.equal(job.conclusion,'success')
 const text = api('check-runs/' + job.id + '/annotations?per_page=100').map(a=>a.message)
 const from = prefix => text.filter(s => s.startsWith(prefix)).map(s => JSON.parse(s.slice(prefix.length)))
 const [report] = from('Browser report ')
+const [routingReference]=from('Routing reference ')
+if (routingReference) {
+  assert.equal(routingReference.forwardPasses,120)
+  assert.equal(routingReference.probabilities,240)
+  assert.ok(routingReference.allWinnersAgree && routingReference.maximumProbabilityError<1e-5)
+}
 const [offline] = from('Offline file passed ')
 const [studies] = from('Independent training comparison ')
 const projections=from('Summary parity ').flat()
@@ -34,7 +40,7 @@ for (const { at,names } of from('Workflow checks ').sort((a,b)=>a.at-b.at)) {
 assert.equal(checks.length,report.checkCount)
 assert.ok(checks.includes('restored seed-to-copy run after reload'))
 if (run.event === 'workflow_dispatch') assert.ok(studies?.exact && studies?.floats)
-const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections }
+const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference }
 const path = 'work/verification-' + runId + '.json'
 await mkdir('work',{recursive:true})
 await writeFile(path,JSON.stringify(result,null,2)+'\n')

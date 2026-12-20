@@ -711,6 +711,46 @@ async function signature() {
   click('compareFlow')
   check(graph().includes('45.9%') && find('.signal-explain').textContent.includes('L2H1 attention'),
     'the downstream attention measurement follows the current edit')
+  const pathControl=key=>find('#repair [data-path="'+key+'"]')
+  const selectedP=()=>find('#repair .restored strong')?.textContent
+  click('routing')
+  await until(()=>selectedP()==='45.9%','restore the one-site mute before comparing repairs')
+  check(find('#repair .plain strong').textContent==='84.2%' &&
+    find('#repair .cut strong').textContent==='45.9%', 'repair starts with matched intact and muted conditions')
+  pathControl('row').click()
+  check(selectedP()==='76.5%' && find('.path-point.affected code').textContent==='95.1%',
+    'restoring attention alone reproduces the measured partial recovery')
+  pathControl('share').click()
+  const linkToPath=find('#repair input').value
+  check(linkToPath.endsWith('#copy/640/B/1/2/mute/3/path/1/row'),'signal test URL carries only the public coordinates')
+  pathControl('value').click()
+  check(selectedP()==='85.0%','both factors of the first head recombine on the muted background')
+  pathControl('row').click()
+  check(selectedP()==='49.6%' && find('.path-point.affected code').textContent==='29.7%','value-only repair keeps muted attention')
+  find('#repair details').open=true
+  find('[data-path=channel][data-n="7"]').click()
+  check(find('#repair tfoot').textContent.includes('Channel 8') && find('#repair details').open,
+    'expanded weighted sum stays open when changing channels')
+  find('[data-path=head][data-head="1"]').click()
+  check(selectedP()==='47.5%', 'matched second head has a different value-only effect')
+  const pathFile=await download(()=>pathControl('export').click())
+  const payload=JSON.parse(pathFile.text)
+  check(payload.format==='first-weights/attention-test-1' && payload.view.condition==='value' &&
+    payload.report.choices[1].value.vector.length===8 && !pathFile.text.includes('texts'),
+    'measurements include head factors and omit the corpus')
+  for(const width of [768,390,320]){
+    frame.style.width=width+'px'
+    await paint()
+    check(find('#dialog').scrollWidth<=find('#dialog').clientWidth+1,'recombined attention view fits '+width)
+  }
+  frame.style.width='1366px'
+  frame.contentWindow.location.hash=new URL(linkToPath).hash
+  await until(()=>selectedP()==='76.5%' && find('#repair [data-path=row]')?.getAttribute('aria-pressed')==='true',
+    'reopen a signal comparison with the exact factors')
+  check(!find('#repair details').open && pathControl('value').getAttribute('aria-pressed')==='false',
+    'restored comparison is independent from the previous inspection')
+  pathControl('return').click()
+  await until(()=>ready() && strip().includes('45.9%'),'the primary intervention remains reversible')
   click('share')
   const singleLink = find('#share-link').value
   check(singleLink.endsWith('#copy/640/B/1/2/mute/3'),'portable link includes exactly one muted position')

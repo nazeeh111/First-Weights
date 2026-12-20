@@ -289,7 +289,7 @@ export function scoreAt(readings, side, step) {
   return readings[side].points.findLast(p => p.step <= step)
 }
 
-function scorePanel({ key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed, observedTokens }) {
+function scorePanel({ key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed, observedTokens, canFollow }) {
   const shared = step <= config.warmup
   const line = scenarios[key]
   const chosen = lens.side
@@ -313,7 +313,7 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
           null,'score '+s,`data-side="${s}" aria-label="Inspect branch ${s}" aria-pressed="${s===chosen}"`)
       }).join('')}
     </div>
-    <div class="score-foot small">${edited?'Original scores':'Answers'} · step ${selected?.step??0}
+    <div class="score-foot small">${canFollow?button('routing','Follow one signal','target','link'):((edited?'Original scores':'Answers')+' · step '+(selected?.step??0))}
       ${film||busy ? '' :button('tests','See tests','target','link')}</div>
   </section>`
 }
@@ -484,7 +484,8 @@ export function stageBody(data, pos, lens, items, prompt, edit, busy) {
   const b = frame?.b ?? items?.B.before
   if (!a) return '<div class="deck placeholder"><p role="status">Reading this checkpoint…</p></div>'
   const after = items?.[lens.side].after
-  const args = { key, config, readings, lens, step, a, b, vocab, guess, elapsed, busy, observedTokens:data.observedTokens, edited: !!edit, score: timeline.verdict,
+  const canFollow = !busy && data.canTestHeads && prompt==='BEACHBE' && (!edit || (edit.layer===0 && edit.position<6 && edit.value===0 && edit.stage==='head' && edit.channel==null))
+  const args = { key, config, readings, lens, step, a, b, vocab, guess, elapsed, busy, canFollow, observedTokens:data.observedTokens, edited: !!edit, score: timeline.verdict,
     end: config.warmup + config.updates }
   const before = lens.side === 'A' || !b ? a : b
   return quickTime({step,end:timeline.base+timeline.end,finish:args.end,playing:!!lens.playing,busy})+

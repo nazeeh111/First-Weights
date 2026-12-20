@@ -28,7 +28,7 @@ function positionPanel(sites,step,selected,mode,applied) {
   return `<div class="head-sites">
     <div><strong>Mute ${headName(selected)} · step ${step}</strong><span>Change in P(A), percentage points</span></div>
     <div role="group" aria-label="Mute just one position">${cells}</div>
-    <p>${info}</p></div>`
+    <p>${info}${selected<2 && /^mute\/[1-6]$/.test(mode)?button('routing','Test the next layer','arrow','link'):''}</p></div>`
 }
 
 // The screen bins are centered on the measured checkpoints. The cursor

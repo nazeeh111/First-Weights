@@ -9,6 +9,13 @@ import { movieFor, filmView, stageTitle, lens } from './stage.js'
 // A URL describes only an allowlisted public recording at a bounded step.
 // It cannot supply data, prompts, executable expressions or arbitrary edits.
 export function route(hash, fallback = { key: 'copy' }) {
+  if (hash==='#path') hash='#copy/640/B/1/2/mute/3/path/1/neither'
+  const path=/^#copy\/(\d{1,3})\/([AB])\/1\/([12])\/mute\/([1-6])\/path\/([12])\/(neither|row|value|both)$/.exec(hash)
+  if (path && Number(path[1])<=640) {
+    const [,step,side,head,position,next,which]=path
+    return { key:'copy',step:Number(step),side,layer:0,head:Number(head)-1,effect:'mute/'+position,
+      path:{head:Number(next)-1,row:which==='row'||which==='both',value:which==='value'||which==='both'} }
+  }
   const match = /^#(copy|flags|conflict|sky)(?:\/(\d{1,3})\/([AB])\/([12])\/([12])\/(view|mute(?:\/[1-7])?|swap|control|answer\/\d{1,3}))?$/.exec(hash)
   if (!match) return fallback
   const [, key, n, side, layer, head, effect] = match

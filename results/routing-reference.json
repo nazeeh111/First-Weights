@@ -1,0 +1,17 @@
+{
+  "prompt": "BEACHBE",
+  "steps": [
+    128,
+    320,
+    640
+  ],
+  "branches": [
+    "A",
+    "B"
+  ],
+  "forwardPasses": 120,
+  "probabilities": 240,
+  "allWinnersAgree": true,
+  "maximumProbabilityError": 2.3385597264224955e-07,
+  "tolerance": 1e-05
+}

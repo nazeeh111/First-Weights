@@ -1,3 +1,4 @@
+import { openPath } from './path-view.js'
 import { measuredIndex, effectMode } from './head-chart.js'
 import { publicMode } from './donor.js'
 import { openTeaching } from './teaching.js'
@@ -34,6 +35,7 @@ let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, 
 const results = { answers:{seed:70004,checkpoint:160}, answersFirst:false, group: 'heads', seed: 29, comparator: 'fresh', full: false }
 let selectedStudyHead = null, leaveAdapters, draftForm, draftScroll = 0
 let selecting = false, traceRequest = null
+let pendingPath = null
 let movie, returnMovie, lens, fieldShown = 'prompt', playTimer, jumpOnLoad, returnTo
 let studyClient, importing, revision = 0, saving = false
 const study = { local: [], extra: [], prior: [], busy: false, kept: false, options: null, imported: false }
@@ -125,6 +127,7 @@ function chrome() {
 }
 
 function clearLens() {
+  pendingPath=null
   lens = makeLens(data.config.spec)
   fieldShown = 'prompt'
   intervention = null
@@ -330,6 +333,7 @@ function enterStep(step, guess) {
     intervention = interventionFor(lens, jump.effect)
     if (jump.effect?.startsWith('mute/')) lens.position=intervention.position
   }
+  pendingPath=jump?.path??null
   pos = clamp(step - data.timeline.base)
   if (jump?.step!=null) { fieldShown='prompt'; showHeadTest() }
   if(jump?.slot!=null) {
@@ -391,6 +395,7 @@ window.addEventListener('hashchange', event => {
   if(!destination && !link)return
   // Read-only result sheets may yield to a link. Leave a form in progress
   // intact and keep the address consistent with the open document.
+  if(dialog.open && dialog.querySelector('#repair')) dialog.close()
   if(dialog.open && dialog.querySelector('#teaching') && !dialog.querySelector('.omit-form'))dialog.close()
   const setAddress = url => {
     if (location.protocol !== 'file:') window.history.replaceState(null, '', url)
@@ -584,6 +589,11 @@ function paint() {
       returnTo = null
     }
     $('#inspector').removeAttribute('aria-busy')
+    if (pendingPath) {
+      const initial=pendingPath
+      pendingPath=null
+      if (!dialog.open) followSignal(initial).catch(handle)
+    }
     if (traceRequest) {
       const request=traceRequest
       traceRequest=null
@@ -1054,7 +1064,22 @@ async function inspectTeaching(slot) {
     }, onFork:options=>train('fork',options)})
 }
 
+async function followSignal(initial=null) {
+  if (busy || !data.canTestHeads || prompt!=='BEACHBE') return
+  const single=intervention?.kind==='activation' && intervention.stage==='head' &&
+    intervention.layer===0 && intervention.channel==null && intervention.value===0 &&
+    intervention.donor==null && intervention.position!=null && intervention.position<6
+  const {side}=lens
+  const position=single?intervention.position:2
+  const upstream=single?intervention.head:1
+  const options={side,at:pos,position,upstream}
+  const address=(data.source==='recorded' || data.match) ?
+    publicBase()+'#copy/'+parentStep()+'/'+side+'/1/'+(upstream+1)+'/mute/'+(position+1)+'/path':null
+  await openPath({dialog,show,client,options,address,initial,vocab:data.vocab})
+}
+
 const actions = {
+  routing: () => followSignal(),
   teach: () => inspectTeaching(),
   single: () => train('reproduce',{lesson:movie?.key ?? data.lesson,guess:movie?movie.guess:data.guess,single:true}),
   profile: applyProfile, fitSteps,

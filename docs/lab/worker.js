@@ -1,7 +1,8 @@
+import { routingTest } from '../engine/routing.js'
 import { headTask, measureHeads } from './head-effects.js'
 import { remember, measurePrediction, trajectory, attachTrajectory } from './trajectory.js'
 import { prepareTeaching } from '../engine/teaching.js'
-import { comparison, sides } from '../engine/experiment.js'
+import { comparison, fingerprint, sides } from '../engine/experiment.js'
 import { Laboratory } from '../engine/branches.js'
 import { attachReadings, measurementHistory } from '../engine/meters.js'
 import { observeChallenge, measureChallenge } from './clock.js'
@@ -164,6 +165,12 @@ async function handle(type, options) {
   }
   if (!exp) throw Error('Open a recording or start a run first.')
   switch (type) {
+    case 'routing': {
+      requireThat(headTask(exp,lesson) && sides.includes(options.side),'Choose a copying checkpoint.')
+      const state=await exp.seek(options.side,options.at)
+      const report=routingTest(exp.engine,state,'BEACHBE',options.position,options.upstream,exp.engine.vocab.indexOf('A'))
+      return {...report,side:options.side,seed:exp.config.spec.seed,fingerprint:fingerprint(state)}
+    }
     case 'measurements':
       requireThat(match && expected,'Run a public experiment first.')
       return measurementReport(exp,options.text,expected)

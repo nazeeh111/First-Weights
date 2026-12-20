@@ -31,6 +31,10 @@ jobs:
           node scripts/reproduce.mjs
       - name: Check independent reverse-mode reference
         run: python3 scripts/reference.py
+      - name: Recompute attention and value repairs from the checkpoint in Python
+        run: |
+          python3 -B scripts/routing_reference.py > work/routing-reference.json
+          node -e 'console.log("::notice::Routing reference "+JSON.stringify(require("./work/routing-reference.json")))'
       - name: Compare rebuilt archives byte for byte and check frame projections
         run: |
           node scripts/proofs.mjs
