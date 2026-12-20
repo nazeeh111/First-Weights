@@ -1,5 +1,6 @@
 // Read a small, checked projection of the public experiment. URLs carry
 // three integers only. Neither a link nor a chart interaction trains a model.
+import {dateCase,observation,locationFor,validateStudy} from './cases.js'
 import {asset} from './source.js'
 import {button,esc,fmt,icon,pct,select,signed,token} from './ui.js'
 import {publicBase} from './guided.js'
@@ -7,29 +8,8 @@ import {render} from './render.js'
 
 const glyph=id=>token(['','A','B','C','D','E','F','G','H','|'][id])
 const two=number=>Number(number).toFixed(1)
-const scale=x=>x/1e6
-const present=x=>x==null?'No split':x===129?'At fork':x
 const paper='https://github.com/nazeeh111/First-Weights/blob/main/'
 const link=(path,label)=>'<a class="link" href="'+paper+path+'" target="_blank" rel="noopener">'+label+' '+icon('external')+'</a>'
-
-export function dateRoute(hash) {
-  if(hash==='#selection')return {}
-  const matched=/^#selection\/(740(?:0[1-9]|[12]\d|3[0-2]))\/([1-9]|1\d|2[0-4])\/([1-9]|1\d|2[0-4])$/.exec(hash)
-  return matched?{seed:+matched[1],prompt:matched[2]-1,date:matched[3]-1}:null
-}
-
-const locationFor=s=>'#selection/'+s.seed+'/'+(s.prompt+1)+'/'+(s.date+1)
-const observation=(row,k)=>row.observations.find(s=>s.step===row.events[k])
-
-export function dateCase(data,choice) {
-  const row=data.rows.find(r=>r.seed===choice.seed)
-  if(!row || ![choice.prompt,choice.date].every(k=>row.eligible.includes(k)))return null
-  const i=choice.prompt, t=observation(row,choice.date)
-  return {seed:row.seed,prompt:data.prompts[i],step:t.step,
-    control:t.b,alternative:t.changed,from:+t.from[i],to:+t.to[i],
-    originalP:scale(t.p[i]),changedP:scale(t.alternative[i]),gap:scale(t.gap[i]),
-    address:locationFor(choice)}
-}
 
 function summary(data) {
   const {own,others,interval,difference}=data.primary
@@ -38,14 +18,14 @@ function summary(data) {
     <div class="spread"><span class="caption">Copying · 32 seeds · 24 new prompts</span>
       ${button('lab','Back to lab','prev','link')}</div>
     <h1>When does one update matter?</h1>
-    <p>Give branch B a smaller learning rate for just one step. How often does that change its next letter? It depends on how you chose the step.</p>
+    <p>Lower branch B’s learning rate for one step. How often does that change its next letter?</p>
     <div class="selection-result">
-      ${[[own,'At the prompt’s first disagreement','own'],[others,'At a different prompt’s date','other']].map(([p,text,key])=>
+      ${[[own,'At the prompt’s first disagreement','own'],[others,'At another prompt’s first disagreement','other']].map(([p,text,key])=>
         `<div class="rate-result ${key}"><span>${text}</span><strong>${two(p)}%</strong><i aria-hidden="true"><i style="width:${p}%"></i></i></div>`).join('')}
-      <div class="selection-gap"><span>Difference in reversal rate</span><strong>${signed(difference,1)} pp</strong>
-        <span>95% interval ${two(interval[0])} to ${two(interval[1])} pp</span></div>
+      <div class="selection-gap"><span>Change in reversal rate</span><strong>${signed(difference,1)} pp</strong>
+        <span>95% bootstrap interval ${two(interval[0])}–${two(interval[1])} pp</span></div>
     </div>
-    <p class="selection-context">Same models, prompts and dates. Only the pairing changes. Each seed gets equal weight across ${n} eligible cases. A different guess can still be wrong.</p>
+    <p class="selection-context">The same prompts and training steps are paired two ways. Each seed gets equal weight across ${n} cases. A changed guess can still be wrong.</p>
     </header>`
 }
 
@@ -58,7 +38,7 @@ function matrix(data,row,choice) {
     const line=cols.map((s,c)=>{
       const a=s.from[id],b=s.to[id],hit=a!==b
       const active=choice.prompt===id && eligible[c]===choice.date
-      const text=prompts[id]+' at step '+s.step+', '+(r===c?'own date':'date from '+prompts[eligible[c]])+
+      const text=prompts[id]+' at step '+s.step+', '+(r===c?'own step':'step from '+prompts[eligible[c]])+
         '. '+(hit?glyph(a)+' changed to '+glyph(b):'Still '+glyph(a))
       return `<td data-i="${r}" data-j="${c}" tabindex="${active?0:-1}" aria-selected="${active}"
         aria-label="${text}" title="${text}" class="${r===c?'own ':''}${hit?'flip':''}"><i aria-hidden="true"></i></td>`
@@ -74,18 +54,18 @@ function replayPanel(data,row,choice) {
   const entry=dateCase(data,choice)
   const {from,to,prompt,step,originalP,changedP,gap}=entry
   const same=choice.prompt===choice.date
-  const rowText=choice.prompt===choice.date?'This prompt set the date.':
-    'The date comes from '+data.prompts[choice.date]+'.'+(step===row.events[choice.prompt]?' Both split on this step.':'')
+  const rowText=choice.prompt===choice.date?'This prompt’s first disagreement.':
+    'Step chosen by '+data.prompts[choice.date]+'.'+(step===row.events[choice.prompt]?' Both split on this step.':'')
   const columns=row.eligible.map(i=>[i,caption(i,data.prompts,row.events[i])])
   return `<section class="date-probe" aria-label="Test a prompt and date">
     <div class="spread"><h2>Inspect one update</h2>
       ${select('seed','Seed',data.rows.map(r=>[r.seed,r.seed]),choice.seed,'id="date-seed"')}</div>
     <div class="date-selectors">
       ${select('prompt','Test prompt',row.eligible.map(i=>[i,data.prompts[i]]),choice.prompt,'id="date-prompt"')}
-      ${select('date','Take the date from',columns,choice.date,'id="date-source"')}</div>
-    <div class="date-switch" role="group" aria-label="Choose which date to test">
-      ${button('ownDate','Own date',null,'','aria-pressed="'+same+'"')}
-      ${button('otherDate',same?'Try another date':'Next other date',null,'','aria-pressed="'+!same+'"')}
+      ${select('date','Choose the step using',columns,choice.date,'id="date-source"')}</div>
+    <div class="date-switch" role="group" aria-label="Choose which step to test">
+      ${button('ownDate','This prompt',null,'','aria-pressed="'+same+'"')}
+      ${button('otherDate',same?'Another prompt':'Next prompt',null,'','aria-pressed="'+!same+'"')}
     </div>
     <div class="date-focus" role="status" aria-atomic="true">
       <div class="spread"><span>Step <b>${step}</b></span><span>${rowText}</span></div>
@@ -102,7 +82,11 @@ function replayPanel(data,row,choice) {
       ${button('repeatDate','Train and check step '+step,'play','primary')}
       ${button('shareDate','Copy link','share','secondary')}</div>
     <p class="small">Train both branches from random weights on this device. The lab rewinds to this step and checks both predictions against the published result.</p>
-    <div id="date-link"></div></section>`
+    <div id="date-link"></div>
+    <details class="run-case"><summary>Check this cell from a terminal</summary><p>With Node 22.14+ in a source checkout</p>
+      <pre>node scripts/lab.mjs case '${entry.address}'</pre>
+      <p>Checks the original and changed winners, state fingerprints and probabilities. Add <code>--out trial.fw.json</code> to keep both paths.</p>
+    </details></section>`
 }
 
 function methods(data,fixed) {
@@ -129,8 +113,10 @@ export async function loadDates() {
     return response.json()
   }
   const [data,fixed]=await Promise.all(['selection','decision'].map(fetchResult))
-  if(data.protocol!=='3e609bddc8b673a416f155328d2d3f5d67f88097' || data.rows.length!==32 || data.prompts.length!==24 ||
-    data.prompts.some(p=>!(/^[A-H]{7}$/).test(p)))throw Error('Check the installed selection report.')
+  validateStudy(data)
+  if(fixed.protocol!=='325c493adae76b342805c58f242a64ae98a4d9ba' || fixed.primary.seeds!==16 ||
+    !Number.isInteger(fixed.primary.byPosition.at(-1).reversals) || !Number.isInteger(fixed.firstDisagreements))
+    throw Error('Check the installed nine-update study.')
   return {data,fixed}
 }
 
@@ -143,8 +129,8 @@ export function mountDates(root,{data,fixed},initial,train,notify) {
   const panel=()=>root.querySelector('#date-probe')
   root.innerHTML='<article class="date-study">'+summary(data)+
     '<div class="date-stage"><section class="matrix-panel"><h2>Which predictions flip?</h2>'+
-    '<p>Each row tests one prompt. Follow it across dates chosen by the other prompts.</p>'+
-    '<div class="date-key"><span><i></i> Changed</span><span><i></i> Same</span><span><i></i> Own date</span></div>'+
+    '<p>Select a square. Rows are test prompts. Columns are the steps chosen by each prompt.</p>'+
+    '<div class="date-key"><span><i></i> Changed here</span><span><i></i> Changed elsewhere</span><span><i></i> Same winner</span><span><i></i> First disagreement</span></div>'+
     '<div id="date-chart"></div><div id="date-count"></div></section><div id="date-probe"></div></div>'+
     methods(data,fixed)+'</article>'
   function draw(focus=false) {
@@ -152,7 +138,7 @@ export function mountDates(root,{data,fixed},initial,train,notify) {
       root.querySelector('#date-chart').innerHTML=matrix(data,row,choice)
       table().dataset.seed=row.seed
       const n=row.eligible.length
-      root.querySelector('#date-count').innerHTML=`Seed ${row.seed} · ${row.ownCount} of ${n} own dates changed the winner. Across other prompts’ dates, ${row.otherCount} of ${n*(n-1)} changed it.`
+      root.querySelector('#date-count').innerHTML=`Seed ${row.seed} · ${row.ownCount} of ${n} first disagreements changed the winner. At other prompts’ steps, ${row.otherCount} of ${n*(n-1)} changed it.`
     }
     const k=row.eligible.indexOf(choice.prompt), l=row.eligible.indexOf(choice.date)
     const old=table().querySelector('[tabindex="0"]')
@@ -166,6 +152,10 @@ export function mountDates(root,{data,fixed},initial,train,notify) {
     table().rows[k+1].cells[0].classList.add('current')
     render(panel(),replayPanel(data,row,choice))
     for(const sel of panel().querySelectorAll('select'))sel.value=choice[sel.name]
+    const viewport=table().parentNode
+    const left=cell.getBoundingClientRect().left-viewport.getBoundingClientRect().left
+    if(left<77 || left+cell.offsetWidth>viewport.clientWidth)
+      viewport.scrollLeft+=left-viewport.clientWidth/2
     if(focus)cell.focus({preventScroll:true})
     if(focus)cell.scrollIntoView({block:'nearest',inline:'nearest'})
     if(location.protocol!=='file:' && location.hash.startsWith('#selection'))

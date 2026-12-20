@@ -14,10 +14,18 @@ Use Node 22.14 or later. Run `npm start` at the repository root and open [the lo
 | Lesson and visual measurements | [Lessons](docs/lab/lessons.js), [telemetry](docs/lab/telemetry.js), [trajectory](docs/lab/trajectory.js) | `node --test tests/history.test.mjs tests/telemetry.test.mjs` |
 | Head interventions and routing | [Time samples](docs/lab/head-effects.js), [two-factor test](docs/engine/routing.js), [paired replay](docs/lab/repeat-path.js) | `node --test tests/head-effects.test.mjs tests/routing.test.mjs` and `python3 -B scripts/routing_reference.py` |
 | Skipping one target | [Engine](docs/engine/teaching.js), [interface](docs/lab/teaching.js), [method](research/omission.md) | `node --test tests/teaching.test.mjs` |
+| Earlier updates and their effects | [Scanner](docs/engine/decision.js), [replay sheet](docs/lab/decision-view.js), [timing study](research/decision.md) | `node --test tests/decision.test.mjs tests/interaction.test.mjs` and `python3 -B scripts/decision_reference.py` |
+| Local developer commands and recipes | [Usage](research/developer-lab.md), [CLI](scripts/lab.mjs), [recipe](docs/lab/recipe.js) | `node --test tests/cli.test.mjs tests/recipe.test.mjs` |
 | Search | [Controller](docs/study/controller.js), [journal](docs/study/journal.js), [evaluation](research/novel/protocol.md) | `npm run check:research` |
 | Adapter training | [CLI](native/train.py), [viewer](docs/lab/adapter-view.js) | `python3 -B -m unittest native.test_recipe` and `node --test tests/adapters.test.mjs` |
 
 Run `npm test` for the Node suite. With Chrome or Chromium installed, `npm run workflow` opens a temporary profile on a disposable local origin. `npm run offline` builds the self-contained HTML. `npm run smoke:offline` also requires a matching ChromeDriver. See [verification](research/verification.md) for command-line options, timings and hardware coverage.
+
+## Test the experience
+
+Use `npm run test:accessibility` to run the browser workflow with an additional automated audit. This test fetches the pinned axe-core 4.14.1 tarball, checks its integrity and serves it to the disposable test page only. It requires tar, Chrome and loopback access. The production site and standalone file contain no axe-core code. Consult the [testing notes](research/accessibility.md) for keyboard, contrast and assistive-technology checks.
+
+The [CLI guide](research/developer-lab.md) shows how to make and reopen a branch in a few lines. Keep new code in the shared engine where possible. Verify the same input through the UI and the command line. A saved child must survive a fresh semantic import and a full replay.
 
 ## Add a lesson
 

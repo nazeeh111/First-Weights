@@ -4,8 +4,8 @@ import test from 'node:test'
 import {activityDeadline} from '../docs/lab/deadline.js'
 import {onSheetClose} from '../docs/lab/ui.js'
 import {changedAt,stepLabel,winnerRuns,warmupChart} from '../docs/lab/history.js'
-import {dateCase,dateRoute} from '../docs/lab/selection-view.js'
-import {checkStudyCase,decisionAddress} from '../docs/lab/decision-view.js'
+import {dateCase,dateRoute,validateStudy,checkStudyCase} from '../docs/lab/cases.js'
+import {decisionAddress} from '../docs/lab/decision-view.js'
 import {checkpointText,numericView} from '../docs/lab/access.js'
 import {distributionStrip} from '../docs/lab/network.js'
 import {movieFor,lens} from '../docs/lab/stage.js'
@@ -104,6 +104,10 @@ test('numbers and announcements use the checkpoint, distinguish branches and esc
 
 test('only bounded public coordinates open replays and checked seed cases',async()=>{
   const data=JSON.parse(await readFile('docs/runs/selection.json'))
+  assert.equal(validateStudy(data),data)
+  const corrupted=structuredClone(data)
+  corrupted.rows[0].observations.pop()
+  assert.throws(()=>validateStudy(corrupted),/incomplete/)
   assert.deepEqual(dateRoute('#selection/74001/1/2'),{seed:74001,prompt:0,date:1})
   for(const hash of ['#selection/74001/0/2','#selection/74033/1/2','#selection/74001/1/25','#selection/74001/1/2/private'])
     assert.equal(dateRoute(hash),null)

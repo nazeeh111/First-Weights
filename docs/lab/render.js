@@ -34,5 +34,11 @@ export function render(target,html) {
   const fragment=document.createElement('template')
   fragment.innerHTML=html
   sync(target,fragment.content)
+  // An arrow-key focus can differ from the selected head while live
+  // frames stream in. Keep its single tab stop until the user moves on.
+  const active=document.activeElement
+  const group=active?.closest?.('[data-roving]')
+  if(group && target.contains(group) && active.matches('button:enabled'))
+    for(const el of group.querySelectorAll('button:enabled'))el.tabIndex=el===active?0:-1
   drawMaps(target)
 }

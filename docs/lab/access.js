@@ -73,11 +73,22 @@ export const keyGuide=`<p>Use Tab and Shift + Tab to move between controls. When
 export function focusIdentity(root) {
   const active=document.activeElement
   if(!active || active===root || !root.contains(active))return null
-  if(active.id)return node=>node.id===active.id
-  const keys=['data-action','data-at','data-view','data-side','data-head','data-layer','data-index','data-field','name','data-step','data-key','data-slot','data-id']
+  if(active.id){
+    const id=active.id
+    return node=>node.id===id
+  }
   if(!active.dataset.action && !active.name)return null
-  const values=keys.map(k=>active.getAttribute(k))
-  return node=>node.tagName===active.tagName && keys.every((k,i)=>node.getAttribute(k)===values[i])
+  const region='#causality,.analysis,#spotlight,#labScope,#movie,#top,#inspector'
+  const area=node=>{
+    const part=node.closest(region)
+    return part?.id || (part?.matches('.analysis')?'analysis':'')
+  }
+  const at=area(active), tag=active.tagName
+  const identity=[...active.attributes]
+    .filter(attr=>attr.name==='name'||attr.name.startsWith('data-'))
+    .map(attr=>[attr.name,attr.value])
+  return node=>node.tagName===tag && area(node)===at &&
+    identity.every(([k,value])=>node.getAttribute(k)===value)
 }
 
 export function recoverFocus(root,identity,fallback) {
@@ -86,6 +97,7 @@ export function recoverFocus(root,identity,fallback) {
     .find(node=>identity(node)&&!node.disabled&&node.getClientRects().length)
   const next=target??(fallback && root.querySelector(fallback))
   next?.focus({preventScroll:true})
+  if(next?.matches(':focus-visible'))next.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 
 export function toolbarMove(event) {

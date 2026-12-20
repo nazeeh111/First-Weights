@@ -1,7 +1,8 @@
 import { recipeSheet, fillRecipe, treatmentFor, setTreatment } from './recipe-view.js'
 import { stories } from '../runs/frames.js'
 import { activityDeadline } from './deadline.js'
-import { dateRoute, loadDates, mountDates } from './selection-view.js'
+import { dateRoute, caseRecipe } from './cases.js'
+import { loadDates, mountDates } from './selection-view.js'
 import { checkpointText, numericView, keyGuide, focusIdentity, recoverFocus, toolbarMove } from './access.js'
 import { openDecision, available } from './decision-view.js'
 import { openPath } from './path-view.js'
@@ -818,10 +819,7 @@ function trainDate(entry) {
     closeDates=null
     returnMovie=null
     if(location.protocol!=='file:')window.history.replaceState(null,'',location.pathname+location.search)
-    const config=recipe('copy')
-    config.prompt=entry.prompt
-    config.spec.seed=entry.seed
-    config.updates=32
+    const config=caseRecipe(entry)
     return train('new',{config,train:true,backend:'cpu',checkDate:entry}).catch(handle)
   }
   return replaceCurrent(start)

@@ -18,8 +18,8 @@ const copy = {
   title: 'Can it learn to copy?',
   lead: 'A transformer practices repeating patterns. Watch it learn what comes after BEACHBE.',
   wager: 'Which branch learns faster?',
-  why: 'One model splits at step 128. Both copies see the same letters.',
-  judge: 'Lower mean loss on unseen text wins.',
+  why: 'After 128 steps, two copies train on identical letters. Pick a rate to play.',
+  judge: 'Lower mean loss on new text wins.',
   labels: ['Smaller updates', 'Larger updates'],
   short: ['Rate 0.001', 'Rate 0.005']
 }
@@ -152,7 +152,7 @@ function topReadout(probe, vocab, old, target, test) {
 
 function lensTabs(lens) {
   return `<div class="lens-tabs" role="toolbar" data-roving aria-label="Model view">${[['network','Network'],['arcs','Attention'],['atlas','Weights'],['training','Update']].map(([v,label]) =>
-    button('perspective',label,null,'',`data-view="${v}" tabindex="${v===(lens.view || 'network')?0:-1}" aria-pressed="${v===(lens.view || 'network')}"`)).join('')}</div>`
+    button('perspective','<span>'+label+'</span>',null,'',`data-view="${v}" tabindex="${v===(lens.view || 'network')?0:-1}" aria-pressed="${v===(lens.view || 'network')}"`)).join('')}</div>`
 }
 
 function changedNetwork(before,after,edit,lens,vocab,ids) {
@@ -287,8 +287,8 @@ function wager(key, config) {
       '<span><b>'+lesson.labels[i]+'</b>'+(key==='copy'?'<code>'+config['rate'+s]+'</code>':'')+'</span>'+
       '<span class="sr-only"> and play recording</span>'+icon('arrow'),null,'guess '+s,'aria-describedby="wager-rule"')).join('')}</div>
     <div class="wager-bottom">
-      ${button('reveal','Play recording','play','link')}
-      ${button('inspectSplit','Jump to first split','fork','link','aria-label="Jump to first split, the first disagreement"')}</div>
+      ${button('reveal','Play without a guess','play','link')}
+      ${button('inspectSplit','First disagreement','fork','link','aria-label="Jump to first disagreement"')}</div>
   </section>`
 }
 
@@ -325,7 +325,7 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
     ${selected?.step!=null&&selected.step!==step?`<p class="score-stamp">Pick at step ${step} · tests last sampled at ${selected.step}</p>`:''}
     <div class="score-foot small">
       ${canReplay?button('decide','Replay one change','undo','link'):''}
-      ${canFollow?button('routing','Follow one signal','target','link'):canReplay?'':((edited?'Original scores':'Answers')+' · step '+(selected?.step??0))}
+      ${canFollow?button('routing','Follow one signal','target','link'):canReplay||selected?.step!==step?'':((edited?'Original scores':'Answers')+' · step '+(selected?.step??0))}
       ${film||busy ? '' :button('tests','See tests','target','link')}</div>
   </section>`
 }

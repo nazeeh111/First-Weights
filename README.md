@@ -1,19 +1,22 @@
 # First Weights
 
-**Train a transformer from random weights. Rewind to the first prediction that changed. Remove one training signal and replay both futures.**
+**Train a transformer in your browser. Rewind to the first disagreement, change a single update and replay both histories.**
 
-[**Open the lab**](https://nazeeh111.github.io/First-Weights/) · [Follow a signal](https://nazeeh111.github.io/First-Weights/#path) · [Skip one answer](https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6) · [Explore a 1.7B model](https://nazeeh111.github.io/First-Weights/#badges) · [Use it offline](https://github.com/nazeeh111/First-Weights/releases/latest) · [Reproduce the results](research/verification.md) · [Read the studies](research/omission.md)
+[**Open First Weights**](https://nazeeh111.github.io/First-Weights/) · [Replay step 136](https://nazeeh111.github.io/First-Weights/#decision) · [Explore 32 seeds](https://nazeeh111.github.io/First-Weights/#selection) · [Use it offline](https://github.com/nazeeh111/First-Weights/releases/latest) · [Run from a terminal](research/developer-lab.md)
+
+The model begins with 4,608 random parameters. It sees `BEACHBE`. After training, can it infer that the next letter should be **A**? The opening recording lets you inspect real weights immediately. **Train live** repeats the experiment on your device. No account or API key is needed.
 
 [![Step zero. Seven letters feed two transformer layers. The model guesses E. Which branch will learn faster?](docs/assets/copy.jpg)](https://nazeeh111.github.io/First-Weights/)
 
 ## A five-minute investigation
 
-Type `BEACHBE` and a person can often guess the next letter. The model starts with 4,608 random parameters and gives A only 5.8% probability. **Train live** retrains the whole experiment on your device. **One live step** pauses after the first batch. Or use the recording to go straight to an interesting moment.
+At step 137 one branch guesses **B** and the other **H**. Both are wrong. Can a single earlier update explain the difference?
 
 1. **Predict a winner.** Turn on **Pause on first disagreement** and pick the smaller or larger learning rate to play the recording. After 128 shared steps the branches have identical weights, optimizer state and batch order. The lower average validation loss over the next 512 paired steps wins.
 2. **Rewind.** Drag the history or use the arrow keys. Select a recent guess to inspect its step. The probability curve measures every step. The New loops curve measures 32 prompts every 16 steps. Compare the [first disagreement](https://nazeeh111.github.io/First-Weights/#copy/137/B/2/1/view), [first correct guess on B](https://nazeeh111.github.io/First-Weights/#copy/146/B/2/1/view) and [first sustained copying score](https://nazeeh111.github.io/First-Weights/#copy/432/B/2/1/view). One lucky guess can come hundreds of steps before a reliable skill.
-3. **Test a cause.** At [step 640](https://nazeeh111.github.io/First-Weights/#copy/640/B/2/1/view), inspect B and select layer 2, head 1. Mute it, restore it, then swap its final signal. Compare two donor prompts in **Why this letter?** Try the other head and an earlier step.
-4. **Change the lesson.** Open [Sky colors at step 76](https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6). Select **Test all 64**. Three individual omissions switch the prediction from d to a. Both are wrong. Use **Fork without this answer** to see how long the change lasts.
+3. **Change one update.** Open [Replay one change](https://nazeeh111.github.io/First-Weights/#decision). Switching only update 136 reverses the winner at 137. Switching 135 leaves it alone. Choose **Keep this fork** to preserve an exact control and a changed history. Return to the parent or export the whole experiment.
+4. **Test a head.** At [step 640](https://nazeeh111.github.io/First-Weights/#copy/640/B/2/1/view), inspect B and select layer 2, head 1. Mute it, restore it, then swap its final signal. Compare two donor prompts in **Why this letter?** Try the other head and an earlier step.
+5. **Change the lesson.** Open [Sky colors at step 76](https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6). Select **Test all 64**. Three individual omissions switch the prediction from d to a. Both are wrong. Use **Fork without this answer** to see how long the change lasts.
 
 <details>
 <summary>What does a learned pattern look like?</summary>
@@ -34,6 +37,19 @@ B gives A 84.2% probability. Take one head’s output from `BECAHBE`, where C sh
 We chose this example after pilot runs. In each of two separate eight-seed studies, seven seeds favored the attention-selected head on the specified logit contrast. Other seeds reversed the result. These interventions identify local effects. [Methods, negative cases and raw data](research/copying.md).
 
 </details>
+
+## Why the moment you choose matters
+
+[**Try the experiment →**](https://nazeeh111.github.io/First-Weights/#selection) Lower branch B’s learning rate for one update. On 32 new model seeds and 24 new copying prompts, how often did the top prediction change?
+
+| Which step did we test? | Reversal rate |
+| --- | ---: |
+| The prompt’s own first disagreement | **81.5%** |
+| A step chosen by another prompt | **7.6%** |
+
+Both comparisons use the same models, prompts and distribution of steps. Changing how they are paired changed the reported rate by **73.9 percentage points** (95% whole-seed bootstrap interval 71.0–76.5). Choosing a disagreement selects unusually close contests. The intervention measures a local effect. The smaller winning margins are an association.
+
+Try [a reversal](https://nazeeh111.github.io/First-Weights/#selection/74001/1/1) and [a failure](https://nazeeh111.github.io/First-Weights/#selection/74001/3/3). Click **Train and check** to rebuild that model and check the published predictions. The [results and limitations](research/decision.md) include exclusions, raw observations and the inconclusive 16-seed experiment that prompted this test.
 
 ## Is it the attention pattern or the values?
 
@@ -83,7 +99,9 @@ The browser shows actual measurements and builds a recipe. The separate [local P
 
 ## Build your own experiment
 
-Choose **New run** for local UTF-8 text or edit a starter dataset. Set context, width, depth, heads, batch size and seed. Configure gradient clipping, AdamW, rate warmup and cosine decay. A memory estimate can shorten the run to fit the checkpoint budget. Add one challenge per line with the expected next character at the end. **Start paused** lets you examine the random starting point. Training, validation and inference use the same small [decoder](research/engine.md).
+Choose **New run** to edit a starter dataset or use local UTF-8 text. The builder counts actual continuations of the prompt and flags complete test sequences that occur in training. Provide a separate validation set or let the builder hold out the end of the text. Set depth, width, heads, context, batch size, gradient clipping, AdamW, learning rates and schedule. **Start paused** opens the random initial state.
+
+**Training recipe** moves this setup between the browser and [the CLI](research/developer-lab.md). A recipe contains text and settings. Use a full experiment to preserve trained checkpoints and resume. The browser, CLI and local search all use the same small [decoder](research/engine.md).
 
 - **Head test** measures all four heads over time. Select a colored cell to jump to its saved step. Mute just one position, then switch between the original and recomputed network.
 - **Attention** traces actual query–key products, normalization and the weighted value sum. Patch a single channel or a whole vector at a chosen position.
@@ -94,6 +112,18 @@ Choose **New run** for local UTF-8 text or edit a starter dataset. Set context, 
 **Share** creates a link to a public recording, step, branch and supported edit. Custom text never goes into the URL. Use **Export experiment** for a complete portable run with its current probe, temporary edit and all branches. Reopen it in **Files**. CSV metrics and single-checkpoint inference weights are separate exports.
 
 **Privacy.** Small-model training runs in browser workers. Native training uses local model files and Python. The static host receives asset requests. The standalone build disables network connections. Private runs use an explicit save. Browser storage is unencrypted and shared by origin. Full files contain text, prompts and edits. Weights can retain information about the text. For sensitive work, use a trusted offline file or a dedicated local origin.
+
+## Reproduce one result from the terminal
+
+Run these commands from the project root. Existing output files are protected. Only Node 22.14+ is needed.
+
+```sh
+node scripts/lab.mjs decide copy --step 137 --side B --change 136 --out changed.fw.json
+node scripts/lab.mjs replay changed.fw.json
+node scripts/lab.mjs case '#selection/74001/1/2'
+```
+
+Expect the original H to change to B, 1,161 replay checks with no mismatch and a verified case that stays A. Open the saved file through **Files**. [More commands and the engine API](research/developer-lab.md).
 
 ## Run and verify
 
@@ -114,10 +144,11 @@ Open [localhost](http://127.0.0.1:4173/) or double-click `work/first-weights.htm
 
 The [3.0.1 CPU comparison](research/cpu.md) measured **43% less main-thread CPU time** in short training blocks with the default model dimensions on an Apple M4. All three paired experiment files matched the previous engine byte for byte. The comparison covers training and validation. Use the browser timings below to judge the interactive experience.
 
-The measured [version 3 browser run](results/suite-v3.json) on a Linux Xeon 6975P-C with Chrome 159 took **6.63 s** through confirmation. Reload and recovery took 6.22 s. On a [32 GiB Apple M4](results/device-v3.json) the live site displayed **30.70 s** of training. One later command-line trial took 333 seconds for training alone. The [timing report](research/cpu.md) includes this miss, elapsed time and CPU time. [Measured phases, independent checks and limits](research/verification.md). The [release verification file](https://github.com/nazeeh111/First-Weights/releases/latest) gives the exact build, device and timing for the published downloads.
+In a [version 4 browser run](https://github.com/nazeeh111/First-Weights/actions/runs/50634240434), Chrome 159 took **4.16 s** through painted confirmation. Restoring the changed comparison took **4.05 s**. Device speed and load matter. A previous command-line run took 333 seconds for training alone. [Measured phases and limits](research/verification.md) and the [latest release receipt](https://github.com/nazeeh111/First-Weights/releases/latest) give the runtime, revision and precise scope.
 
 ## Reproduce or extend the research
 
+- [Changing one past update](research/decision.md) includes two prespecified protocols, [144 controlled forks](results/decision.json), [768 prompt histories](results/selection.csv) and independent Python checks.
 - [Attention and value restoration](research/routing.md) includes a [12-seed table](results/routing.csv) and [all trials](results/routing.json). Run `npm run study:routing` for fresh training.
 - [Single-answer experiments](research/omission.md) include the [full sweep](results/omission.json), [replication](results/transfer.json), plans and uncertainty. Run `npm run study:answers` for fresh training.
 - [Pinned copying studies](research/copying.md) include the raw interventions, calibration and uncertainty. [Seven studies were independently rerun on Linux](results/seven-studies.json).

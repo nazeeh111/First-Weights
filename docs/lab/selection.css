@@ -12,7 +12,7 @@
 .selection-intro>.spread { margin-bottom:6px }
 .selection-intro .caption { font-size:12px; color:var(--mint); letter-spacing:.025em }
 .selection-intro h1 { text-wrap:balance }
-.selection-intro>p:first-of-type { font-size:16px; line-height:1.5; max-width:920px }
+.selection-intro>p:first-of-type { font-size:16px; line-height:1.5; max-width:960px }
 .selection-result { margin-top:22px; padding-block:14px; display:grid; grid-template-columns:repeat(3,1fr);
   gap:24px; border-block:1px solid var(--rule) }
 .selection-result>div { display:grid; align-content:space-between; gap:5px; color:var(--muted) }
@@ -26,15 +26,16 @@
 .selection-gap strong { font-size:32px }
 .selection-gap span:last-child { font-size:13px }
 .selection-context { margin:12px 0 0; color:var(--body); font-size:14px }
-.date-stage { display:grid; grid-template-columns:minmax(0,1.24fr) minmax(390px,1fr); align-items:start; gap:22px; margin-block:22px }
+.date-stage { display:grid; grid-template-columns:minmax(0,1.36fr) minmax(390px,1fr); align-items:start; gap:22px; margin-block:22px }
 .matrix-panel,.date-probe,.selection-method { min-width:0; padding:20px 22px; border:1px solid var(--border); border-radius:12px; background:var(--surface) }
 .matrix-panel h2,.date-probe h2 { font-size:22px; line-height:1.15; letter-spacing:-.035em }
 .matrix-panel p { margin:6px 0 }
 .date-key { display:flex; gap:6px 16px; flex-wrap:wrap; margin:9px 0; font-size:12px; color:var(--body) }
 .date-key i { display:inline-block; width:11px; height:11px; margin-right:4px; border-radius:2px; background:var(--mint); vertical-align:middle }
-.date-key span:nth-child(2) i { background:#34424f }
-.date-key span:nth-child(3) i { background:transparent; outline:1px solid white }
-.date-viewport { max-width:100%; overflow:auto; scrollbar-color:var(--control) var(--well); scrollbar-width:thin }
+.date-key span:nth-child(2) i { background:var(--a) }
+.date-key span:nth-child(3) i { background:#34424f }
+.date-key span:nth-child(4) i { background:transparent; outline:1px solid white }
+.date-viewport { max-width:100%; overflow:auto; scroll-padding-left:76px; scrollbar-color:var(--control) var(--well); scrollbar-width:thin }
 .date-matrix { margin-block:2px 6px; width:100%; min-width:calc(76px + 24px * var(--count)); table-layout:fixed;
   border-spacing:0; border-collapse:separate; font-variant-numeric:tabular-nums }
 .date-matrix :is(th,td) { padding:0; position:relative; border:0; vertical-align:middle; text-align:center }
@@ -47,6 +48,7 @@
 .date-matrix td i { display:block; background:#2c3a47; border-radius:2px; height:20px }
 .date-matrix tr:has([aria-selected=true]) td:not(.flip) i { background:#435870 }
 .date-matrix td.flip i { background:var(--mint) }
+.date-matrix td:not(.own).flip i { background:var(--a) }
 .date-matrix td.own i { outline:1px solid white; outline-offset:1px }
 .date-matrix td[aria-selected=true] i,.date-matrix td:hover i { outline:2px solid var(--b); outline-offset:0 }
 .date-matrix td[aria-selected=true]::after { content:""; position:absolute; inset:calc(50% - 4px) auto auto calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:#fff }
@@ -59,9 +61,9 @@
 .date-selectors { display:grid; grid-template-columns:minmax(100px,1fr) minmax(170px,1.45fr); gap:10px; margin-block:14px }
 .date-selectors label { min-width:0; margin:0; font-size:13px; display:grid; gap:5px }
 .date-selectors select { width:100%; min-width:0 }
-.date-switch { display:flex; gap:5px; background:var(--well); padding:4px; border-radius:7px }
+.date-switch { display:flex; gap:5px; border-bottom:1px solid var(--rule) }
 .date-switch button { flex:1; font-size:13px; padding:4px 7px }
-.date-switch [aria-pressed=true] { background:#263442; color:var(--text) }
+.date-switch [aria-pressed=true] { color:var(--text); border-radius:0; border-bottom:1px solid var(--mint); margin-bottom:-1px }
 .date-focus { margin-block:12px; padding:14px 16px; background:var(--well); border-radius:8px }
 .date-focus .spread { color:var(--muted); font-size:13px; gap:5px }
 .date-focus .spread b { color:var(--text); font:15px var(--mono) }
@@ -80,10 +82,37 @@
 .date-tools { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 10px }
 .date-tools button { min-height:42px }
 .date-probe .small { font-size:13px; line-height:1.5 }
+.run-case { margin-top:13px; padding-top:10px; border-top:1px solid var(--border) }
+.run-case summary { color:var(--mint); cursor:pointer; font-size:13px; padding-block:5px }
+.run-case p { color:var(--body); font-size:13px; margin-block:6px }
+.run-case pre { background:var(--well); margin-block:7px; padding:12px; font-size:12px }
 .selection-method { margin-bottom:30px }
 .selection-method summary { color:var(--text); font-size:17px; cursor:pointer }
 .selection-method p { max-width:85ch; margin:12px 0 }
 .selection-method .link { color:var(--mint); font-size:14px }
+@media(min-width:901px) and (max-width:1300px) {
+  .matrix-panel { padding-inline:16px }
+  .selection-result { margin-top:15px; padding-block:12px }
+  .date-stage { margin-top:15px; gap:16px }
+}
+@media(min-width:901px) and (max-height:850px) {
+  .date-study .selection-intro h1 { font-size:31px }
+  .selection-intro>p:first-of-type { font-size:15px; margin-top:4px }
+  .selection-intro>.spread { margin-bottom:0 }
+  .date-study .selection-result { margin-top:12px; padding-block:10px }
+  .selection-context { margin-top:9px }
+  .selection-result strong { font-size:31px }
+  .selection-gap strong { font-size:25px }
+  .date-stage { margin-top:14px }
+  .date-probe { padding:14px 16px }
+  .date-probe .date-selectors { margin-block:10px }
+  .date-probe .date-focus { padding:10px 14px; margin-block:10px }
+  .date-comparison { margin-block:8px; padding-block:7px }
+  .date-comparison bdi { font-size:36px }
+  .date-prompt { margin-block:8px }
+  .date-prompt>bdi { font-size:26px }
+  .date-tools { margin:12px 0 6px }
+}
 @media(max-width:1100px) {
   .date-stage { gap:14px; grid-template-columns:minmax(0,1.14fr) minmax(354px,1fr) }
   .matrix-panel,.date-probe,.selection-method { padding:16px }

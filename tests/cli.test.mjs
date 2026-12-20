@@ -104,6 +104,17 @@ test('the documented command agrees with the opening film and leaves a machine-r
   assert.equal(result.experiment.pairs,1)
 })
 
+test('public study addresses train locally and discriminate a negative result without fetching the URL',async()=>{
+  const result=await runLab(['case','https://nazeeh111.github.io/First-Weights/#selection/74001/1/2'])
+  assert.equal(result.verified,true)
+  assert.equal(result.decision.step,155)
+  assert.equal(result.decision.original,'A')
+  assert.equal(result.decision.changed,'A')
+  assert.equal(result.experiment.firstDisagreement,159)
+  await assert.rejects(runLab(['case','https://invalid.example/#selection/74001/1/2']),/timing study link/)
+  await assert.rejects(runLab(['case','#selection/74001/10/1']),/excluded/)
+})
+
 test('outputs cannot overwrite a source, repeated flags and invalid inputs fail without leaking text',async t=>{
   const file=await files(t)
   const path=file('example.recipe.json')

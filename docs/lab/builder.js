@@ -34,7 +34,7 @@ export const profiles = {
 
 export function trainingFields() {
   return `<div class="profile-row">${Object.entries(profiles).map(([id,v])=>
-    button('profile',v.label,null,'',`data-profile="${id}" title="${v.layers} layers · width ${v.width} · context ${v.context}"`)).join('')}</div>
+    button('profile','<span>'+v.label+'</span>',null,'',`data-profile="${id}" title="${v.layers} layers · width ${v.width} · context ${v.context}"`)).join('')}</div>
   <div id="architecture"></div>
   <div class="fields spec-fields">
     ${select('layers','Layers',[1,2,3,4],1)}

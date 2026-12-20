@@ -21,9 +21,16 @@ button.primary:enabled:hover,#bar .actions .primary[data-action=reproduce]:enabl
 .deck { grid-template-columns:minmax(0,1.8fr) minmax(390px,1fr); border:1px solid #2b343d; border-radius:14px; background:var(--surface) }
 .deck .signal { padding:14px 24px 12px; display:flex; min-height:0; background:#0e1318; justify-content:space-between }
 .signal-head { display:flex; align-items:center; flex-wrap:nowrap; gap:8px }
-.lens-tabs { display:inline-flex; gap:3px; border:1px solid var(--border); border-radius:9px; padding:3px; background:#0a0e12 }
-.lens-tabs button { font-size:13px; min-height:31px; padding:4px 14px; border-radius:6px; color:var(--muted) }
-.lens-tabs button[aria-pressed=true] { color:#f7f9fb; background:#26303a }
+.lens-tabs { display:inline-flex; gap:3px; padding:0; border-bottom:1px solid var(--rule) }
+.lens-tabs button { font-size:13px; min-height:35px; padding-inline:14px; border-radius:6px; color:var(--muted) }
+.lens-tabs button[aria-pressed=true] { color:#f7f9fb }
+.lens-tabs button span,.curve-switch button span,.profile-row button span { display:inline-flex; position:relative; align-items:center }
+.lens-tabs button[aria-pressed=true] span::after,
+.curve-switch button[aria-pressed=true] span::after,
+.profile-row button[aria-pressed=true] span::after {
+  content:""; position:absolute; left:0; bottom:-1px; width:100%; height:1px; background:var(--mint)
+}
+.lens-tabs button,.profile-row button,.curve-switch button { border:0; padding-block:0; align-items:stretch }
 .signal-head .caption { margin-left:auto; display:flex; align-items:center; line-height:1.2; letter-spacing:.04em; text-transform:none; font-size:12px }
 .signal-head .icon-only { padding:4px; width:32px; min-height:32px; height:32px; color:var(--muted) }
 .signal-explain { display:flex; align-items:center; flex-wrap:wrap; gap:0 12px; justify-content:space-between; font-size:13px; line-height:1.5; color:var(--body); min-height:32px; margin-top:6px }
@@ -407,9 +414,9 @@ button.score .hits { grid-column:1/-1; display:flex; gap:2px; height:5px; width:
 .run-builder .privacy svg { margin-top:1px }
 .run-builder details { border:0; margin:14px 0 10px; padding:0 }
 .run-builder summary { color:var(--mint); padding:5px 0; font-size:14px }
-.profile-row { display:flex; gap:7px; margin:12px 0 }
-.profile-row button { flex:1; color:var(--muted); border:1px solid var(--border); min-height:37px; padding-inline:7px; font-size:14px }
-.profile-row button[aria-pressed=true] { color:var(--mint); background:#142622; border-color:#458772 }
+.profile-row { display:flex; gap:7px; margin:12px 0; border-bottom:1px solid var(--rule) }
+.profile-row button { flex:1; color:var(--muted); border:0; min-height:37px; padding-inline:7px; font-size:14px }
+.profile-row button[aria-pressed=true] { color:var(--text) }
 .run-builder .spec-fields { grid-template-columns:repeat(3,minmax(0,1fr)) }
 #architecture { background:#11161b; border:1px solid var(--border); border-radius:10px; padding:14px 18px }
 #architecture p { font-size:13px; margin-top:8px }
@@ -900,9 +907,9 @@ button.score .hits { grid-column:1/-1; display:flex; gap:2px; height:5px; width:
 /* The probe curve is observed at every step. Test-bank curves are sampled. */
 .contenders span { position:relative }
 .contenders span em { position:absolute; height:100%; width:1px; top:0; background:#f8feff; outline:1px solid #06141b }
-.curve-switch { display:flex; gap:2px; align-items:center; border:1px solid var(--border); background:#0c1014; padding:3px; border-radius:7px }
-.curve-switch button { padding:4px 9px; font-size:12px; color:var(--muted); min-height:25px; border-radius:4px }
-.curve-switch button[aria-pressed=true] { background:#28323d; color:var(--text) }
+.curve-switch { display:flex; gap:2px; align-items:center; border-bottom:1px solid var(--rule) }
+.curve-switch button { padding:0 9px; font-size:12px; color:var(--muted); min-height:25px; border-radius:4px }
+.curve-switch button[aria-pressed=true] { color:var(--text) }
 .reel.for-prompt .preview-plot { display:grid; grid-template-columns:minmax(0,1fr) minmax(350px,31%); align-items:center; gap:28px }
 .probability-curve { min-height:70px }
 .probability-curve .trace { stroke-width:1.8px; stroke-linecap:round; stroke-linejoin:round }
@@ -942,7 +949,7 @@ button.pick-tile:hover { background:#34444f; outline:1px solid var(--series); ou
   .pick-row-history>code { font-size:12px }
   .pick-tile { font-size:14px; min-height:30px }
   .curve-switch { margin-left:auto }
-  .curve-switch button { padding:4px 8px }
+  .curve-switch button { padding:0 8px }
   .reel .jumps { margin-top:12px }
   .reel:not(.for-prompt) .jumps { margin-top:20px }
 }

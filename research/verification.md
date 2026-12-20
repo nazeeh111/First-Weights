@@ -2,6 +2,12 @@
 
 These are individual runs on identified machines. A browser run, a command-line rebuild, restoration from storage and full replay are different operations. The five-minute target applies to training both branches of the default browser demo from random weights.
 
+## Version 4
+
+The [browser and recipe run](https://github.com/nazeeh111/First-Weights/actions/runs/50634240434) at [3a600e6](https://github.com/nazeeh111/First-Weights/commit/3a600e6ccee5aa407f8bd949770d71aeb4ce2cf3) passed 325 checks and 12 automated accessibility audits in Chrome 159. CPU training to painted confirmation took 4,156 ms. Scanning nine dates to paint took 147 ms, materializing a fork 318 ms and restoring the exported pair 4,045 ms. A live check of the selected study cell took 1,223 ms including training. These are individual, separately timed actions. See the [release receipt](https://github.com/nazeeh111/First-Weights/releases/latest) for the final build and its device.
+
+The [two new studies](decision.md) include the prespecified analyses, raw results, independent Python checks, a cross-platform replication and wall and CPU costs. See the [browser verification notes](accessibility.md) for the keyboard and responsive tests. The [developer guide](developer-lab.md) includes commands for a single changed update, a fresh study seed and a private local recipe.
+
 ## Version 3.0.1
 
 The [CPU comparison](cpu.md) gives the paired measurements, the repeatability checks and the slower command-line trial. The two clocks have different scopes. The demo reports training wall time as `timingsMs.trainToEnd` and training process time as `trainingProcessMs`. The latter sums user and system CPU time, including other threads in the process.
@@ -103,6 +109,7 @@ git rev-parse HEAD
 node --test tests/*.test.mjs
 python3 scripts/reference.py
 python3 -B scripts/routing_reference.py
+python3 -B scripts/decision_reference.py
 node scripts/reproduce.mjs
 cmp docs/runs/copy.json work/copy.fw.json
 node scripts/reproduce.mjs --instrumented
@@ -124,7 +131,7 @@ git status --short
 
 Use Node 22.14+ and Python 3.10+. The browser workflow needs Chrome or Chromium and permission to serve a disposable loopback origin. Set `CHROME_BIN` if needed. The standalone smoke test also needs a compatible `chromedriver` on PATH or `CHROMEDRIVER`. These are test prerequisites. No build tools or Python are needed to use the public lab or the standalone file. On the original macOS workspace, restrictions on loopback hosting and launching disposable Chrome prevented the local browser harness from completing. Hosted Chrome checks ran on GitHub Actions and the live site was separately inspected in the in-app browser.
 
-## Retrain the six studies
+## Retrain the nine studies
 
 A [manual clean-run verification](https://github.com/nazeeh111/First-Weights/actions/runs/50518736379) regenerated the arithmetic, two-head, matched-swap and disjoint transfer studies on Linux, then checked the results against the Apple M4 observations. It matched 90,149 exact entries and 184,840 numerical entries. The largest floating-point difference was 4.44 × 10⁻¹⁶. Timing and platform metadata are excluded. [Machine-readable evidence with named checks](../results/independent-run.json) · [Comparison rules](../scripts/compare-studies.mjs).
 
@@ -136,6 +143,8 @@ node research/novel/run.mjs --fresh
 node scripts/compare-studies.mjs
 npm run study:answers
 npm run study:routing
+npm run study:decision
+npm run study:selection
 ```
 
 To rerun the separate public-adapter checks, see the [native guide](../native/README.md). The manual workflow has a `pretrained` option for the 3.42 GB model download. For GitHub release checks, `node scripts/receipt.mjs RUN_ID COMMIT_SHA` uses the GitHub CLI to require a successful run, verify the head, reconstruct the named checks and write a report under `work/`. Each report describes the indicated build. Older v1 device readings are retained separately in [browser.json](../results/browser.json) and [device.json](../results/device.json).

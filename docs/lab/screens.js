@@ -171,6 +171,10 @@ export function guide() {
   return `${title('Field guide', 'A transformer predicts the next character. An update changes its weights to put more probability on the actual next character.')}
   <div class="lower forms">
   <section class="reading">
+    <h2>Find the first change</h2>
+    <p>Open <a href="#decision">the first disagreement</a>. The model on branch B picks H. Select 135, then 136. Changing one earlier update can switch H to B, even though both miss the correct answer A. Keep the fork to return to either history.</p>
+    <p>Open <a href="#selection">the timing study</a> and choose a square. Test the same question at another prompt’s first disagreement. Train and check rebuilds that seed and compares the published and local predictions.</p>
+    <p>Use Numbers for probabilities and attention at the current checkpoint. With a toolbar focused, use the arrow keys to move and Enter to select. Press Escape to close a dialog.</p>
     <h2>Try a controlled change</h2>
     <p>Open Copying, predict the faster branch and watch the last E in BEACHBE. Inspect B at the end of training. At layer 2, head 1, try Mute head, restore it, then try Swap signal.</p>
     <p>The donor BECAHBE has the same final cue and letters. Its next letter should be C. Swap signal replaces just the last head output with the donor’s value. Read how the next prediction changes. Now try the other head, the slower branch, and step 128.</p>

@@ -33,7 +33,11 @@ caption, .caption { font:12px/1.45 var(--mono); letter-spacing:.09em; text-trans
 #rail button .icon { display:none; width:16px; height:16px }
 #rail button[data-action="new"] .icon { display:block }
 #rail button:hover { color:white; background:var(--raised) }
-#rail [aria-current] { background:#23282d; color:#f0f3f2 }
+#rail [aria-current] { color:var(--text) }
+@media(min-width:821px) {
+  #rail button { position:relative }
+  #rail button[aria-current]::after { content:""; position:absolute; bottom:0; left:12px; right:12px; height:1px; background:var(--mint) }
+}
 #bar .state { display:inline-flex; margin-right:8px; font:12px var(--mono); gap:8px; white-space:nowrap }
 .state i, .signal-head .caption i { display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--mint) }
 #bar .actions { gap:2px }
@@ -51,7 +55,7 @@ caption, .caption { font:12px/1.45 var(--mono); letter-spacing:.09em; text-trans
 .stage-title, .legacy-top { margin-bottom:24px }
 .stage-title > .spread { margin-bottom:26px; min-height:38px }
 .catalogue { display:flex; gap:clamp(18px,2.2vw,32px); max-width:100%; min-width:0; overflow-x:auto; scrollbar-width:thin }
-.catalogue button { padding:5px 0 7px; min-height:36px; font-size:14px; white-space:nowrap; gap:7px; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--muted) }
+.catalogue button { padding:5px 0 7px; min-height:36px; font-size:14px; white-space:nowrap; gap:7px; border:0; border-bottom:1px solid transparent; border-radius:0; color:var(--muted) }
 .catalogue button span { font:12px var(--mono); color:#858f9a }
 .catalogue button:hover { color:white; background:none }
 .catalogue button[aria-pressed=true] { color:var(--text); border-color:var(--mint) }

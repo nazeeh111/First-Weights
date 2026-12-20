@@ -12,12 +12,14 @@ import { comparison, fingerprint, validPrompt } from '../docs/engine/experiment.
 import { metricsCSV, recover, replay, save, sha256 } from '../docs/engine/archive.js'
 import { weightTrace } from '../docs/engine/microscope.js'
 import { decisionScan, keepDecision } from '../docs/engine/decision.js'
+import { dateCase, dateRoute, validateStudy, caseRecipe, checkStudyCase } from '../docs/lab/cases.js'
 import { lessons, recipe } from '../docs/lab/lessons.js'
 import { stories } from '../docs/runs/frames.js'
 
 const format='first-weights/cli-1'
 const options={
   recipe:['out'],
+  case:['out'],
   train:['to','seed','out'],
   resume:['pair','to','out'],
   inspect:['pair','side','step','prompt-file','mute','weight'],
@@ -28,6 +30,7 @@ const options={
 }
 const help=`First Weights · local CPU lab
   node scripts/lab.mjs describe
+  node scripts/lab.mjs case '#selection/74001/1/2' [--out FILE]
   node scripts/lab.mjs recipe  copy --out work/copy.recipe.json
   node scripts/lab.mjs train   copy|RECIPE [--seed N] [--to STEP] [--out FILE]
   node scripts/lab.mjs resume  FILE [--pair N] [--to STEP] --out FILE
@@ -151,7 +154,7 @@ export async function runLab(args) {
     defaults:{side:'B',step:'first disagreement for decide, last step otherwise'},
     output:'One JSON object. Local inputs omit raw text. Exit 2 for a replay mismatch.'}
   const builtin=Object.hasOwn(lessons,input)
-  const visible=builtin && !flags['prompt-file']
+  const visible=(builtin || command==='case') && !flags['prompt-file']
   const report={format,command,source:builtin?input:'file'}
   if(command==='recipe'){
     requireThat(builtin,'Select a built-in recipe.')
@@ -159,8 +162,17 @@ export async function runLab(args) {
     if(!flags.out)return config
     return {...report,output:await writeNew(flags.out,JSON.stringify(config,null,2)+'\n')}
   }
-  let exp
-  if(command==='train'){
+  let exp,trial
+  if(command==='case'){
+    const coords=dateRoute(input.replace(/^https:\/\/nazeeh111\.github\.io\/First-Weights\//,''))
+    requireThat(coords?.seed,'Use a timing study link or a quoted #selection/SEED/PROMPT/DATE coordinate.')
+    const measured=validateStudy(JSON.parse(await read(new URL('../docs/runs/selection.json',import.meta.url),limits.archive)))
+    trial=dateCase(measured,coords)
+    requireThat(trial,'The selected prompt or date was excluded. Choose an eligible cell.')
+    report.source=trial.address
+    exp=new Laboratory(caseRecipe(trial))
+    while(!exp.done)await exp.advance()
+  } else if(command==='train'){
     exp=new Laboratory(await configFor(input,builtin,flags,number))
   } else {
     requireThat(!(command==='resume' && builtin),'Resume needs a partial experiment file.')
@@ -177,7 +189,7 @@ export async function runLab(args) {
       const to=integer(number('to',limit),step,limit,'Training endpoint')
       for(let t=step;t<to;t++)await exp.advance()
     } else {
-      const fallback=command==='decide'?metadata(exp).firstDisagreement??step:step
+      const fallback=trial?.step??(command==='decide'?metadata(exp).firstDisagreement??step:step)
       const end=integer(number('step',fallback),0,step,'Inspection step')
       const prompt=flags['prompt-file']?validPrompt(await read(flags['prompt-file'],2048)):
         (exp.pair?.prompt??exp.config.prompt)
@@ -208,11 +220,15 @@ export async function runLab(args) {
         await exp.fork(side,end-base,{prompt,updates:number('updates'),rateA:rates[0],rateB:rates[1]})
         while(!exp.done)await exp.advance()
       }
-      if(command==='decide'){
+      if(command==='decide' || trial){
         const scan=await decisionScan(exp,{side,step:end,prompt})
-        const change=number('change',scan.flips[0]??end)
+        const change=number('change',trial?.step??scan.flips[0]??end)
         const chosen=scan.rows.find(r=>r.step===change)
         requireThat(chosen,'Use --change from '+scan.from+' to '+end+'.')
+        if(trial){
+          report.verified=checkStudyCase(scan,chosen,trial)
+          requireThat(report.verified,'The local result differs from the published study. No fork was written.')
+        }
         report.decision={pair:scan.pair+1,side,step:end,from:scan.from,kind:scan.kind,updates:scan.updates,
           change,original:token(scan.result.top),p:scan.result.probs[scan.result.top],control:scan.result.hash,
           flips:scan.flips,changed:token(chosen.end.top),alternative:chosen.end.hash,delta:chosen.delta,

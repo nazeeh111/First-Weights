@@ -1,3 +1,4 @@
+import { checkStudyCase } from './cases.js'
 import { onSheetClose, esc, icon, pct, signed, token, fullPrompt } from './ui.js'
 import { windowSize } from '../engine/decision.js'
 import { download } from './storage.js'
@@ -58,7 +59,7 @@ function switchStrip(scan,index) {
           'trial-column'+(row.flipped?' flipped':''))
       }).join('')}</div></div>
     </div>
-    <div class="trial-key"><span>Changed update</span><span><i></i> New winner</span><span>pp = percentage points</span></div>`
+    <div class="trial-key"><span>Changed update</span><span><i></i> Winner changed</span><span>pp = percentage points</span></div>`
 }
 
 function contrast(scan,row) {
@@ -66,7 +67,7 @@ function contrast(scan,row) {
   const ids=[...new Set([result.top,row.end.top,result.second,row.end.second])].slice(0,3)
   const lead=row.end.probs[row.end.top]-row.end.probs[row.end.second]
   const leadText=lead===0?'Tied scores. The first vocabulary index wins.':
-    'The new margin is '+(lead*100<.001?'less than 0.001':(lead*100).toFixed(3))+' percentage points.'
+    'The winning margin is '+(lead*100<.001?'less than 0.001':(lead*100).toFixed(3))+' percentage points.'
   const title=row.flipped?
     `The winner changes from ${glyph(vocab,result.top)} to ${glyph(vocab,row.end.top)}` :
     `The winner stays ${glyph(vocab,result.top)}`
@@ -96,15 +97,6 @@ function contrast(scan,row) {
   </section>`
 }
 
-export function checkStudyCase(scan,row,c) {
-  if(!c || scan.side!=='B' || row.step!==c.step)return null
-  return c.seed===scan.seed && c.prompt===scan.prompt && c.step===scan.step &&
-    scan.result.hash===c.control && row.end.hash===c.alternative &&
-    scan.result.top===c.from && row.end.top===c.to &&
-    Math.abs(scan.result.probs[c.from]-c.originalP)<=5.01e-7 &&
-    Math.abs(row.end.probs[c.from]-c.changedP)<=5.01e-7
-}
-
 export function decisionView(scan,index,sourceUrl,lesson,canKeep,studyCase=null) {
   const {side,other,step,kind,base,rows,result,vocab}=scan
   const row=rows[index]
@@ -120,12 +112,13 @@ export function decisionView(scan,index,sourceUrl,lesson,canKeep,studyCase=null)
       <p>Branch ${side} predicted ${glyph(vocab,result.top)}. What if we changed ${per}, then let it train as before?</p></div>
     <div class="side-buttons" role="group" aria-label="Replay from branch">${['A','B'].map(s=>
       textButton('side','Branch '+s,'data-side="'+s+'" aria-pressed="'+(s===side)+'"',s)).join('')}</div></div>
-    ${switchStrip(scan,index)}
+    <div class="trial-workspace">
+    <div class="trial-graph">${switchStrip(scan,index)}</div>
     ${contrast(scan,row)}
-    <div class="decision-actions">${textButton('keep',icon('fork')+'Keep this fork',canKeep?'':'disabled','primary')}
+    <div class="trial-keep"><div class="decision-actions">${textButton('keep',icon('fork')+'Keep this fork',canKeep?'':'disabled','primary')}
       ${addr?textButton('copy',icon('share')+'Copy link'):''}
       ${textButton('download',icon('export')+'Report JSON','','link')}</div>
-    <p class="trial-foot">${canKeep?'New A repeats the original '+side+' history. New B changes only step '+row.step+'. Both keep training through step '+step+'. The parent stays available.':'This experiment already has 12 comparisons. Save the report to keep this result.'}</p>
+    <p class="trial-foot">${canKeep?'New A repeats the original '+side+' history. New B changes only step '+row.step+'. Both keep training through step '+step+'. The parent stays available.':'This experiment already has 12 comparisons. Save the report to keep this result.'}</p></div></div>
     ${lesson==='copy' && (sourceUrl || studyCase)?`<div class="decision-study">
       <span>How much does choosing the step matter?</span>
       <button type="button" class="link" data-action="selection">Compare 32 seeds ${icon('arrow')}</button></div>`:''}

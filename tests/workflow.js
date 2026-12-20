@@ -797,6 +797,12 @@ async function decisionWalk() {
   const probabilities=all('.impact-probs tr td:nth-child(3)').map(c=>c.textContent)
   check(probabilities.length>=2 && probabilities[0]!==probabilities[1],'small probability differences are visible at the decisive update')
   await audit('replay')
+  frame.style.height='720px'
+  await paint()
+  check(btn('keep').getBoundingClientRect().bottom<=find('#dialog').getBoundingClientRect().bottom &&
+    find('.impact-probs').getBoundingClientRect().bottom<=find('#dialog').getBoundingClientRect().bottom,
+    'the table and keep action fit together at laptop height')
+  frame.style.height='850px'
   for(const width of [1440,1024,768,390,320])check(await viewport(width),'replay sheet fits '+width)
   await audit('narrow replay')
   await viewport(1366)
@@ -874,6 +880,8 @@ async function decisionWalk() {
   set('#date-seed','74032')
   check(all('.date-matrix td').length===361,'last seed changes to its own eligible prompts')
   set('#date-seed','74001')
+  check((await viewport(1280)) && find('.date-viewport').scrollWidth<=find('.date-viewport').clientWidth+1,
+    'all 22 dates fit in the laptop report')
   await audit('timing study')
   for(const width of [1440,1024,768,390,320])check(await viewport(width),'prompt-by-date inspector fits '+width)
   await audit('narrow study')
