@@ -1,7 +1,7 @@
 {
-  "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
-  "source": "https://github.com/nazeeh111/First-Weights/commit/9699b8c9934b8a614c6b64c9044e66f249c93d48",
-  "trackedFiles": 251,
+  "commit": "dd761afc998a536f353f22552b2cbe2961bc7b78",
+  "source": "https://github.com/nazeeh111/First-Weights/commit/dd761afc998a536f353f22552b2cbe2961bc7b78",
+  "trackedFiles": 292,
   "pairedCPU": {
     "baseline": "546e35d08a59b460d236eb713152fcb68843b171",
     "oldCPU": "daa90fc68d84dd95fd47742f7e05b1ecaa41b077e813eeb11dd976db89bc5e1c",
@@ -712,13 +712,13 @@
       }
     }
   },
-  "comparisonScope": "Sources and derived keys for omission, transfer and routing are checked against each version separately. Their 34 metadata entries are outside the 127421 exact fields. The numeric count is unchanged.",
+  "comparisonScope": "The first seven studies check 127421 discrete and 231065 numeric fields. The two new studies separately compare 144 verified forks and 73728 probes. See browser.decision, browser.selection and browser.projections for nonzero differences. Cross-host agreement uses tolerances.",
   "cleanCheckout": {
     "device": {
       "model": "Apple M4",
       "arch": "arm64",
       "os": "darwin",
-      "release": "27.2.0",
+      "release": "27.3.0",
       "GiB": 32,
       "node": "v24.14.0"
     },
@@ -847,67 +847,67 @@
     "continuation": "4695a8cc",
     "inspections": 0,
     "matchesReleaseBytes": true,
-    "trainingProcessMs": 4527.346,
+    "trainingProcessMs": 4873.074,
     "timingsMs": {
-      "trainToEnd": 139966.65224999998,
+      "trainToEnd": 136261.29033299998,
       "testsDuringTraining": 0,
       "inspectionsDuringTraining": 0,
-      "exports": 9499.188875000022,
-      "readAndRecover": 169672.88104199996,
-      "verifyAndInspect": 5949.319375000021,
-      "replay": 144609.320375,
-      "resumeControl": 141.90083300002152,
-      "total": 469839.26275000005
+      "exports": 10273.130375000008,
+      "readAndRecover": 153925.11679200002,
+      "verifyAndInspect": 5600.088915999979,
+      "replay": 103626.404125,
+      "resumeControl": 1472.288125000021,
+      "total": 411158.31866600004
     }
   },
   "reproducedFileSHA256": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731",
-  "unitTestsPassed": 73,
+  "unitTestsPassed": 94,
   "browser": {
-    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846",
-    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846/job/156150798450",
+    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50645846626",
+    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50645846626/job/156276139887",
     "event": "workflow_dispatch",
     "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
     "timings": {
-      "openMs": 455.8000000000029,
-      "revealMs": 83,
-      "liveThroughPaintMs": 465,
-      "mainTimerMaxGapMs": 24.30000000000291,
-      "timerTicks": 29,
-      "fullReplayMs": 262.5,
-      "localSaveMs": 103.70000000001164,
-      "reloadAndRestoreMs": 656.2999999999884,
+      "openMs": 665,
+      "revealMs": 133.60000000009313,
+      "liveThroughPaintMs": 605.5,
+      "mainTimerMaxGapMs": 38.5,
+      "timerTicks": 36,
+      "fullReplayMs": 304.30000000004657,
+      "localSaveMs": 60.60000000009313,
+      "reloadAndRestoreMs": 738.2999999998137,
       "scrubToPaint": [
         {
           "step": 0,
-          "ms": 39.80000000000291
+          "ms": 67.20000000018626
         },
         {
           "step": 24,
-          "ms": 50.10000000000582
+          "ms": 50.0999999998603
         },
         {
           "step": 40,
-          "ms": 50.09999999999127
+          "ms": 49.800000000046566
         },
         {
           "step": 75,
-          "ms": 49.80000000000291
+          "ms": 53.39999999990687
         },
         {
           "step": 76,
-          "ms": 50.10000000000582
+          "ms": 46.60000000009313
         },
         {
           "step": 96,
-          "ms": 50
+          "ms": 49.800000000046566
         }
       ],
       "copy": {
-        "openMs": 166.20000000001164,
-        "liveThroughPaintMs": 3956.1999999999825,
+        "openMs": 211.0999999998603,
+        "liveThroughPaintMs": 4994.5,
         "digestResult": "Training states match",
-        "timerTicks": 247,
-        "mainTimerMaxGapMs": 26,
+        "timerTicks": 262,
+        "mainTimerMaxGapMs": 51.5,
         "measurements": "48 of 27,654 numbers differ. All 1,155 rows are within the file recovery tolerance.",
         "groups": [
           [
@@ -939,54 +939,173 @@
         "scrubToPaint": [
           {
             "step": 0,
-            "ms": 42.30000000001746
+            "ms": 68.89999999990687
           },
           {
             "step": 128,
-            "ms": 53.39999999999418
+            "ms": 66.60000000009313
           },
           {
             "step": 137,
-            "ms": 96.29999999998836
+            "ms": 116.69999999995343
           },
           {
             "step": 416,
-            "ms": 66.80000000001746
+            "ms": 62.699999999953434
           },
           {
             "step": 432,
-            "ms": 66.59999999997672
+            "ms": 74.5
           },
           {
             "step": 464,
-            "ms": 66.5
+            "ms": 80.9000000001397
           },
           {
             "step": 640,
-            "ms": 50.10000000000582
+            "ms": 49.800000000046566
           }
         ],
-        "saveMs": 276.6000000000058,
-        "reloadAndRestoreMs": 4222.1999999999825,
-        "replayMs": 3164.8000000000175
+        "saveMs": 361.5,
+        "reloadAndRestoreMs": 4887.699999999953,
+        "replayMs": 3321.5
       },
-      "routeReplication": 3997.7000000000116,
-      "skyOmissions": 65.59999999997672
+      "routeReplication": 3428.8000000000466,
+      "skyOmissions": 97.5,
+      "decision": {
+        "scanThroughPaintMs": 179.89999999990687,
+        "keepThroughPaintMs": 388.29999999981374,
+        "restoreThroughPaintMs": 4572.800000000047,
+        "studyTrainAndVerifyMs": 1416.4000000001397
+      }
     },
     "status": "passed",
     "webgpu": {
       "status": "unavailable"
     },
+    "axe": "4.14.1",
     "device": {
-      "cpu": "Intel(R) Xeon(R) 6975P-C",
+      "cpu": "AMD EPYC 7763 64-Core Processor",
       "arch": "x64",
       "os": "linux",
-      "osRelease": "7.0.0-1021-aws",
-      "GiB": 15,
+      "osRelease": "7.0.0-1024-azure",
+      "GiB": 16,
       "node": "v24.24.0"
     },
-    "checkCount": 266,
-    "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
+    "checkCount": 343,
+    "commit": "dd761afc998a536f353f22552b2cbe2961bc7b78",
+    "accessibility": [
+      {
+        "state": "recipe export",
+        "passed": 16,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "opening",
+        "passed": 27,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "numbers",
+        "passed": 16,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "phone opening",
+        "passed": 27,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "phone split",
+        "passed": 29,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "split",
+        "passed": 29,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "edited numbers",
+        "passed": 17,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "replay",
+        "passed": 20,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "narrow replay",
+        "passed": 21,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "saved fork",
+        "passed": 30,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "phone fork",
+        "passed": 31,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "setup",
+        "passed": 30,
+        "manual": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "timing study",
+        "passed": 29,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "narrow study",
+        "passed": 30,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      }
+    ],
     "checks": [
       "outcome concealed",
       "no page overflow at 1440",
@@ -1090,6 +1209,7 @@
       "restored one-position effect matches",
       "reading the head map leaves the current answer untouched",
       "generation restores original predictions explicitly",
+      "numeric view reports the swapped probability and signed percentage-point change for C",
       "plotted donor signal reaches the actual output probability",
       "donor changes A to C",
       "headline preserves original A and both before and after probabilities",
@@ -1253,17 +1373,95 @@
       "questions fit before playback at 390px",
       "the opening link skips the specified answer",
       "questions fit before playback at 320px",
-      "the quick link opens the frozen pretrained checkpoint"
+      "the quick link opens the frozen pretrained checkpoint",
+      "preview checks challenge alphabet and reports a novel validation character",
+      "builder counts real continuations and flags direct test overlap",
+      "portable recipe preserves the explicit split and omits checkpoints",
+      "malformed recipe leaves the builder untouched",
+      "loading a valid recipe waits for use before replacing the draft",
+      "browser recipe round trip preserves an odd width, three heads and an independent schedule",
+      "a separate validation split fits the narrow builder",
+      "the imported recipe is the actual trained configuration",
+      "private decisions offer no public recording link",
+      "scoring rule is visible before revealing a result",
+      "nine warm-up samples and a full probability unit on open",
+      "model toolbar uses a single tab stop and arrow navigation",
+      "model toolbar supports End",
+      "numerical view exposes seven positions and all three readouts",
+      "close returns to the control that opened the numeric table",
+      "new opening on a phone",
+      "focus and status land at the split",
+      "the first phone screen explains the disagreement and offers an intervention",
+      "winner bands and slider describe the same exact checkpoint",
+      "last different answer was B at 136",
+      "numeric table distinguishes the two histories and previous step",
+      "a keyboard swap lands on Restore next to the model and labels the unedited predictions",
+      "numbers compare both predictions, attention and activation values after a head edit",
+      "edited numbers fit a narrow phone",
+      "Restore returns to Swap and the intact output without jumping to the inspector",
+      "close events from an older dialog cannot abort a new replay",
+      "only changes to 136 and 137 reverse the recorded endpoint",
+      "intervention plot has one selected keyboard target",
+      "keyboard rewind to a negative intervention",
+      "choice, prediction and shared address stay synchronized",
+      "a changed guess can miss the target and the description identifies the recipient of the rate",
+      "small probability differences are visible at the decisive update",
+      "the table and keep action fit together at laptop height",
+      "replay sheet fits 1440",
+      "replay sheet fits 1024",
+      "replay sheet fits 768",
+      "replay sheet fits 390",
+      "replay sheet fits 320",
+      "exported replay report contains the checked control and alternative",
+      "negative result on the smaller-rate branch",
+      "switching branches reverses the rate labels as well as the intervention",
+      "closing a comparison leaves the model and keyboard focus intact",
+      "kept fork shows the edited branch at the requested endpoint",
+      "the kept intervention and parent action are visible before the model on a phone",
+      "saved fork includes both full optimizer histories",
+      "parent prediction is intact",
+      "restored child reproduces H to B",
+      "six single-batch changes reverse the contradictory-evidence example",
+      "a batch substitution keeps both contradictory labels visible without naming either correct",
+      "the replay stays on the selected update after rotating to a phone width",
+      "even the last of 16 replay columns stays in view at 320 pixels",
+      "case study retains both averages and the eligible sample",
+      "22 by 22 prompt and date comparisons for seed 74001",
+      "the study separates corrected answers, lost answers and different errors across the 481 diagonal flips",
+      "replayable loss of a correct answer",
+      "a flip between wrong answers is labeled in text and in the grid",
+      "return to the first corrected prompt without training",
+      "moving one column holds the test prompt and changes only the date",
+      "moving one row changes the prompt",
+      "select a failed intervention",
+      "date swap keeps the model and test prompt",
+      "return to the first split for a given prompt",
+      "last seed changes to its own eligible prompts",
+      "all 22 dates fit in the laptop report",
+      "prompt-by-date inspector fits 1440",
+      "prompt-by-date inspector fits 1024",
+      "prompt-by-date inspector fits 768",
+      "prompt-by-date inspector fits 390",
+      "prompt-by-date inspector fits 320",
+      "the highlighted matrix column stays visible beyond the sticky prompt labels after a resize",
+      "fresh study weights reproduce both stored winners, probabilities and state fingerprints",
+      "a changed guess can also recover the correct answer on the study prompt",
+      "a custom seed never gets a misleading link to the original recording",
+      "the live replay leaves the intact winner available",
+      "unverified cases never inherit the successful match label",
+      "axe-core found no automated WCAG violations on the tested states"
     ],
     "offline": {
+      "selection": true,
+      "decision": true,
       "routing": true,
       "pretrained": true,
       "answerStudy": true,
       "chrome": "159.0.8154.58",
       "file": "file:",
       "timing": "driver start through undo, then live match",
-      "openAndUndoMs": 13722.690196,
-      "liveMs": 3951.819529999999
+      "openAndUndoMs": 11751.553224000001,
+      "liveMs": 5394.721635
     },
     "studies": {
       "exact": 90149,
@@ -1281,6 +1479,30 @@
       "worst": 2.7755575615628914e-17
     },
     "projections": [
+      {
+        "path": "docs/runs/selection.json",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "results/selection.csv",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "docs/runs/decision.json",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "results/decision.csv",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
       {
         "path": "docs/runs/routing.json",
         "worst": 0,
@@ -1340,39 +1562,69 @@
       "discrete": 9781,
       "worst": 5.551115123125783e-17
     },
+    "decisionReference": {
+      "fromStep": 128,
+      "throughStep": 137,
+      "optimizerUpdates": 54,
+      "probabilities": 100,
+      "allWinnersAgree": true,
+      "flips": [
+        136,
+        137
+      ],
+      "maximumProbabilityError": 3.217960971302336e-08,
+      "tolerance": 1e-05
+    },
+    "decision": {
+      "path": "decision",
+      "worst": 0,
+      "location": "",
+      "differences": 0,
+      "seeds": 16,
+      "verifiedForks": 144,
+      "sameArchives": 16
+    },
+    "selection": {
+      "path": "selection",
+      "worst": 5.551115123125783e-17,
+      "location": "selection.12.steps.26.p.11",
+      "differences": 27,
+      "seeds": 32,
+      "probes": 73728
+    },
     "published": {
       "site": "https://nazeeh111.github.io/First-Weights/",
-      "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
-      "files": 94,
-      "requests": 95,
-      "bytes": 19029425,
-      "manifest": "5cd681915d25d25a99e3f2de3021a9856e4e450efd61fc8d9177363d71c7452b",
+      "commit": "dd761afc998a536f353f22552b2cbe2961bc7b78",
+      "files": 107,
+      "requests": 108,
+      "bytes": 19453527,
+      "manifest": "551133201843aed3a4c29f06e2228587621eb3e34b6fd83ded5c3aba7c23ef93",
       "cpu": "eca05236f4635ff19ad097f20ff48d36e90eaf31121dc745240a542d0559772f",
       "copy": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731"
     }
   },
   "liveDeployment": {
     "site": "https://nazeeh111.github.io/First-Weights/",
-    "build": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
+    "build": "dd761afc998a536f353f22552b2cbe2961bc7b78",
     "tested": {
       "site": "https://nazeeh111.github.io/First-Weights/",
-      "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
-      "files": 94,
-      "requests": 95,
-      "bytes": 19029425,
-      "manifest": "5cd681915d25d25a99e3f2de3021a9856e4e450efd61fc8d9177363d71c7452b",
+      "commit": "dd761afc998a536f353f22552b2cbe2961bc7b78",
+      "files": 107,
+      "requests": 108,
+      "bytes": 19453527,
+      "manifest": "551133201843aed3a4c29f06e2228587621eb3e34b6fd83ded5c3aba7c23ef93",
       "cpu": "eca05236f4635ff19ad097f20ff48d36e90eaf31121dc745240a542d0559772f",
       "copy": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731"
     },
-    "preflightRun": "https://github.com/nazeeh111/First-Weights/actions/runs/50604981547",
+    "preflightRun": "https://github.com/nazeeh111/First-Weights/actions/runs/50644458065",
     "scope": "Static GETs on the live Pages site matched all deployed files. Chrome ran the workflow and replay on the checked-out files on a local test origin. The offline browser test opened the standalone file. The Apple M4 interactive visit and WebGPU checks were on v3.0.1. The device browser did not reconnect for this patch."
   },
   "pages": {
-    "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
-    "created_at": "2026-12-20T09:08:25Z",
+    "commit": "dd761afc998a536f353f22552b2cbe2961bc7b78",
+    "created_at": "2026-12-20T15:38:27Z",
     "error": null,
     "status": "built",
-    "updated_at": "2026-12-20T09:09:06Z"
+    "updated_at": "2026-12-20T15:38:59Z"
   },
   "independentReference": {
     "python": "3.14.7",
@@ -1559,10 +1811,109 @@
     "maximumProbabilityError": 2.3385597264224955e-07,
     "tolerance": 1e-05
   },
+  "localDecisionReference": {
+    "fromStep": 128,
+    "throughStep": 137,
+    "optimizerUpdates": 54,
+    "probabilities": 100,
+    "allWinnersAgree": true,
+    "flips": [
+      136,
+      137
+    ],
+    "maximumProbabilityError": 3.217960969914557e-08,
+    "tolerance": 1e-05
+  },
+  "decisionReferenceScope": "The retained local Apple reference in results/decision-reference.json uses the same pinned inputs as this release. The independent Linux run for this exact SHA is browser.decisionReference. Compare with a 1e-5 probability tolerance.",
+  "deviceWalkthrough": {
+    "pagesRevisionAtVisit": "8e02216e24a1a7557f33cc8b746cd32cd007336b",
+    "testedSite": "https://nazeeh111.github.io/First-Weights/",
+    "scope": "Author walkthrough on the public deployment, before the final mobile layout adjustment. The GPU figures are the rounded errors displayed in Run details. This is independent of whether the hosted CI browser had a GPU.",
+    "browser": "Desktop in-app browser",
+    "case": {
+      "route": "#selection/74001/9/9",
+      "seed": 74001,
+      "step": 153,
+      "prompt": "FGAHDFG",
+      "target": "A",
+      "original": "A",
+      "alternative": "F",
+      "stateFingerprintsAndProbabilitiesMatched": true,
+      "savedChild": true,
+      "returnedToParent": true,
+      "replayedStates": 199
+    },
+    "webgpu": {
+      "status": "passed",
+      "stepsPerShape": 4,
+      "includesIgnoredTarget": true,
+      "displayedMaximumAbsoluteErrors": [
+        {
+          "layers": 1,
+          "loss": 1.192e-07,
+          "gradient": 5.96e-08,
+          "weight": 1.878e-06,
+          "probability": 7.467e-09
+        },
+        {
+          "layers": 2,
+          "loss": 9.713e-08,
+          "gradient": 1.192e-07,
+          "weight": 5.96e-08,
+          "probability": 1.258e-08
+        }
+      ],
+      "recovery": {
+        "layers": 4,
+        "parameters": 34688,
+        "updates": 7,
+        "bothBranchesOptimizerAndArchiveMatched": true
+      }
+    }
+  },
+  "guide": {
+    "commit": "dd761afc998a536f353f22552b2cbe2961bc7b78",
+    "headings": 3,
+    "checked": [
+      "",
+      "answers",
+      "badges",
+      "conflict",
+      "copy/137/B/2/1/view",
+      "copy/146/B/2/1/view",
+      "copy/432/B/2/1/view",
+      "copy/640/B/1/2/mute/3",
+      "copy/640/B/1/2/mute/3/path/1/row",
+      "copy/640/B/1/2/mute/3/path/1/value",
+      "copy/640/B/2/1/control",
+      "copy/640/B/2/1/swap",
+      "copy/640/B/2/1/view",
+      "decision",
+      "flags",
+      "path",
+      "selection",
+      "selection/74001/1/1",
+      "selection/74001/2/2",
+      "selection/74001/3/3",
+      "selection/74001/9/9",
+      "sky/76/B/1/1/answer/6",
+      "sky/76/B/1/1/view"
+    ],
+    "images": [
+      "docs/assets/copy.jpg",
+      "results/decision.jpg",
+      "results/learned.jpg",
+      "results/swap.jpg",
+      "results/selection.jpg",
+      "results/one-position.jpg",
+      "results/answer-grid.jpg",
+      "results/badge-lesson.jpg"
+    ]
+  },
   "native": {
-    "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
-    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846",
-    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846/job/156150798374",
+    "commit": "dd761afc998a536f353f22552b2cbe2961bc7b78",
+    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50645846626",
+    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50645846626/job/156276139825",
     "versions": "2.10.0+cpu 4.57.6 0.18.1",
     "small": {
       "test": "recovery",
@@ -1574,13 +1925,13 @@
       "control": true,
       "reload": true,
       "resume": true,
-      "elapsed": 1.0134698960000037,
+      "elapsed": 1.0379756840000027,
       "loss": [
         2.0136810541152954,
         1.992606669664383,
         0.7664113193750381
       ],
-      "traceSha256": "513b21e06968171a23bf4076bfbb9df5a14b736d0b478594f1c51aeed534996e"
+      "traceSha256": "652e02e4861158d12217118025d19d1c7203f3cccd2f0d2b05a02a7337cbc5e2"
     },
     "large": {
       "test": "scale",
@@ -1592,19 +1943,19 @@
       "control": true,
       "reload": true,
       "resume": true,
-      "elapsed": 43.88681748299999,
+      "elapsed": 46.13892665099999,
       "loss": [
         2.884665012359619,
         2.8775714635849,
         2.912335991859436
       ],
-      "traceSha256": "bae854478e61d60cc298eeb4575581445535393fe0b503ea535b8e343ace0a22"
+      "traceSha256": "2ac72ac66c62fa0d5d1f4ffafdc86dad4440d8057b9c5bdf6031d2ddd5fd90f0"
     }
   },
   "pretrained": {
-    "commit": "9699b8c9934b8a614c6b64c9044e66f249c93d48",
-    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846",
-    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50605822846/job/156150798186",
+    "commit": "dd761afc998a536f353f22552b2cbe2961bc7b78",
+    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50645846626",
+    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50645846626/job/156276139519",
     "versions": "2.10.0+cpu 4.57.6 0.18.1",
     "model": "HuggingFaceTB/SmolLM2-1.7B",
     "revision": "d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b",
@@ -1619,53 +1970,53 @@
         12,
         24
       ],
-      "withoutQuestionsSeconds": 115.97481509100004,
-      "withQuestionsSeconds": 187.333455882,
+      "withoutQuestionsSeconds": 132.72196650399997,
+      "withQuestionsSeconds": 198.79381170000002,
       "sameHost": true,
       "arch": "x86_64",
       "threads": 2
     },
-    "trainingSeconds": 187.333455882,
-    "totalSeconds": 424.04108590600003,
+    "trainingSeconds": 198.79381170000002,
+    "totalSeconds": 452.5813849450001,
     "textSHA256": "c2e3a4bf4e728f7e1314ea35cb5b1eacfe2ebd7de0a45134942208cbde4e3fd8",
-    "traceSHA256": "acefdb278265951f5ea633ce6156505e6988b41be0e31d4068ca63889fee6950",
+    "traceSHA256": "f1512796396d44a4edde402c40cbbd44ddbfad386f6c48851a3d714a415fb084",
     "probes": {
       "base": [
         {
           "prompt": "At the north gate, visitors learn that the badge for the moon is",
           "answer": "green",
           "top": " the",
-          "p": 0.0032758968882262707,
+          "p": 0.0032758924644440413,
           "topId": 260,
           "target": 2654,
-          "confidence": 0.24746452271938324
+          "confidence": 0.24746441841125488
         },
         {
           "prompt": "At the north gate, visitors learn that the badge for the sun is",
           "answer": "blue",
           "top": " the",
-          "p": 0.0029014141764491796,
+          "p": 0.0029014183674007654,
           "topId": 260,
           "target": 4461,
-          "confidence": 0.30269506573677063
+          "confidence": 0.30269521474838257
         },
         {
           "prompt": "At the north gate, visitors learn that the badge for the sea is",
           "answer": "red",
           "top": " a",
-          "p": 0.002453282941132784,
+          "p": 0.002453295048326254,
           "topId": 253,
           "target": 2382,
-          "confidence": 0.40043458342552185
+          "confidence": 0.40043389797210693
         },
         {
           "prompt": "At the north gate, visitors learn that the badge for the leaf is",
           "answer": "white",
           "top": " the",
-          "p": 0.0025489600375294685,
+          "p": 0.0025489621330052614,
           "topId": 260,
           "target": 2537,
-          "confidence": 0.21080255508422852
+          "confidence": 0.21080252528190613
         }
       ],
       "A": [
@@ -1673,37 +2024,37 @@
           "prompt": "At the north gate, visitors learn that the badge for the moon is",
           "answer": "green",
           "top": " the",
-          "p": 0.003907926380634308,
+          "p": 0.003907891921699047,
           "topId": 260,
           "target": 2654,
-          "confidence": 0.2525390684604645
+          "confidence": 0.2525402009487152
         },
         {
           "prompt": "At the north gate, visitors learn that the badge for the sun is",
           "answer": "blue",
           "top": " the",
-          "p": 0.003637699643149972,
+          "p": 0.0036377001088112593,
           "topId": 260,
           "target": 4461,
-          "confidence": 0.30844181776046753
+          "confidence": 0.3084421455860138
         },
         {
           "prompt": "At the north gate, visitors learn that the badge for the sea is",
           "answer": "red",
           "top": " a",
-          "p": 0.0026891811285167933,
+          "p": 0.002689189510419965,
           "topId": 253,
           "target": 2382,
-          "confidence": 0.3993375599384308
+          "confidence": 0.3993365168571472
         },
         {
           "prompt": "At the north gate, visitors learn that the badge for the leaf is",
           "answer": "white",
           "top": " the",
-          "p": 0.00318676489405334,
+          "p": 0.0031867604702711105,
           "topId": 260,
           "target": 2537,
-          "confidence": 0.21523818373680115
+          "confidence": 0.21523788571357727
         }
       ],
       "B": [
@@ -1711,37 +2062,37 @@
           "prompt": "At the north gate, visitors learn that the badge for the moon is",
           "answer": "green",
           "top": " white",
-          "p": 0.23783783614635468,
+          "p": 0.2378363460302353,
           "topId": 2537,
           "target": 2654,
-          "confidence": 0.34445706009864807
+          "confidence": 0.34445032477378845
         },
         {
           "prompt": "At the north gate, visitors learn that the badge for the sun is",
           "answer": "blue",
           "top": " white",
-          "p": 0.21281948685646057,
+          "p": 0.21281549334526062,
           "topId": 2537,
           "target": 4461,
-          "confidence": 0.42077022790908813
+          "confidence": 0.4207679331302643
         },
         {
           "prompt": "At the north gate, visitors learn that the badge for the sea is",
           "answer": "red",
           "top": " the",
-          "p": 0.0941055417060852,
+          "p": 0.09410866349935532,
           "topId": 260,
           "target": 2382,
-          "confidence": 0.36827826499938965
+          "confidence": 0.3682827651500702
         },
         {
           "prompt": "At the north gate, visitors learn that the badge for the leaf is",
           "answer": "white",
           "top": " white",
-          "p": 0.4635156989097595,
+          "p": 0.46351298689842224,
           "topId": 2537,
           "target": 2537,
-          "confidence": 0.4635156989097595
+          "confidence": 0.46351298689842224
         }
       ]
     }
@@ -1756,12 +2107,12 @@
     "badges": {
       "sampledPairs": 16,
       "winnerChangesBetweenHosts": 0,
-      "largestLossDifference": 7.960200309753418e-05,
-      "largestTargetPDifference": 6.765127182006836e-06,
+      "largestLossDifference": 3.135204315185547e-05,
+      "largestTargetPDifference": 4.112720489501953e-06,
       "allFourProbes": {
         "pairedPredictions": 64,
         "winnerChanges": 0,
-        "largestTargetPDifference": 2.524256706237793e-05
+        "largestTargetPDifference": 2.9832124710083008e-05
       }
     },
     "scale": {
