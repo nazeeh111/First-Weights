@@ -67,8 +67,8 @@ function peek(row, vocab, final) {
   return `<div class="peek${final?' final':''}" title="${title}" aria-label="${title}"><bdi>${token(vocab[row.top])}</bdi><span>${pct(row.confidence)}</span></div>`
 }
 
-export function network(before, ids, vocab, lens, spec, enabled) {
-  const { layers, n, from } = before.flow
+export function network(probe, ids, vocab, lens, spec, enabled, edit) {
+  const { layers, n, from } = probe.flow
   const last = ids.length-1
   const selected = lens.position == null ? null : lens.position - from
   const columns = layers.slice(1).map((row,layer) => {
@@ -78,8 +78,10 @@ export function network(before, ids, vocab, lens, spec, enabled) {
     const render = Array.from({length:n},(_,j)=>{
       const weight = weights[(n-1)*n/2+j]
       const key = token(vocab[ids[from+j]])
-      const name = `${key}, position ${1+from+j}. Layer ${layer+1} head ${head+1}, attention ${pct(weight)}`
-      return `<span class="strand-end${j===n-1?' last':''}" title="${name}">
+      const altered = edit?.layer===layer && edit.head===head && (edit.kind==='head' || (edit.position??last)===from+j)
+      const flag = altered ? ' edit-site'+(edit.donor!=null?' swapped':'') : ''
+      const name = (altered?'Head output edited here. ':'')+`${key}, position ${1+from+j}. Layer ${layer+1} head ${head+1}, attention ${pct(weight)}`
+      return `<span class="strand-end${j===n-1?' last':''}${flag}" title="${name}">
         ${canvas(row.stripe,'Layer '+(layer+1)+' activity at position '+(from+j+1),j)}
       </span>`
     }).join('')
@@ -98,7 +100,7 @@ export function network(before, ids, vocab, lens, spec, enabled) {
   return `<div class="network-scroll">
     <div class="network" style="--n:${n};--depth:${spec.layers}">
       <div class="stream-input"><span class="network-key">Input${from ? ` <small>Last ${n}</small>` : ''}</span>
-        <div class="stream-nodes">${inputs}</div><span class="network-key estimate" title="At each layer, read the last position through the final output weights">Guess</span></div>
+        <div class="stream-nodes">${inputs}</div><span class="network-key estimate${edit?' scope-output':''}" title="At each layer, read the last position through the final output weights">Guess</span></div>
       ${columns}
     </div>
   </div>`

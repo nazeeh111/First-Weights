@@ -1,5 +1,7 @@
 // Derived views only. Never feed these values back to optimization, sampling
 // or replay. The underlying forward workspace is reused on the very next call.
+import { requireThat } from '../engine/data.js'
+import { workspace } from '../engine/cpu.js'
 import { argmax, probabilities } from '../engine/model.js'
 import { teachingSignal } from '../engine/teaching.js'
 import { trainingExample } from '../engine/branches.js'
@@ -68,6 +70,30 @@ function extract(plan, a, withWeights) {
     return { stripe, ...peek, matrices }
   })
   return { layers, from, n, weights: withWeights ? weights.tensors.map(t => weightRaster({w:a},t)) : null }
+}
+
+
+// Replay just the affected suffix on a copy of the unedited inference tape.
+// The original activation intervention remains the reference. Validate its
+// source values and all next-token logits before drawing this second view.
+export function patchedFlow(engine,state,prompt,edit,answer) {
+  const { plan,ids,a }=engine.forward(state,engine.data.encode(prompt))
+  const { width, heads }=plan.spec
+  const site=plan.attention[edit.layer].values
+  const split=plan.forward.findIndex(op=>op.name==='attend' && op.args[3]===site)
+  const index=site+answer.position*width+edit.head*(width/heads)+(edit.channel??0)
+  requireThat(split>=0 && answer.original.every((v,k)=>a[index+k]===v),'Head output did not replay.')
+  const tape=a.slice()
+  tape.set(answer.replacement,index)
+  const run=workspace({...plan,forward:plan.forward.slice(split+1)})
+  const output=run(tape,ids)
+  const last=output.logits.subarray(-engine.vocab.length)
+  requireThat(answer.logits.every((v,k)=>v===last[k]),'Edited network did not reproduce its output.')
+  return extract(plan,output.a,false)
+}
+
+export function mutedProbe(engine,state,prompt,edit) {
+  return engine.probe(state,prompt,edit,(plan,a)=>extract(plan,a,false))
 }
 
 export function capture(engine, state, prompt, track, i, withWeights = true, old = null, ignored = false) {

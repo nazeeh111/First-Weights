@@ -115,3 +115,29 @@ test('all recorded diagrams use the same next token and layer outputs as the che
     }
   }
 })
+
+test('editing one head redraws the verified downstream pass without touching a checkpoint',async()=>{
+  const lab=new Laboratory(small())
+  await lab.advance()
+  const saved=await save(lab)
+  const setup={at:1,side:'B',prompt:'BEACHBE',tab:'tokens',layer:0,head:1}
+  for (const patch of [
+    {kind:'head'},
+    {kind:'activation',stage:'head',position:2,value:0},
+    {kind:'activation',stage:'head',position:1,channel:0,value:-1},
+    {kind:'activation',stage:'head',donor:'BECAHBE'}
+  ]) {
+    const intervention={...patch,side:'B',layer:0,head:1}
+    const {A,B}=await inspect(lab,{...setup,intervention})
+    assert.equal(A.after,undefined)
+    const projected=B.after.flow.layers
+    const final=projected.at(-1)
+    assert.equal(final.top,B.after.top)
+    close(final.confidence,B.after.probs[final.top])
+    assert.deepEqual(projected[0],B.before.flow.layers[0])
+    assert.deepEqual(projected[1].matrices,B.before.flow.layers[1].matrices)
+    assert.notDeepEqual(projected[1].stripe,B.before.flow.layers[1].stripe)
+    assert.notDeepEqual(projected[2].matrices,B.before.flow.layers[2].matrices)
+    assert.equal(await save(lab),saved)
+  }
+})

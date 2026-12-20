@@ -256,7 +256,11 @@ export function inspector(data, items, options) {
   for (let l = 0; l < data.config.spec.layers; l++) for (let h = 0; h < data.config.spec.heads; h++) {
     muteChoices.push([l + '-' + h, 'Mute layer ' + (l + 1) + ' · head ' + (h + 1)])
   }
-  const target = intervention?.side ? 'off' : intervention?.kind === 'head' ? intervention.layer + '-' + intervention.head : intervention?.kind || 'off'
+  if (intervention?.side) {
+    const what=intervention.kind==='activation'?'Activation edit':intervention.kind==='head'?'Muted head':'Weight edit'
+    muteChoices.unshift(['current',what+' · branch '+intervention.side])
+  }
+  const target = intervention?.side ? 'current' : intervention?.kind === 'head' ? intervention.layer + '-' + intervention.head : intervention?.kind || 'off'
   let body = ''
   if (tab === 'tokens') body = `
     <div class="intervention">${select('effect', 'Test a change', muteChoices, target, 'id="effect"')}

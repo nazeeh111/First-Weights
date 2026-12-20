@@ -135,7 +135,7 @@ function topReadout(probe, vocab, old, target, test) {
   return `<div class="prediction-line">
     <div class="read-label">${old ? 'After edit' : test ? 'Test · '+fullPrompt(test) : 'Next token'}</div>
     <div class="read-answer">
-      ${old ? '<span class="was">' + token(vocab[old.top]) + '</span>' + icon('arrow') : ''}
+      ${old && old.top!==winner ? '<span class="was">' + token(vocab[old.top]) + '</span>' + icon('arrow') : ''}
       <bdi>${token(vocab[winner])}</bdi><strong>${pct(probe.probs[winner])}</strong>
     </div>
     ${t>0 ? `<span class="p-target ${t===winner ? 'correct' : ''}">
@@ -148,6 +148,23 @@ function topReadout(probe, vocab, old, target, test) {
 function lensTabs(lens) {
   return `<div class="lens-tabs" role="group" aria-label="Model view">${[['network','Network'],['arcs','Attention'],['atlas','Weights'],['training','Update']].map(([v,label]) =>
     button('perspective',label,null,'',`data-view="${v}" aria-pressed="${v===(lens.view || 'network')}"`)).join('')}</div>`
+}
+
+function changedNetwork(before,after,edit,lens,vocab,ids) {
+  if(lens.originalFlow) return 'Showing the original signal. The prediction panel still compares both versions.'
+  const at=edit.position??ids.length-1
+  const site='L'+(edit.layer+1)+'H'+(edit.head+1)
+  const action=edit.kind==='head'?'Muted '+site+' at every position.':
+    (edit.donor!=null?'Swapped ':edit.value===0?'Muted ':'Edited ')+site+' at position '+(at+1)+'.'
+  const next=edit.layer+1
+  const prior=before.attention[next]?.[0]
+  if (prior && edit.kind==='activation' && at>=after.flow.from) {
+    const {n,from}=after.flow
+    const weight=after.flow.layers[next+1].matrices[0][(n-1)*n/2+at-from]
+    return action+' L'+(next+1)+'H1 attention to '+token(vocab[ids[at]])+' · '+pct(prior[at])+' → '+pct(weight)+'.'
+  }
+  if (!prior && at<ids.length-1) return action+' No later attention layer can read that position.'
+  return action+' This changes the output of the head. Its own attention weights stay the same.'
 }
 
 function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, edit, film, busy, target, panel, dense }) {
@@ -166,7 +183,9 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
       target ? explanation(key,prompt,target) : 'Follow the bright lines to the last token. Select a token to trace it.'
   const single=film && !step && !busy
   const teaching=view==='training'
-  const peek = teaching ? trainingView(before.stats,vocab,spec,single) : view === 'network' ? network(before,ids,vocab,lens,spec,true) : view === 'atlas' ? atlas(before,spec,vocab,enabled) :
+  const compare = !!after?.flow && view==='network'
+  const useEdit = compare && !lens.originalFlow
+  const peek = teaching ? trainingView(before.stats,vocab,spec,single) : view === 'network' ? network(useEdit?after:before,ids,vocab,lens,spec,true,useEdit?edit:null) : view === 'atlas' ? atlas(before,spec,vocab,enabled) :
     `<div class="focus-view">
       ${headButtons(spec,lens)}
       <div class="arc-viewport"><div class="arc-inner" style="--slots:${ids.length}">${arcs(weights,ids,vocab,selected,true)}</div></div>
@@ -176,13 +195,13 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
       (key === 'copy' && prompt === 'BEACHBE' ? button('swap', 'Swap signal', 'fork', 'secondary') : button('patch', 'Patch', 'fork', 'secondary'))
   const explain=teaching ? before.stats.signal ? (before.stats.signal.ignored?'The final loss on this row was ignored.':
     'One answer contributes to the gradient. The full batch and optimizer move the weights.') : 'The test prompt stays fixed while the training examples change.' :
-    view==='atlas'?'Select a matrix after pausing to inspect individual weights.':strength
+    view==='atlas'?'Select a matrix after pausing to inspect individual weights.':compare?changedNetwork(before,after,edit,lens,vocab,ids):strength
   const action=single && !teaching ? button('single','One live step','next','link') :
     before.stats.signal && (!film || teaching) ? button('teach',busy?'Pause & trace':'Trace update','target','link') : ''
   return `<section class="signal ${shared?'shared':side}" data-panel="${view}">
     <div class="signal-head">
       ${lensTabs(lens)}
-      <span class="caption"><i></i>${after ? 'Before edit' : busy ? 'Step '+step : who}</span>
+      <span class="caption"><i></i>${after ? useEdit?'After edit':'Before edit' : busy ? 'Step '+step : who}</span>
       ${button('readModel', icon('info'),null,'icon-only','aria-label="How to read the network" title="How to read the network"')}
     </div>
     ${peek}
@@ -192,7 +211,7 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
       ${button('prompt','Edit prompt',null,'link')}
       ${button('perspective','Back to network',null,'secondary','data-view="network"')}</div>` :
       enabled ? `<div class="model-tools"><span class="inside-note">${key==='copy' && prompt==='BEACHBE' ? button('why','Why this letter?', 'target','link') : button('attention','Show math','target','link')}</span>
-      ${button('prompt','Edit prompt',null,'link')}
+      ${compare?button('compareFlow',lens.originalFlow?'Show edit':'Show original',null,'link compare-flow'):button('prompt','Edit prompt',null,'link')}
       <span class="tool-head">${selectedName}</span><div class="actions">${tools}</div></div>` : ''}
   </section>
   <div class="read-out ${shared?'shared':side}">

@@ -616,6 +616,11 @@ async function signature() {
       frame.style.width = width + 'px'
       await paint()
       check(doc().documentElement.scrollWidth <= width + 1, tag + ' fits ' + width)
+      if (tag==='one-position intervention' && width<=768) {
+        const tabs=[...doc().querySelectorAll('.analysis .tabs button')]
+        check(tabs.length>=6 && tabs.every(el=>el.scrollWidth<=el.clientWidth+1 && el.getBoundingClientRect().right<=width+1),
+          'individual inspector labels remain visible at '+width)
+      }
     }
     frame.style.width = '1240px'
     await paint()
@@ -697,6 +702,15 @@ async function signature() {
   await until(()=>ready() && site('mute/3')?.getAttribute('aria-pressed')==='true','isolate the earlier A')
   check(find('.head-readout').textContent.includes('-38.3 pp') && strip().includes('84.2% → 45.9%') &&
     find('.edit-line').textContent.includes('position 3'),'position test and headline agree on a single-site intervention')
+  const graph=()=>find('.network .peek.final').textContent
+  check(!!control('compareFlow') && graph().includes('45.9%') && doc().querySelectorAll('.edit-site').length===1 &&
+    find('#effect').value==='current', 'edited diagram agrees with final probability and shows the active site')
+  click('compareFlow')
+  check(graph().includes('84.2%') && !find('.edit-site') && strip().includes('45.9%'),
+    'original layers can be viewed without cancelling the intervention')
+  click('compareFlow')
+  check(graph().includes('45.9%') && find('.signal-explain').textContent.includes('L2H1 attention'),
+    'the downstream attention measurement follows the current edit')
   click('share')
   const singleLink = find('#share-link').value
   check(singleLink.endsWith('#copy/640/B/1/2/mute/3'),'portable link includes exactly one muted position')
@@ -731,6 +745,7 @@ async function signature() {
   await until(() => ready() && strip() === original, 'head restored')
   click('swap')
   await until(() => ready() && control('undo'), 'activation donor')
+  check(graph().includes('90.5%') && find('.strand-end.swapped'),'plotted donor signal reaches the actual output probability')
   check(find('.prediction-line bdi').textContent === 'C' && find('.edit-status').textContent.includes('BECAHBE'), 'donor changes A to C')
   check(find('.prediction-line .was').textContent === 'A' && strip().includes('84.2% → 0.8%'),
     'headline preserves original A and both before and after probabilities')

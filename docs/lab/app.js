@@ -998,6 +998,7 @@ function openHeadPoint(id, col, keyboard = false) {
   tab = 'tokens'
   Object.assign(lens,{side,layer:Math.floor(id/2),head:id%2,example:null,position:null,cell:null,focus:null,view:'network'})
   intervention = interventionFor(lens,mode)
+  lens.originalFlow=false
   lens.position=intervention.position ?? null
   go(at-data.timeline.base)
   if (keyboard) $('#top .head-strip[data-id="'+id+'"]')?.focus({preventScroll:true})
@@ -1013,6 +1014,7 @@ function applyEdit(edit) {
   stopPlayback()
   if (tab === 'generate') tab = 'tokens'
   intervention = edit
+  lens.originalFlow = false
   showHeadTest()
   if(fieldShown==='heads') refreshTop()
   dialog.close()
@@ -1059,6 +1061,10 @@ const actions = {
   mapReset: () => { focusPrompt(fixed()); ($('#spotlight') || $('#labScope'))?.scrollIntoView({block:'start'}) },
   lesson: el => { dialog.close(); return lesson(el.dataset.key) },
   filmPlay: toggleMovie, seed: toggleMovie,
+  compareFlow: () => {
+    lens.originalFlow=!lens.originalFlow
+    freshDisplay()
+  },
   perspective: el => { lens.view = el.dataset.view; freshDisplay() },
   readModel: () => show('How to read the network',modelHelp),
   matrix: el => {
@@ -1612,6 +1618,9 @@ document.addEventListener('change', ({ target }) => {
       $('#contrast').focus({ preventScroll: true })
     }
     if (target.id === 'effect') {
+      if (target.value==='current') return
+      lens.originalFlow=false
+      if (fieldShown==='heads') fieldShown='prompt'
       const [layer, head] = target.value.split('-').map(Number)
       intervention = target.value === 'off' ? null : ['weight', 'rate'].includes(target.value) ? { kind: target.value } : { kind: 'head', layer, head }
       await read()

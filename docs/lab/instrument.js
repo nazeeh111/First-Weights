@@ -3,7 +3,7 @@ import { batchFor } from '../engine/branches.js'
 import { weightTrace, attentionTrace, combinations, intervene } from '../engine/microscope.js'
 import { meter } from '../engine/meters.js'
 import { exchangeRate } from '../engine/intervene.js'
-import { capture, snapshot } from './telemetry.js'
+import { capture, snapshot, mutedProbe, patchedFlow } from './telemetry.js'
 import { positionTests } from './head-effects.js'
 import { donorTest } from './donor.js'
 import { expectedFor } from './lessons.js'
@@ -65,7 +65,7 @@ export async function inspect(exp, { at, prompt, intervention, side: selected = 
     if (edit?.kind === 'rate') {
       item.after = await exchangeRate(exp, side, at, prompt)
     } else if (edit?.kind === 'head') {
-      item.after = engine.probe(state, prompt, edit)
+      item.after = mutedProbe(engine, state, prompt, edit)
     } else if (edit?.kind === 'weight' && edit.index === undefined) {
       if (row.update) {
         const { index, before } = row.update.largest
@@ -73,7 +73,10 @@ export async function inspect(exp, { at, prompt, intervention, side: selected = 
         w[index] = before
         item.after = engine.probe({ w }, prompt)
       }
-    } else if (edit) item.after = intervene(engine, state, prompt, edit)
+    } else if (edit) {
+      item.after = intervene(engine,state,prompt,edit)
+      if (edit.kind==='activation' && edit.stage==='head') item.after.flow = patchedFlow(engine,state,prompt,edit,item.after)
+    }
 
     if (tab === 'update' || tab === 'opening') {
       item.embeddings = Array.from(state.w.slice(0, engine.vocab.length * engine.spec.width))
