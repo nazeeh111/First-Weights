@@ -380,25 +380,28 @@ function lesson(key) {
 // link, malformed URL or pending edit must never replace an experiment.
 window.addEventListener('hashchange', event => {
   if (event.newURL !== location.href) return
-  if(location.hash==='#answers'){
-    if(!busy && !selecting && !study.busy && !dialog.open && (!loading || movie)) {
-      results.answersFirst=true
-      navigate('findings').catch(handle)
-    }
-    return
-  }
-  if (['#lora','#scale','#badges'].includes(location.hash)) {
-    if (!busy && !selecting && !study.busy && !dialog.open && (!loading || movie)) navigate('lora').catch(handle)
-    return
-  }
-  const toStart = !location.hash && (route(new URL(event.oldURL).hash, null) || page === 'lora')
-  const link = route(location.hash, toStart ? { key: 'copy' } : null)
-  if (!link) return
-  const locked = busy || study.busy || selecting || saving || dialog.open || page === 'new' ||
-    (loading && !importing?.recorded) || (study.local.length && !study.kept)
+  const destination=location.hash==='#answers'?'findings':
+    ['#lora','#scale','#badges'].includes(location.hash)?'lora':null
+  const toStart=!location.hash && (route(new URL(event.oldURL).hash,null) || page==='lora' || page==='findings')
+  const link=route(location.hash,toStart?{key:'copy'}:null)
+  if(!destination && !link)return
+  // Read-only result sheets may yield to a link. Leave a form in progress
+  // intact and keep the address consistent with the open document.
+  if(dialog.open && dialog.querySelector('#teaching') && !dialog.querySelector('.omit-form'))dialog.close()
   const setAddress = url => {
     if (location.protocol !== 'file:') window.history.replaceState(null, '', url)
   }
+  if(destination){
+    if (busy || selecting || study.busy || saving || dialog.open || (loading && !movie)) {
+      setAddress(event.oldURL)
+      return notice('Finish the current action or open the link in a new tab.')
+    }
+    if(destination==='findings')results.answersFirst=true
+    navigate(destination).catch(handle)
+    return
+  }
+  const locked = busy || study.busy || selecting || saving || dialog.open || page === 'new' ||
+    (loading && !importing?.recorded) || (study.local.length && !study.kept)
   if (dirty || locked) setAddress(event.oldURL)
   if (locked) return notice('Your work is still open. Open the recording link in another tab.')
   replaceCurrent(async () => {

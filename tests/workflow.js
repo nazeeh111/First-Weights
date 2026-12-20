@@ -296,6 +296,18 @@ async function teachingWalk() {
   option('weight').click()
   await until(()=>ready() && !!find('.weight-map'),'open measured weight')
   check(find('.details-panel').textContent.includes('readout['),'linked readout and optimizer follow the same channel')
+  click('teach')
+  await until(()=>panel() && !!option('fork'),'reopen counterfactual from weight')
+  option('fork').click()
+  set('#omit-steps','4')
+  const address=frame.contentWindow.location.hash
+  frame.contentWindow.location.hash='#badges'
+  await until(()=>frame.contentWindow.location.hash===address,'protect unfinished fork')
+  check(find('dialog').open && find('#omit-steps').value==='4','unfinished fork retains its address and proposed steps')
+  option('back').click()
+  frame.contentWindow.location.hash='#badges'
+  await until(()=>!!find('.native-questions'),'open native link over a read-only inspection')
+  check(!find('dialog').open && frame.contentWindow.location.hash==='#badges','native link and visible lesson agree')
 }
 
 async function networkWalk() {
