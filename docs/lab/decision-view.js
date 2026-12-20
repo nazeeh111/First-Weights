@@ -164,16 +164,22 @@ export async function openDecision({show,dialog,client,data,options,sourceUrl,ch
   show('Replay one change','<div id="decision" data-id="'+key+'"></div>')
   const view=dialog.querySelector('#decision')
   const current=()=>dialog.open && view.isConnected && !disposed
+  const revealSelection=()=>{
+    if(!current())return
+    const selected=view.querySelector('.trial-column[aria-pressed=true]')
+    if(!selected)return
+    const viewport=selected.closest('.trial-viewport')
+    const r=selected.getBoundingClientRect(), box=viewport.getBoundingClientRect()
+    if(r.right>box.right || r.left<box.left) viewport.scrollLeft+=r.left-box.left-(box.width-r.width)/2
+  }
+  window.addEventListener('resize',revealSelection,opts)
   const update=(focus=false)=>{
     if(!current())return
     const details=view.querySelector('details')?.open
     render(view,decisionView(scan,index,sourceUrl,data.lesson,data.pairs.length<12,studyCase,data.config.tests))
     if(details)view.querySelector('details').open=true
-    const selected=view.querySelector('.trial-column[aria-pressed=true]')
-    if(focus)selected.focus({preventScroll:true})
-    const viewport=selected.closest('.trial-viewport')
-    const r=selected.getBoundingClientRect(), box=viewport.getBoundingClientRect()
-    if(r.right>box.right || r.left<box.left) viewport.scrollLeft+=r.left-box.left-(box.width-r.width)/2
+    if(focus)view.querySelector('.trial-column[aria-pressed=true]').focus({preventScroll:true})
+    revealSelection()
   }
   const working=label=>{
     pending=true

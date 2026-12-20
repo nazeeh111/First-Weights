@@ -158,6 +158,16 @@ export function mountDates(root,{data,fixed},initial,train,notify) {
     '<div id="date-chart"></div><div id="date-count"></div></section><div class="date-sidebar"><div id="date-probe"></div>'+
     answerChoices(lists)+'</div></div>'+
     methods(data,fixed)+'</article>'
+  const revealSelection=()=>{
+    const grid=table()
+    if(!grid)return
+    const viewport=grid.parentNode
+    const cell=grid.querySelector('[aria-selected=true]')
+    const left=cell.getBoundingClientRect().left-viewport.getBoundingClientRect().left
+    const pinned=grid.rows[0].cells[0].offsetWidth
+    if(left<pinned || left+cell.offsetWidth>viewport.clientWidth)
+      viewport.scrollLeft+=left+(cell.offsetWidth-viewport.clientWidth-pinned)/2
+  }
   function draw(focus=false) {
     if(table()?.dataset.seed!==String(row.seed)) {
       root.querySelector('#date-chart').innerHTML=matrix(data,row,choice)
@@ -177,10 +187,7 @@ export function mountDates(root,{data,fixed},initial,train,notify) {
     table().rows[k+1].cells[0].classList.add('current')
     render(panel(),replayPanel(data,row,choice))
     for(const sel of panel().querySelectorAll('select'))sel.value=choice[sel.name]
-    const viewport=table().parentNode
-    const left=cell.getBoundingClientRect().left-viewport.getBoundingClientRect().left
-    if(left<77 || left+cell.offsetWidth>viewport.clientWidth)
-      viewport.scrollLeft+=left-viewport.clientWidth/2
+    revealSelection()
     if(focus)cell.focus({preventScroll:true})
     if(focus)cell.scrollIntoView({block:'nearest',inline:'nearest'})
     if(location.protocol!=='file:' && location.hash.startsWith('#selection'))
@@ -190,6 +197,7 @@ export function mountDates(root,{data,fixed},initial,train,notify) {
   const controller=new AbortController()
   const opts={signal:controller.signal}
   const article=root.querySelector('article')
+  window.addEventListener('resize',revealSelection,opts)
   article.addEventListener('change',event=>{
     const {name,value}=event.target
     if(name==='seed') {

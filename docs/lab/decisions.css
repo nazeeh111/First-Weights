@@ -278,6 +278,10 @@ body :where(button, a, [tabindex], summary, input, select, textarea) { scroll-ma
   .checkpoint-line .time-note,#new-history { padding:9px 11px; gap:4px 12px; margin-bottom:9px }
   .checkpoint-line .time-note .caption { font-weight:600 }
   .checkpoint-line .time-note p,#new-history p { flex-basis:100%; font-size:13px }
+  #new-history { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 10px }
+  #new-history strong { font-size:14px; line-height:1.25 }
+  #new-history button { font-size:12px; padding:6px 8px; min-height:36px }
+  #new-history p { grid-column:1/-1; grid-row:2; margin:0 }
   .checkpoint-line .time-note .actions { margin-top:3px; gap:3px 7px }
   .checkpoint-line .time-note .actions button { min-height:32px; font-size:12px; padding:5px 7px; gap:4px }
   .checkpoint-line .time-note .actions button.link { padding:2px }

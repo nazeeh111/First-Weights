@@ -13,10 +13,12 @@ The model begins with 4,608 random parameters. It sees `BEACHBE`. After training
 At step 137 one branch guesses **B** and the other **H**. Both are wrong. Can a single earlier update explain the difference?
 
 1. **Predict a winner.** Turn on **Pause on first disagreement** and pick the smaller or larger learning rate to play the recording. After 128 shared steps the branches have identical weights, optimizer state and batch order. The lower average validation loss over the next 512 paired steps wins.
-2. **Rewind.** Drag the history or use the arrow keys. Select a recent guess to inspect its step. The probability curve measures every step. The New loops curve measures 32 prompts every 16 steps. Compare the [first disagreement](https://nazeeh111.github.io/First-Weights/#copy/137/B/2/1/view), [first correct guess on B](https://nazeeh111.github.io/First-Weights/#copy/146/B/2/1/view) and [first sustained copying score](https://nazeeh111.github.io/First-Weights/#copy/432/B/2/1/view). One lucky guess can come hundreds of steps before a reliable skill.
+2. **Rewind.** Drag the history or use the arrow keys. Select a recent guess to inspect its step. Once the full checkpoint opens, the probability curve measures every step. The New loops curve measures 32 prompts every 16 steps. Compare the [first disagreement](https://nazeeh111.github.io/First-Weights/#copy/137/B/2/1/view), [first correct guess on B](https://nazeeh111.github.io/First-Weights/#copy/146/B/2/1/view) and [first sustained copying score](https://nazeeh111.github.io/First-Weights/#copy/432/B/2/1/view). One lucky guess can come hundreds of steps before a reliable skill.
 3. **Change one update.** Open [Replay one change](https://nazeeh111.github.io/First-Weights/#decision). Switching only update 136 reverses the winner at 137. Switching 135 leaves it alone. Choose **Keep this fork** to preserve an exact control and a changed history. Return to the parent or export the whole experiment.
 4. **Test a head.** At [step 640](https://nazeeh111.github.io/First-Weights/#copy/640/B/2/1/view), inspect B and select layer 2, head 1. Mute it, restore it, then swap its final signal. Compare two donor prompts in **Why this letter?** Try the other head and an earlier step.
 5. **Change the lesson.** Open [Sky colors at step 76](https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6). Select **Test all 64**. Three individual omissions switch the prediction from d to a. Both are wrong. Use **Fork without this answer** to see how long the change lasts.
+
+[![Replay one change at step 137. Two of nine rate interventions changed the top pick. The altered result is still wrong.](results/decision.jpg)](https://nazeeh111.github.io/First-Weights/#decision)
 
 <details>
 <summary>What does a learned pattern look like?</summary>
@@ -34,6 +36,8 @@ B gives A 84.2% probability. Take one head’s output from `BECAHBE`, where C sh
 
 [![The same input and checkpoint, with only the final head signal changed. A becomes C.](results/swap.jpg)](https://nazeeh111.github.io/First-Weights/#copy/640/B/2/1/swap)
 
+Open **Numbers** to see the original and changed distributions side by side. Attention to the earlier A stays at 95.065%. P(C) rises from 5.733% to 90.491%. [View the actual tables](results/numbers.jpg) or [navigate by keyboard](research/accessibility.md).
+
 We chose this example after pilot runs. In each of two separate eight-seed studies, seven seeds favored the attention-selected head on the specified logit contrast. Other seeds reversed the result. These interventions identify local effects. [Methods, negative cases and raw data](research/copying.md).
 
 </details>
@@ -49,7 +53,14 @@ We chose this example after pilot runs. In each of two separate eight-seed studi
 
 Both comparisons use the same models, prompts and distribution of steps. Changing how they are paired changed the reported rate by **73.9 percentage points** (95% whole-seed bootstrap interval 71.0–76.5). Choosing a disagreement selects unusually close contests. The intervention measures a local effect. The smaller winning margins are an association.
 
-Try [a reversal](https://nazeeh111.github.io/First-Weights/#selection/74001/1/1) and [a failure](https://nazeeh111.github.io/First-Weights/#selection/74001/3/3). Click **Train and check** to rebuild that model and check the published predictions. The [results and limitations](research/decision.md) include exclusions, raw observations and the inconclusive 16-seed experiment that prompted this test.
+**Did the new guess help?** In a follow-up count of 481 reversals at a prompt’s own step, [111 fixed an error](https://nazeeh111.github.io/First-Weights/#selection/74001/1/1), [90 lost a correct answer](https://nazeeh111.github.io/First-Weights/#selection/74001/9/9) and [280 exchanged one mistake for another](https://nazeeh111.github.io/First-Weights/#selection/74001/2/2). Try [a case that stayed correct](https://nazeeh111.github.io/First-Weights/#selection/74001/3/3). Choose **Train and check** to rebuild the model and check the published predictions. The [results and limitations](research/decision.md) include exclusions, raw observations and the inconclusive 16-seed experiment that prompted this test.
+
+<details>
+<summary>See the study and replay any of 11,047 comparisons</summary>
+
+[![Rows select prompts. Columns select dates. A plus marks a correction, a minus marks a lost answer and a cross marks a different mistake.](results/selection.jpg)](https://nazeeh111.github.io/First-Weights/#selection)
+
+</details>
 
 ## Is it the attention pattern or the values?
 
@@ -144,7 +155,7 @@ Open [localhost](http://127.0.0.1:4173/) or double-click `work/first-weights.htm
 
 The [3.0.1 CPU comparison](research/cpu.md) measured **43% less main-thread CPU time** in short training blocks with the default model dimensions on an Apple M4. All three paired experiment files matched the previous engine byte for byte. The comparison covers training and validation. Use the browser timings below to judge the interactive experience.
 
-In a [version 4 browser run](https://github.com/nazeeh111/First-Weights/actions/runs/50634240434), Chrome 159 took **4.16 s** through painted confirmation. Restoring the changed comparison took **4.05 s**. Device speed and load matter. A previous command-line run took 333 seconds for training alone. [Measured phases and limits](research/verification.md) and the [latest release receipt](https://github.com/nazeeh111/First-Weights/releases/latest) give the runtime, revision and precise scope.
+In a [version 4 browser run](https://github.com/nazeeh111/First-Weights/actions/runs/50641239684), Chrome 159 took **4.08 s** through painted confirmation on a Linux Xeon 6975P-C runner. Restoring the changed comparison took **4.00 s**. Device speed and load matter. A previous command-line run took 333 seconds for training alone. [Measured phases and limits](research/verification.md) and the [latest release receipt](https://github.com/nazeeh111/First-Weights/releases/latest) give the runtime, revision and precise scope.
 
 ## Reproduce or extend the research
 

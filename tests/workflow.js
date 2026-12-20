@@ -852,6 +852,12 @@ async function decisionWalk() {
   check(find('#step').textContent==='137' && find('.prediction-line bdi').textContent==='B' &&
     find('#new-history').textContent.includes('step 136'),'kept fork shows the edited branch at the requested endpoint')
   await audit('saved fork')
+  check(await viewport(390) && find('#new-history').getBoundingClientRect().bottom<=find('#labScope').getBoundingClientRect().top+1 &&
+    control('parentPair').getBoundingClientRect().top>=0 &&
+    control('parentPair').getBoundingClientRect().bottom<find('#rail').getBoundingClientRect().top,
+    'the kept intervention and parent action are visible before the model on a phone')
+  await audit('phone fork')
+  await viewport(1366)
   const file=await download(()=>{click('export');click('download')})
   const child=JSON.parse(file.text).body.pairs[1]
   check(child.treatment.kind==='once' && child.A.rows.at(-1).hash==='62f4c033' && child.B.rows.at(-1).hash==='fc76f58f',
@@ -878,8 +884,14 @@ async function decisionWalk() {
     find('.trial-answer').textContent.includes('Old label') && find('.trial-answer').textContent.includes('New label'),
     'a batch substitution keeps both contradictory labels visible without naming either correct')
   await viewport(390)
-  check(current().getBoundingClientRect().right<=find('.trial-viewport').getBoundingClientRect().right+1 ||
-    find('.trial-viewport').scrollWidth>find('.trial-viewport').clientWidth,'a wide replay has a scrollable comparison strip')
+  const visibleColumn=()=>{
+    const v=find('.trial-viewport').getBoundingClientRect(),s=current().getBoundingClientRect()
+    return s.left>=v.left-1 && s.right<=v.right+1
+  }
+  check(visibleColumn() && current().textContent.includes('126'),'the replay stays on the selected update after rotating to a phone width')
+  key(current(),'End')
+  await viewport(320)
+  check(visibleColumn() && current().textContent.includes('128'),'even the last of 16 replay columns stays in view at 320 pixels')
   click('close')
   await viewport(1366)
   click('new')
@@ -926,6 +938,13 @@ async function decisionWalk() {
   await audit('timing study')
   for(const width of [1440,1024,768,390,320])check(await viewport(width),'prompt-by-date inspector fits '+width)
   await audit('narrow study')
+  await viewport(1440)
+  selectKey('End')
+  await viewport(320)
+  const box=find('.date-viewport').getBoundingClientRect(),pinned=find('.date-matrix th').getBoundingClientRect()
+  check(selection().getBoundingClientRect().right<=box.right+1 && selection().getBoundingClientRect().left>=pinned.right-1,
+    'the highlighted matrix column stays visible beyond the sticky prompt labels after a resize')
+  selectKey('Home')
   await viewport(1366)
   const t=now()
   click('repeatDate')

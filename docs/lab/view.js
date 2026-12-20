@@ -93,7 +93,6 @@ export function livePanel(data, busy, pos, metric, playing) {
   const { base, end, verdict: v, A, B } = data.timeline
   const p = data.pairs[data.active], at = base + pos
   const [title, message] = verdict(data, busy)
-  const changed=p?.treatment==='once'
   const done = data.done
   const probes = data.readings
   const challenge = probes && ['main','other'].includes(metric)
@@ -110,10 +109,7 @@ export function livePanel(data, busy, pos, metric, playing) {
     }
     return metric === 'confidence' ? pct(s[at].confidence) : fmt(s[at].valid)
   }
-  return `${changed?`<div id="new-history" role="region" aria-label="Alternative history" tabindex="-1">
-    <strong>Changed one ${data.treatment?.rate==null?'batch':'learning rate'} at step ${p.base+1}</strong>
-    <p>A repeats the original branch ${p.parent?.side??'history'}. B changes only the first update. Both use the same recipe after it.</p>
-    ${p.parent&&!busy?button('parentPair','Return to parent','undo','secondary'):''}</div>`:''}
+  return `
     <div class="intro spread">
     <div><span class="phone-source">${data.source === 'recorded' ? 'Recorded' : data.source === 'restored' ? 'Restored' : 'Live run'} · ${data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span><h1>${title}</h1><p>${message}</p></div>
     <div class="actions">
@@ -147,6 +143,15 @@ export function livePanel(data, busy, pos, metric, playing) {
     </section>`
 }
 
+function keptHistory(pair,treatment) {
+  if(pair?.treatment!=='once')return ''
+  const original=pair.parent?'parent branch '+pair.parent.side:'the original'
+  return `<div id="new-history" role="region" aria-label="Alternative history" tabindex="-1">
+    <strong>Changed one ${treatment?.rate==null?'batch':'learning rate'} at step ${pair.base+1}</strong>
+    <p>A replays ${original}. B changes only that step.</p>
+    ${pair.parent?button('parentPair','Return to parent','undo','secondary'):''}</div>`
+}
+
 export function viewer(data, hidden, pos, metric, playing, busy, lens, field, edit) {
   if (guided(data)) return `${stageTitle(data.lesson, busy ? '' : stageActions(data), busy,data.config.prompt)}
     <div id="spotlight">${stageBody(data, pos, lens, null, data.config.prompt, null, busy)}</div>
@@ -157,7 +162,9 @@ export function viewer(data, hidden, pos, metric, playing, busy, lens, field, ed
 
   const p = data.pairs[data.active]
   return `<div class="legacy-top spread">${data.source === 'recorded' ? catalogue(data.lesson, busy) :
-    '<h2>' + esc(data.config.title) + '</h2>' + button('lessons','Recordings','lab','link', busy ? 'disabled' : '')}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div>${hidden?'':'<div id="labScope">'+customStage(data,pos,lens,null,p?.prompt ?? data.config.prompt,null,busy)+'</div>'}<div id="top" tabindex="-1">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
+    '<h2>' + esc(data.config.title) + '</h2>' + button('lessons','Recordings','lab','link', busy ? 'disabled' : '')}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div>
+    ${hidden||busy?'':keptHistory(p,data.treatment)}
+    ${hidden?'':'<div id="labScope">'+customStage(data,pos,lens,null,p?.prompt ?? data.config.prompt,null,busy)+'</div>'}<div id="top" tabindex="-1">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
     ${data.edits?.length ? `<p class="edit-warning">Branch${data.edits.length === 1 ? '' : 'es'} ${data.edits.join(' and ')} inherited edited training data. Test and validation prompts may now have appeared in training.</p>` : ''}
     ${data.readings?.id === 'clock' ? `<p class="task-line">Add on a five-hour clock. Compare the 15 practiced sums with the 10 ${data.edits?.length ? 'probe' : 'held-out'} sums. A lower loss over the whole text can still hide wrong answers. ${button('tests','Inspect sums','target','link',busy ? 'disabled' : '')}</p>` : ''}
     <div id="comparison" class="meta">
