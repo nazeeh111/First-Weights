@@ -7,7 +7,21 @@ What does it take to go from a surprising prediction to a testable explanation? 
 | [Transformer Explainer](https://poloclub.github.io/transformer-explainer/) | Follow a prompt through a GPT-style forward pass and explore scores and sampling. | Keep an input, query, attention mixture and output probability tied to the same checkpoint as the learner scrubs through training. | Tiny character models cannot illustrate the fluency or vocabulary of GPT-2. |
 | [TensorFlow Playground](https://playground.tensorflow.org/) | Change data and model settings, play, pause and single-step while a network learns. | Make time reversible. Let two histories start from one full optimizer state and test an edit against the untouched continuation. | Sequence learning has no simple two-dimensional decision boundary. We use explicit test prompts with known answers. |
 | [TransformerLens](https://transformerlensorg.github.io/TransformerLens/generated/demos/Main_Demo.html) | Cache internal values and use hooks to change computations with precise control from Python. | Make a matched donor run and a single-site activation patch available without writing code. Show the exact layer, head, position, values and measured change. | The browser exposes a bounded set of sites and architectures. Use a programmable toolkit for arbitrary hooks and larger models. |
-| [Rewire](https://github.com/carloslfu/rewire) | Explore real on-device models, inspect selected tokens, alter components and train a tiny model. | Ask when a particular skill appears on unseen prompts, follow it over time, then change one earlier example and replay both futures. | No general-purpose assistant, LoRA bench or 3D model navigation. The display spends its space on a controlled comparison. |
+| [Rewire](https://github.com/carloslfu/rewire) | Explore real on-device models, inspect selected tokens, alter components and train a tiny model. | Ask when a particular skill appears on unseen prompts, follow it over time, then change one earlier example and replay both futures. | The main view dedicates its space to aligned histories. A separate LoRA workspace uses local Python to train larger models. It exposes measured summaries of those models and has no arbitrary site-level patcher for them. |
+
+## What changed after walking the public site
+
+This is an author walkthrough with browser tests. We have no timed study of first-time users. On a 1366 × 768 display, the old recording opened at the fork. One head was visible, yet no changing network appeared until the visitor found playback. The intervention tools were disconnected from the examples that produced a weight change. A phone user could also see the model without seeing the time cursor.
+
+| Task | Version 3 response | Remaining trade-off |
+| --- | --- | --- |
+| See a model start ignorant | Predict after BEACHBE at step zero, choose a learning rate or train live immediately. | One easy, selected prompt can overstate the model’s skill. Compare it with the 32-question map. |
+| Locate a change | Show the observed target probability at every step and the last nine winning letters. Stop on the first split even between sampled replay frames. | The broader challenge bank is sampled. Its threshold has a confirmation window. |
+| Explain a number | Follow the selected training target’s contribution to each output gradient and open the exact optimizer coordinate. | Bars use independent scales. The primary prediction can concern a different prompt from the training row. |
+| Challenge an explanation | Compare the full update with a matched rerun that skips one target, then continue both paths. | The short-term counterfactual says little about persistence or other tasks. |
+| Try an actual language model | Scrub a paired [SmolLM2](https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B) run. A missed answer and falling validation loss appear together. | Training needs Python and trusted weights. The browser displays the measured trace. |
+
+The [browser workflow](../tests/workflow.js) uses the actual controls, public recordings, fresh training, private synthetic inputs, interrupts, recovery and browser file downloads. The interface comparisons above are qualitative. For large models we chose [low-rank adapters](https://arxiv.org/abs/2106.09685) and the [standard PEFT adapter layout](https://huggingface.co/docs/peft/en/developer_guides/checkpoint) so an exported result can be used outside the viewer.
 
 ## Checks for this release
 

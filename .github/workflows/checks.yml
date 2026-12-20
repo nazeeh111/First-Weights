@@ -55,6 +55,10 @@ jobs:
         run: |
           node scripts/offline.mjs
           node scripts/file-smoke.mjs
+      - name: Verify the four release packages from tracked inputs
+        run: |
+          python3 scripts/bundle.py
+          cmp work/first-weights.html work/release-v*/first-weights-*.html
       - name: Exercise the browser UI in a temporary profile
         if: ${{ !cancelled() }}
         run: node scripts/workflow.mjs

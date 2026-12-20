@@ -25,3 +25,12 @@ checkpoints/
 *.lora.json
 *.trace.json
 *.recipe.json
+# Local trainer outputs and probe lists can contain private examples.
+probes.json
+trace.json
+step-??????/
+writing-??????/
+adapter_config.json
+/text.txt
+/model/
+/experiment/

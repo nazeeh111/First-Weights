@@ -1,0 +1,51 @@
+{
+  "device": {
+    "cpu": "Apple M4",
+    "memoryGiB": 32,
+    "architecture": "arm64",
+    "os": "macOS 27.2.1",
+    "client": "Codex in-app browser",
+    "adapterIdentity": "not measured"
+  },
+  "build": "e9895fdc006b27220023675843a2fd52ba7c97e5",
+  "site": "https://nazeeh111.github.io/First-Weights/",
+  "observation": {
+    "path": "From the random prediction press Train live. Check Run details after the last step.",
+    "clock": "Training time displayed by the worker. The first external wait timed out. Completion was verified by reading the rendered result.",
+    "trainingSecondsDisplayed": 30.7,
+    "step": 640,
+    "digestResult": "Training states match",
+    "nextB": "A",
+    "percentB": 84.2,
+    "matchedReplayStates": 1155
+  },
+  "webgpu": {
+    "command": "Run details, Check WebGPU",
+    "status": "passed",
+    "scope": "Four paired CPU-vs-GPU steps per shape, including one masked target. Maximum absolute errors transcribed at displayed precision.",
+    "samples": [
+      {
+        "layers": 1,
+        "lossError": 1.192e-7,
+        "gradientError": 5.96e-8,
+        "weightError": 0.000001878,
+        "probabilityError": 7.467e-9
+      },
+      {
+        "layers": 2,
+        "lossError": 9.713e-8,
+        "gradientError": 1.192e-7,
+        "weightError": 5.96e-8,
+        "probabilityError": 1.258e-8
+      }
+    ],
+    "archiveCheck": {
+      "build": "7f455d9984a0055a90a35b1e74e048146fa09a57",
+      "layers": 4,
+      "parameters": 34688,
+      "updates": 7,
+      "matched": true,
+      "scope": "The live device completed the round trip. The application checked each branch, optimizer and the full serialized archive."
+    }
+  }
+}

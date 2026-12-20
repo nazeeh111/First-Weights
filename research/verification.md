@@ -2,7 +2,36 @@
 
 These are individual runs on identified machines. A browser run, a command-line rebuild, restoration from storage and full replay are different operations. The five-minute target applies to training both branches of the default browser demo from random weights.
 
-## Browser measurements
+## Version 3
+
+[Measured build e9895fd](https://github.com/nazeeh111/First-Weights/commit/e9895fdc006b27220023675843a2fd52ba7c97e5) added every-step target probabilities and the single-answer experiments. The [full verification run](https://github.com/nazeeh111/First-Weights/actions/runs/50557879334) used a clean GitHub Actions checkout. The [browser receipt](../results/suite-v3.json) names all 204 workflow checks, hardware, timing endpoints and maximum discrepancies. Times below are single observations.
+
+| Phase | Measured time |
+| --- | ---: |
+| Opening the copying preview on a local test origin | 0.19 s |
+| CPU training through painted confirmation, Chrome 159, Xeon 6975P-C, 15 GiB, Linux | 6.63 s |
+| Save to browser storage | 0.34 s |
+| Reload, recover both branches and repaint | 6.22 s |
+| Full CPU replay | 4.95 s |
+| Independently opened standalone file, CPU run | 6.58 s |
+| Test all 64 Sky colors omissions | 0.13 s |
+| [Deployed site on Apple M4, 32 GiB](../results/device-v3.json), worker timer | 30.70 s |
+
+Seven interactive seeks on the Linux machine took 50–118 ms each through paint. A foreground timer ticked 403 times during the live run, with a longest interval of 40.2 ms. These samples include the visualizer and worker communication. The initial preview does not wait for the full 8.26 MB experiment to be verified. The instrumented and uninstrumented Node checks both compare serialized model histories with the original release recording. A separate local rebuild under contention took 302.08 s to retrain and construct the copying preview. This is a recording-generation workload. A five-minute browser run is a tested target on the documented devices, with no worst-case guarantee on slower hardware.
+
+The M4 display showed **Training states match** and the seed check matched all 1,155 states. Its first external browser wait expired before confirmation. The M4 row therefore reports the worker’s timer. The WebGPU diagnostic ran four updates on each of two public shapes from the same starting states as CPU. The last update ignored one training target. The largest absolute errors were 1.192 × 10⁻⁷ in loss and gradient, 1.878 × 10⁻⁶ in a weight and 1.258 × 10⁻⁸ in probability. The Linux runner had no WebGPU adapter. A [later four-layer GPU check](../results/device-v3.json) trained through seven device updates, including a masked target, and restored a 34,688-parameter comparison with byte-identical re-export. Neither check establishes long-run hardware equivalence.
+
+The [version 3 scalar reference](../results/reference-v3.json) covers 12 updates across four shapes. The fourth shape combines gradient clipping, linear warmup, cosine decay and AdamW with masked positions at the beginning, middle and end of the batch. The maxima in the numerical table below also hold across these four shapes. Independent calculations use the same initial parameters and batches. The tests separately check the sampling stream, probabilities, exact arm isolation, probe observation, masked gradients, stale controls and malformed files.
+
+### Study replication
+
+A manual run rebuilt all six studies. Across the four earlier studies, 90,149 discrete fields and 184,840 numerical fields matched within the stated comparison rules. The two new runs compared another 27,512 discrete and 25,489 floating values. The largest absolute difference across the six studies was 8.882 × 10⁻¹⁶. The checks omit machine and duration metadata. Recomputing the two new summary files and CSV tables from the same raw rows exposed platform differences in logarithms of up to 1.388 × 10⁻¹⁷. [The comparison](verify-numbers.mjs) reports the largest difference and location. It requires exact schema, integer counts, seed IDs, signs of decisions represented as categories, and other non-floating values. The absolute rounding tolerance for non-integer derived values is 128 machine epsilons, about 2.84 × 10⁻¹⁴.
+
+The [omission report](omission.md) gives the prespecified outcomes, failures, denominators and timings. The [native experiments](../native/README.md) use a separate CPU process. The strongest inspection check compares both adapters and the Adam tensors with and without additional probe scoring, on the same machine at steps 12 and 24. The independent browser session uses real local files in a temporary profile. One test supplies a stand-in file handle to check polling as a real trace grows. Browser file-picker permissions and behavior across all operating systems are unverified.
+
+The verification JSON attached to each release records the final tested commit, a fresh clone, browser tests, local recovery, and live deployment measurements. The tables in the repository retain the exact earlier builds that produced them.
+
+## Version 2 browser measurements
 
 | Environment and build | CPU training through displayed result | Reload and restore | Full CPU replay |
 | --- | ---: | ---: | ---: |
@@ -20,7 +49,7 @@ The browser can report **Exact reproduction** when the full reference archive di
 
 The Node rebuild requires byte equality on all four archive files. The read-only frame projection allows a tolerance of 16 machine epsilons times the larger of one and the two magnitudes. The first Linux check found one loss reported as 0.42929676389886773 versus 0.4292967638988676. No stored training archive differed. Imports recalculate the transition history and reject invalid states independently of the supplied checksum.
 
-## Local CPU checks
+## Version 2 local CPU checks
 
 Both clean checkouts were cloned from GitHub and remained clean after testing. They used Node 24.14.0 on the 32 GiB Apple M4. The scripts wrote under `work/`.
 
@@ -38,7 +67,7 @@ The [instrumented run](https://github.com/nazeeh111/First-Weights/commit/643e673
 
 Both wrote the **same 8,256,634 bytes** as [the release recording](../docs/runs/copy.json). Both reopened both optimizer buffers, weights, sampler and step exactly, confirmed step 137, and replayed all 1,155 states. After restoring B at 640, two extra paired steps at identical rates matched an independent continuation at 642. This tests the effect of inspection on training within the measured cases. [Tests](../tests/math.test.mjs) also exercise failed updates and generation isolation.
 
-## Numerical checks
+## Numerical checks on the original three shapes
 
 A separate [Python scalar reverse-mode implementation](../scripts/reference.py) takes the same weights, optimizer state, mini-batches and rate for each of three successive updates on each of three shapes. It implements the attention mask, normalization, projections, nonlinearity, loss, differentiation, clipping and Adam update independently of the JavaScript kernels. The input generator supplies starting arrays. This check does not independently certify initialization or the sampler. Shapes include the full 4,608-parameter demo. [Raw errors and tolerances](../results/reference.json).
 
@@ -70,16 +99,18 @@ node scripts/proofs.mjs
 node scripts/impacts.mjs
 node scripts/first-difference.mjs
 npm run check:research
-node scripts/check-clock.mjs
+python3 -B -m unittest native.test_recipe
+node scripts/compare-sources.mjs
 node scripts/offline.mjs
 node scripts/file-smoke.mjs
 node scripts/workflow.mjs
+npm run bundle
 git status --short
 ```
 
 Use Node 22.14+ and Python 3.10+. The browser workflow needs Chrome or Chromium and permission to serve a disposable loopback origin. Set `CHROME_BIN` if needed. The standalone smoke test also needs a compatible `chromedriver` on PATH or `CHROMEDRIVER`. These are test prerequisites. No build tools or Python are needed to use the public lab or the standalone file. On the original macOS workspace, restrictions on loopback hosting and launching disposable Chrome prevented the local browser harness from completing. Hosted Chrome checks ran on GitHub Actions and the live site was separately inspected in the in-app browser.
 
-## Retrain every new study
+## Retrain the six studies
 
 A [manual clean-run verification](https://github.com/nazeeh111/First-Weights/actions/runs/50518736379) regenerated the arithmetic, two-head, matched-swap and disjoint transfer studies on Linux, then checked the results against the Apple M4 observations. It matched 90,149 exact entries and 184,840 numerical entries. The largest floating-point difference was 4.44 × 10⁻¹⁶. Timing and platform metadata are excluded. [Machine-readable evidence with named checks](../results/independent-run.json) · [Comparison rules](../scripts/compare-studies.mjs).
 
@@ -89,6 +120,7 @@ node research/mechanism.mjs --fresh
 node research/control.mjs --fresh
 node research/novel/run.mjs --fresh
 node scripts/compare-studies.mjs
+npm run study:answers
 ```
 
-For GitHub release checks, `node scripts/receipt.mjs RUN_ID COMMIT_SHA` uses the GitHub CLI to require a successful run, verify the head, reconstruct the named checks and write a report under `work/`. Each report describes the indicated build. Older v1 device readings are retained separately in [browser.json](../results/browser.json) and [device.json](../results/device.json).
+To rerun the separate public-adapter checks, see the [native guide](../native/README.md). The manual workflow has a `pretrained` option for the 3.42 GB model download. For GitHub release checks, `node scripts/receipt.mjs RUN_ID COMMIT_SHA` uses the GitHub CLI to require a successful run, verify the head, reconstruct the named checks and write a report under `work/`. Each report describes the indicated build. Older v1 device readings are retained separately in [browser.json](../results/browser.json) and [device.json](../results/device.json).

@@ -1,0 +1,38 @@
+# Working on First Weights
+
+Start with one observable prediction. A useful change lets a reader check what the model actually did.
+
+## Set up a working copy
+
+Use Node 22.14 or later. Run `npm start` at the repository root and open [the local site](http://127.0.0.1:4173/). There is no browser package installation or account. Python 3.10+ runs the independent numerical reference. The [optional native trainer](native/README.md) has its own Python 3.12 environment.
+
+| Area | Start here | Check |
+| --- | --- | --- |
+| Model and derivatives | [Shared tape](docs/engine/graph.js), [CPU](docs/engine/cpu.js), [GPU](docs/engine/gpu.js) | `node --test tests/math.test.mjs` and `python3 scripts/reference.py` |
+| Checkpoints, interventions and restoration | [Branches](docs/engine/branches.js), [verification](docs/engine/verification.js), [archive](docs/engine/archive.js) | `npm run demo` |
+| Lesson and visual measurements | [Lessons](docs/lab/lessons.js), [telemetry](docs/lab/telemetry.js), [trajectory](docs/lab/trajectory.js) | `node --test tests/history.test.mjs tests/telemetry.test.mjs` |
+| Skipping one target | [Engine](docs/engine/teaching.js), [interface](docs/lab/teaching.js), [method](research/omission.md) | `node --test tests/teaching.test.mjs` |
+| Search | [Controller](docs/study/controller.js), [journal](docs/study/journal.js), [evaluation](research/novel/protocol.md) | `npm run check:research` |
+| Adapter training | [CLI](native/train.py), [viewer](docs/lab/adapter-view.js) | `python3 -B -m unittest native.test_recipe` and `node --test tests/adapters.test.mjs` |
+
+Run `npm test` for the Node suite. With Chrome or Chromium installed, `npm run workflow` opens a temporary profile on a disposable local origin. `npm run offline` builds the self-contained HTML. `npm run smoke:offline` also requires a matching ChromeDriver. See [verification](research/verification.md) for command-line options, timings and hardware coverage.
+
+## Add a lesson
+
+Try your idea through **New run** first. Include a prompt whose answer can be scored independently of the training objective. Choose what information to withhold. Check for overlap between the training stream and full test prompts. If you select a compelling seed after looking at the result, call it a demonstration.
+
+A bundled lesson needs a seeded recipe, a score defined before observing test results, an initial state and an understood stopping rule. Keep observations apart from training. Reading weights, measuring held-out answers, rendering and sampling should leave all training buffers and the sampler unchanged. The numerical workspace is reused on the next call. Copy any view you retain. Never infer a head’s causal role solely from an attention plot.
+
+The public recordings are commitments. `node scripts/record.mjs` rebuilds the original four runs into `work/` and compares every archive and frame. Use `--frames` only when intentionally changing the derived visual projection. Changing a study input should prompt a review of its original source hashes, a new version and a fresh replication. Preserve earlier results and the commits that generated them.
+
+The offline builder bundles named module imports and an explicit list of public resources. Check any new asset in both the hosted page and the disconnected build. For UI work, try keyboard navigation, 320-pixel and laptop layouts, interrupted training, malformed input and a complete export and reopen.
+
+## Check a distribution
+
+From a clean Git checkout run `npm run bundle` once per commit. It creates the standalone HTML, a static site zip, a source zip and the recording set under `work/release-vVERSION-SHA/`. The script builds in a temporary tree from tracked source, checks the zip contents and prints SHA-256 digests. CI compares the standalone HTML to the separately built file. It never uploads this directory. The release also includes a verification receipt and a checksum file.
+
+## Report a result safely
+
+Include the commit, device, browser or runtime, recipe, seed, intervention coordinates and a minimal synthetic example. State whether the run used WebGPU, CPU fallback or native Python. For a numerical discrepancy, report the earliest differing update and the quantities that changed.
+
+Keep personal text, probe lists, model files, credentials and generated checkpoints under `work/` or outside the checkout. Check the staged diff and every file before publishing. Archives contain literal text. Traces and weights can reveal it. Public issue reports should use synthetic fixtures only.
