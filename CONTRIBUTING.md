@@ -29,7 +29,7 @@ The offline builder bundles named module imports and an explicit list of public 
 
 ## Check a distribution
 
-From a clean Git checkout run `npm run bundle` once per commit. It creates the standalone HTML, a static site zip, a source zip and the recording set under `work/release-vVERSION-SHA/`. The script builds in a temporary tree from tracked source, checks the zip contents and prints SHA-256 digests. CI compares the standalone HTML to the separately built file. It never uploads this directory. The release also includes a verification receipt and a checksum file.
+From a clean Git checkout run `npm run bundle` once per commit. It creates the standalone HTML, a static site zip, a source zip and the recording set under `work/release-vVERSION-SHA/`. The script reads the committed blobs, checks their bytes against the working copy and passes their SHA-256 digests to the standalone builder. It verifies each zip in memory and creates new files with exclusive writes. It refuses modified, unlisted and linked inputs. CI compares the standalone HTML to the separately built file. It never uploads this directory. The release also includes a verification receipt and a checksum file.
 
 ## Report a result safely
 

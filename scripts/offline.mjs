@@ -1,9 +1,22 @@
 // A deterministic, dependency-free packager. Static named ESM imports only.
 // Production modules keep their own namespaces. No eval or remote assets.
-import { readFile, mkdir, writeFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
+import { readFile as readBytes, mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
+
+// A release build receives the allowed file hashes from the pinned Git tree.
+// Refuse unexpected modules before reading them. Never embed an edited file.
+const release = process.argv.includes('--release')
+const allowed = release ? JSON.parse(readFileSync(0, 'utf8')) : null
+async function readFile(path, encoding) {
+  if (release) assert.ok(Object.hasOwn(allowed, path), 'Unlisted release input ' + path)
+  const bytes = await readBytes(path)
+  if (release) assert.equal(createHash('sha256').update(bytes).digest('hex'), allowed[path],
+    'Release input changed ' + path)
+  return encoding ? bytes.toString(encoding) : bytes
+}
 
 const source = path => readFile('docs/' + path,'utf8')
 const dataURL = async (path, mime) => 'data:' + mime + ';base64,' + (await readFile('docs/assets/' + path)).toString('base64')
@@ -116,7 +129,11 @@ const html = (await source('index.html'))
     resources.join('\n') + '\n<script id="offline-lab">' + js + '</script>')
 assert.doesNotMatch(html, /<script[^>]+\bsrc=/)
 assert.ok(html.includes(signature) && html.includes(js))
-await mkdir('work',{recursive:true})
-const path = 'work/first-weights.html'
-await writeFile(path,html)
-console.log(path,Buffer.byteLength(html),'bytes,',bundle.length,'JavaScript modules, network connections disabled.')
+if (release) {
+  process.stdout.write(html)
+} else {
+  await mkdir('work',{recursive:true})
+  const path = 'work/first-weights.html'
+  await writeFile(path,html)
+  console.log(path,Buffer.byteLength(html),'bytes,',bundle.length,'JavaScript modules, network connections disabled.')
+}
