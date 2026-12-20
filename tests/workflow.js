@@ -859,6 +859,19 @@ async function signature() {
   timing.timerTicks = ticks
   timing.mainTimerMaxGapMs = worst
   check(timing.liveThroughPaintMs < 300000 && ticks > 0 && strip() === original, 'default 640-step CPU run matches within five minutes')
+  click('settings')
+  check(!!control('measurements') && find('.match-report').textContent.includes('1,155 training states match'),
+    'run details explain what the reproduction matched')
+  click('measurements')
+  await until(()=>find('#measurement-result table'),'compare recorded and freshly computed metrics')
+  const stats=find('#measurement-result')
+  check(stats.textContent.includes('within the file recovery tolerance') && stats.querySelectorAll('tbody tr').length===5,
+    'all measurements agree with the recording within import tolerances')
+  timing.measurements=stats.querySelector('p').textContent
+  timing.groups=[...stats.querySelectorAll('tbody tr')].map(tr=>[...tr.cells].map(td=>td.textContent))
+  await fits('measurement report')
+  check(find('#dialog').scrollWidth<=find('#dialog').clientWidth+1,'measurement report fits the dialog')
+  click('close')
   const seek = []
   for (const n of [0, 128, 137, 416, 432, 464, 640]) {
     const at = now()

@@ -23,7 +23,7 @@ import { clockTask } from './clock.js'
 import { customTests, expectedFor, recipe } from './lessons.js'
 import { header, viewer, inspector, livePanel } from './view.js'
 import { curve } from './chart.js'
-import { files, newRun, guide, studyView, settings, exportForm, forkForm } from './screens.js'
+import { files, newRun, guide, studyView, settings, measurementTable, exportForm, forkForm } from './screens.js'
 import { recommend } from '../study/controller.js'
 import { journal, observation, restoreJournal, journalLimit } from '../study/journal.js'
 
@@ -472,7 +472,7 @@ async function train(type, options = {}) {
     }
     resetView(value, 'trained', type === 'step' || options.single ? value.timeline.end : null)
     if (value.match !== undefined) {
-      const line = value.match ? 'CPU reproduction matches every recorded state.' + (value.exact ? '' : ' Scalar metadata differs.') : 'Reproduction differs from the recording. Check replay on the original runtime.'
+      const line = value.match ? 'CPU reproduction matches every recorded state.' + (value.exact ? '' : ' Compare the numbers in Run details.') : 'Reproduction differs from the recording. Check replay on the original runtime.'
       if (value.match) notice(line)
       else error(line)
     }
@@ -1259,6 +1259,22 @@ const actions = {
     '<p>Only this inspection changes. The recorded comparison keeps its original prompt.</p><button class="primary">Inspect</button></form>'),
   resetPrompt: () => focusPrompt(fixed()),
   settings: () => show('Run details', settings(data)),
+  measurements: async el => {
+    const target=$('#measurement-result'), run=client, key=data.lesson
+    if (!data.match || !['copy','sky','flags','conflict'].includes(key)) return
+    el.disabled=true
+    target.textContent='Checking the public recording…'
+    try {
+      const response=await asset('./runs/'+key+'.json',{signal:AbortSignal.timeout(30000)})
+      if (!response.ok) throw Error('The recording is unavailable.')
+      const text=await response.text()
+      if(run!==client || !target.isConnected || !dialog.open) return
+      const result=await run.send('measurements',{text})
+      target.innerHTML=measurementTable(result)
+    } catch(err) {
+      target.textContent='Comparison incomplete. '+err.message+' Your run is unchanged.'
+    } finally { el.disabled=false }
+  },
   device: async el => {
     const target = $('#parity')
     target.textContent = 'Checking GPU updates and restoring a four-layer comparison…'

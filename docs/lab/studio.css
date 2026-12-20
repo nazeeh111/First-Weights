@@ -1212,3 +1212,15 @@ dialog>.spread:first-child h2 { margin:0 }
   .head-sites .site-test { font-size:12px; min-height:52px; padding:1px 0 }
   .head-sites .site-test b { font-size:11px }
 }
+
+.match-report { margin:18px 0; border:1px solid #37574f; background:#101e1d; padding:14px; border-radius:10px }
+.match-report>strong { color:var(--mint); display:flex; align-items:center; gap:7px }
+.match-report p { margin:9px 0 12px; font-size:14px }
+.match-report table { width:100%; font:12px var(--mono); table-layout:auto }
+.match-report th,.match-report td { text-align:right; padding:6px 2px; white-space:nowrap }
+.match-report th:first-child { white-space:normal; overflow-wrap:anywhere; text-align:left; font:13px "Public Sans",sans-serif }
+.match-report p.small { margin:9px 0 0; font-size:12px }
+@media(max-width:420px) {
+  .match-report { padding-inline:9px }
+  .match-report th:first-child,.match-report table { font-size:11px }
+}

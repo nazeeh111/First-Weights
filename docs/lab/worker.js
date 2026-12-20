@@ -8,7 +8,7 @@ import { observeChallenge, measureChallenge } from './clock.js'
 import { dataEdits, displayedScores } from './lineage.js'
 import { inspect, currentFrame, previousStates } from './instrument.js'
 import { identify, recipe } from './lessons.js'
-import { trajectoryDigest } from '../engine/proof.js'
+import { trajectoryDigest, measurementReport } from '../engine/proof.js'
 import { proofs } from '../runs/proofs.js'
 import { stories } from '../runs/frames.js'
 import { save, recover, replay, metricsCSV } from '../engine/archive.js'
@@ -164,6 +164,9 @@ async function handle(type, options) {
   }
   if (!exp) throw Error('Open a recording or start a run first.')
   switch (type) {
+    case 'measurements':
+      requireThat(match && expected,'Run a public experiment first.')
+      return measurementReport(exp,options.text,expected)
     case 'device': return checkDevice()
     case 'status': return summary()
     case 'train': return fit()

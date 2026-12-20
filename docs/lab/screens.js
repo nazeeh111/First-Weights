@@ -77,9 +77,33 @@ export function forkForm(data, pos, prompt, from = 'A') {
       <button class="secondary" value="prepare">Fork paused</button></div></form>`
 }
 
+function reproduction(data) {
+  if (data.match===undefined) return ''
+  if (!data.match) return '<p>Training differs from the recording. Try the replay check below.</p>'
+  const rows = data.config.warmup + 1 + 2*(data.config.updates+1)
+  return `<section class="match-report">
+    <strong>${icon('check')} ${num(rows)} training states match</strong>
+    <p>${data.exact?'The entire training archive matches, including the displayed measurements.':
+      'The saved weights, optimizer and prediction history match. Some reported numbers differ. You can check how far apart they are.'}</p>
+    ${button('measurements','Compare measurements','controls','secondary')}
+    <div id="measurement-result" role="status"></div>
+  </section>`
+}
+
+export function measurementTable({checked,groups,outside,first}) {
+  const total=groups.reduce((n,row)=>n+row.count,0)
+  const different=groups.reduce((n,row)=>n+row.different,0)
+  const result=outside ? num(outside)+' rows outside tolerance. First on '+esc(first.side)+' at step '+first.step+'.' :
+    'All '+num(checked)+' rows are within the file recovery tolerance.'
+  return `<p>${num(different)} of ${num(total)} numbers differ. ${result}</p>
+    <table><thead><tr><th>Measurement</th><th>Different</th><th>Max |Δ|</th></tr></thead><tbody>
+    ${groups.map(r=>'<tr><th scope="row">'+esc(r.name)+'</th><td>'+num(r.different)+'</td><td>'+(r.maximum?r.maximum.toExponential(2):'0')+'</td></tr>').join('')}
+    </tbody></table><p class="small">For each number, the allowed gap is 10⁻⁷ × (1 + |recorded value|). This check reads the original run. Temporary edits to predictions are excluded.</p>`
+}
+
 export function settings(data) {
   const c = data.config, s = c.spec, pair = data.pairs[data.active]
-  return `<div class="facts">${[
+  return `${reproduction(data)}<div class="facts">${[
     ['Experiment', esc(c.title)], ['Parameters', num(data.params)], ['Blocks · heads · width', [s.layers, s.heads, s.width].join(' · ')],
     ['Batch × context', s.batch + ' × ' + s.context], ['Random seed', s.seed], ['Training characters', num(data.training)],
     ['Validation characters', num(data.validation)], ['Unknown validation characters', data.unknown], ['Vocabulary incl. UNK', data.vocab.length],
