@@ -675,6 +675,8 @@ async function decisionWalk() {
   }
   check(find('#wager-rule').textContent.includes('loss') && !find('#step').textContent.includes('137') &&
     !control('decide') && !find('.winner-lanes'),'scoring rule is visible before revealing a result')
+  const total=all('.contenders.all-tokens .now i').reduce((a,part)=>a+parseFloat(part.style.width),0)
+  check(Math.abs(total-100)<.001 && all('.starting-race .sample-pair').length===9,'nine warm-up samples and a full probability unit on open')
   await audit('opening')
   const tabs=all('.lens-tabs button')
   tabs[0].focus()
@@ -731,6 +733,8 @@ async function decisionWalk() {
   key(current(),'ArrowLeft')
   check(current().textContent.includes('136') && find('.impact-readout h3').textContent.includes('H to B') &&
     find('.trial-url').value.endsWith('#copy/137/B/decision/136'),'choice, prediction and shared address stay synchronized')
+  const probabilities=all('.impact-probs tr td:nth-child(3)').map(c=>c.textContent)
+  check(probabilities.length>=2 && probabilities[0]!==probabilities[1],'small probability differences are visible at the decisive update')
   await audit('replay')
   for(const width of [1440,1024,768,390,320])check(await viewport(width),'replay sheet fits '+width)
   await audit('narrow replay')
@@ -784,9 +788,55 @@ async function decisionWalk() {
   click('new')
   await until(()=>find('#new-form'),'new experiment for accessibility check')
   await audit('setup')
+  const previous=doc()
+  frame.src='/?selection#selection/74001/1/1'
+  await until(()=>doc()!==previous && find('.date-matrix [aria-selected=true]'),'load a single dated intervention')
+  check(find('.selection-result').textContent.includes('81.5%') && find('.selection-result').textContent.includes('7.6%') &&
+    find('.selection-context').textContent.includes('589'),'case study retains both averages and the eligible sample')
+  const selection=()=>find('.date-matrix [aria-selected=true]')
+  const read=()=>find('.date-focus').textContent
+  const selectKey=k=>key(selection(),k)
+  check(read().includes('DBAHEDB') && read().includes('159') && read().includes('Winner changed') &&
+    all('.date-matrix td').length===484,'22 by 22 prompt and date comparisons for seed 74001')
+  selection().focus()
+  selectKey('ArrowRight')
+  check(focus()===selection() && find('#date-source').value==='1' && read().includes('155') &&
+    frame.contentWindow.location.hash==='#selection/74001/1/2','moving one column holds the test prompt and changes only the date')
+  selectKey('ArrowDown')
+  check(find('#date-prompt').value==='1' && read().includes('FGBHDFG'),'moving one row changes the prompt')
+  set('#date-prompt','2')
+  check(read().includes('Same winner') && read().includes('132'),'select a failed intervention')
+  click('otherDate')
+  check(find('#date-source').value!=='2' && read().includes('HFCDAHF'),'date swap keeps the model and test prompt')
+  click('ownDate')
+  check(read().includes('Same winner') && find('#date-source').value==='2','return to the first split for a given prompt')
+  set('#date-seed','74032')
+  check(all('.date-matrix td').length===361,'last seed changes to its own eligible prompts')
+  set('#date-seed','74001')
+  await audit('timing study')
+  for(const width of [1440,1024,768,390,320])check(await viewport(width),'prompt-by-date inspector fits '+width)
+  await audit('narrow study')
+  await viewport(1366)
+  const t=now()
+  click('repeatDate')
+  await until(()=>find('#decision .case-match') || find('#decision .case-drift'),'train the displayed study seed and replay its own date',120000)
+  await paint()
+  timing.studyTrainAndVerifyMs=now()-t
+  check(!!find('.case-match') && current().textContent.includes('159') && find('#step').textContent==='159' &&
+    find('.stage-intro').textContent.includes('DBAHEDB') && find('.impact-readout h3').textContent.includes('C to A'),
+    'fresh study weights reproduce both stored winners, probabilities and state fingerprints')
+  check(!btn('copy') && !!control('selection'),'a custom seed never gets a misleading link to the original recording')
+  click('close')
+  await until(()=>ready() && !find('dialog').open,'return to the live study run')
+  check(find('.time-note').textContent.includes('159') && find('.prediction-line bdi').textContent==='C',
+    'the live replay leaves the intact winner available')
+  click('decide')
+  await until(()=>current(),'repeat the rate scan from the new live run')
+  check(all('.trial-column').length===16 && !find('.case-match'),'unverified cases never inherit the successful match label')
+  click('close')
   if(auditRequested) {
     if(issues.length)throw Error('Accessibility audit. '+issues.join(' | ').slice(0,3450))
-    check(report.accessibility.length>=8,'axe-core found no automated WCAG violations on the tested states')
+    check(report.accessibility.length>=11,'axe-core found no automated WCAG violations on the tested states')
   }
 }
 

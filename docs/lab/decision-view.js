@@ -64,6 +64,9 @@ function switchStrip(scan,index) {
 function contrast(scan,row) {
   const {vocab,result,side,step,other}=scan
   const ids=[...new Set([result.top,row.end.top,result.second,row.end.second])].slice(0,3)
+  const lead=row.end.probs[row.end.top]-row.end.probs[row.end.second]
+  const leadText=lead===0?'Tied scores. The first vocabulary index wins.':
+    'The new margin is '+(lead*100<.001?'less than 0.001':(lead*100).toFixed(3))+' percentage points.'
   const title=row.flipped?
     `The winner changes from ${glyph(vocab,result.top)} to ${glyph(vocab,row.end.top)}` :
     `The winner stays ${glyph(vocab,result.top)}`
@@ -72,7 +75,7 @@ function contrast(scan,row) {
     `At step ${row.step} the learning rate changed from <code>${+row.originalRate.toPrecision(6)}</code> to <code>${+row.changedRate.toPrecision(6)}</code>. The batch stayed identical.`
   const later=step-row.step
   const details=later?`The next ${later===1?'update used':later+' updates used'} the original recipe.`:'This is the final update in the test.'
-  const earliest=row.firstChange==null?'The top prediction never changed.':
+  const earliest=row.firstChange==null?'Every top choice matched the original history.':
     `First different prediction at step ${row.firstChange}.${!row.flipped?' It changed back by the endpoint.':''}`
   return `<section class="trial-result">
     <div class="spread"><div>Change only step <strong>${row.step}</strong></div>
@@ -85,21 +88,34 @@ function contrast(scan,row) {
     <table class="impact-probs"><caption>Next letter at step ${step} after ${fullPrompt(scan.prompt)}</caption>
       <thead><tr><th scope="col">Token</th><th scope="col">Original ${side}</th><th scope="col">Changed</th><th scope="col">Difference</th></tr></thead>
       <tbody>${ids.map(id=>`<tr><th scope="row">${glyph(vocab,id)}</th>
-        <td class="${result.top===id?'leads':''}">${pct(result.probs[id])}</td>
-        <td class="${row.end.top===id?'leads':''}">${pct(row.end.probs[id])}</td>
+        <td class="${result.top===id?'leads':''}">${(100*result.probs[id]).toFixed(3)}%</td>
+        <td class="${row.end.top===id?'leads':''}">${(100*row.end.probs[id]).toFixed(3)}%</td>
         <td>${pp(row.end.probs[id]-result.probs[id])}</td></tr>`).join('')}</tbody>
     </table>
-    <div class="trial-foot">Same checkpoint at ${row.step-1}. Only ${planLabel(scan.kind,other)} is substituted at ${row.step}. Probabilities are rounded after subtraction.</div>
+    <div class="trial-foot">${leadText} Both runs start from step ${row.step-1}. Only ${planLabel(scan.kind,other)} changes at ${row.step}.</div>
   </section>`
 }
 
-export function decisionView(scan,index,sourceUrl,lesson,canKeep) {
+export function checkStudyCase(scan,row,c) {
+  if(!c || scan.side!=='B' || row.step!==c.step)return null
+  return c.seed===scan.seed && c.prompt===scan.prompt && c.step===scan.step &&
+    scan.result.hash===c.control && row.end.hash===c.alternative &&
+    scan.result.top===c.from && row.end.top===c.to &&
+    Math.abs(scan.result.probs[c.from]-c.originalP)<=5.01e-7 &&
+    Math.abs(row.end.probs[c.from]-c.changedP)<=5.01e-7
+}
+
+export function decisionView(scan,index,sourceUrl,lesson,canKeep,studyCase=null) {
   const {side,other,step,kind,base,rows,result,vocab}=scan
   const row=rows[index]
+  const verified=checkStudyCase(scan,row,studyCase)
   const per=kind==='batch'?'one batch':'one learning rate'
   const context=step-base>rows.length?'Last '+rows.length+' eligible CPU updates.':'All updates since the fork.'
   const addr=sourceUrl?sourceUrl+decisionLink(lesson,side,step,row.step):null
-  return `<div class="decision-summary">
+  return `${verified==null?'':verified?
+    '<div role="status" class="case-match">'+icon('check')+' Seed '+scan.seed+' reproduced both winners, probabilities and state fingerprints.</div>':
+    '<div role="alert" class="case-drift">This device’s replay differs from the study. These are the local results.</div>'}
+    <div class="decision-summary">
     <div><span class="caption">Step ${step} · ${fullPrompt(scan.prompt)}</span>
       <p>Branch ${side} predicted ${glyph(vocab,result.top)}. What if we changed ${per}, then let it train as before?</p></div>
     <div class="side-buttons" role="group" aria-label="Replay from branch">${['A','B'].map(s=>
@@ -110,6 +126,9 @@ export function decisionView(scan,index,sourceUrl,lesson,canKeep) {
       ${addr?textButton('copy',icon('share')+'Copy link'):''}
       ${textButton('download',icon('export')+'Report JSON','','link')}</div>
     <p class="trial-foot">${canKeep?'New A repeats the original '+side+' history. New B changes only step '+row.step+'. Both keep training through step '+step+'. The parent stays available.':'This experiment already has 12 comparisons. Save the report to keep this result.'}</p>
+    ${lesson==='copy' && (sourceUrl || studyCase)?`<div class="decision-study">
+      <span>How much does choosing the step matter?</span>
+      <button type="button" class="link" data-action="selection">Compare 32 seeds ${icon('arrow')}</button></div>`:''}
     <details class="decision-proof"><summary>Method${addr?', link and code':' and data'}</summary>
       <p>${context} ${scan.updates} optimizer updates. Original weights, Adam moments and sampler matched exactly before each test. Later gradients can change. A flip measures sensitivity on this prompt, not accuracy or general skill.</p>
       <p>Changed one ${kind==='batch'?'batch':'rate'} on ${side} to the one used by ${other}. The experiment stays unchanged until you keep a fork.</p>
@@ -123,7 +142,7 @@ export function decisionView(scan,index,sourceUrl,lesson,canKeep) {
 }
 
 let sequence=0
-export async function openDecision({show,dialog,client,data,options,sourceUrl,change,onKeep,onError,notify}) {
+export async function openDecision({show,dialog,client,data,options,sourceUrl,change,studyCase,onKeep,onError,notify}) {
   const key=String(++sequence)
   const {step}=options
   const {batch,context}=data.config.spec
@@ -138,7 +157,7 @@ export async function openDecision({show,dialog,client,data,options,sourceUrl,ch
   const update=(focus=false)=>{
     if(!current())return
     const details=view.querySelector('details')?.open
-    render(view,decisionView(scan,index,sourceUrl,data.lesson,data.pairs.length<12))
+    render(view,decisionView(scan,index,sourceUrl,data.lesson,data.pairs.length<12,studyCase))
     if(details)view.querySelector('details').open=true
     const selected=view.querySelector('.trial-column[aria-pressed=true]')
     if(focus)selected.focus({preventScroll:true})

@@ -117,6 +117,17 @@ try {
   await tap('.routing-study summary')
   await wait('.repair-row','Seed 72001')
   await tap('[data-path=return]')
+  phase='replay at the first disagreement'
+  await click('first')
+  await wait('.time-note','137')
+  await click('decide')
+  await wait('#decision','The winner changes from H to B')
+  phase='opening the matched prompt and date study'
+  await tap('#decision [data-action=selection]')
+  await wait('.selection-intro','81.5%')
+  await wait('.date-focus','DBAHEDB')
+  await tap('.selection-intro [data-action=lab]')
+  await wait('#step','137')
   phase = 'reading the research data'
   await click('researchResults')
   await wait('.seed-card','The other head moved the margin more')
@@ -125,7 +136,7 @@ try {
   await click('lora')
   await wait('.native-questions','B 1/4')
   await wait('.adapter-spec','1,711,376,384')
-  const report = { routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
+  const report = { selection:true, decision:true, routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
     openAndUndoMs:ready-started, liveMs:reproduced-ready }
   console.log('::notice::Offline file passed ' + JSON.stringify(report))
 } catch (error) {

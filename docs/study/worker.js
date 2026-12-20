@@ -3,6 +3,8 @@ import { describe, propose, recommend, rates, methods } from './controller.js'
 import { integer, requireThat, shape } from '../engine/data.js'
 import { trialSeed } from './tasks.js'
 
+postMessage({type:'started'})
+
 let stopped = false, running = false
 const warn = message => postMessage({ type: 'warning', message })
 async function run(options) {

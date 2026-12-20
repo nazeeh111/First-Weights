@@ -133,7 +133,7 @@ export function network(probe, ids, vocab, lens, spec, enabled, edit) {
         <div class="stream-nodes" ${n>=3?'role="toolbar" data-roving aria-label="Pin an input to trace its paths"':''}>${inputs}</div><span class="network-key estimate${edit?' scope-output':''}" title="At each layer, read the last position through the final output weights">Guess</span></div>
       <div class="input-measures" aria-hidden="true">
         <span title="Share of attention from the last input on the selected head">${head}</span>
-        <div class="stream-nodes">${shares}</div><span>Share</span>
+        <div class="stream-nodes">${shares}</div><span>Attn.</span>
       </div>
       ${columns}
     </div>
@@ -172,8 +172,33 @@ export function atlas(before, spec, vocab, interactive) {
   </div>`
 }
 
+// Full unit-width distributions keep token positions in vocabulary order.
+// No renormalization of a top-k subset. The second row is the prior state.
+function spectrum(probe,vocab,answer) {
+  const prior=probe.stats?.previous
+  const choice=probe.top
+  const sorted=probe.probs.map((p,id)=>id).sort((a,b)=>probe.probs[b]-probe.probs[a])
+  const second=sorted[1]
+  const parts=(values,top,past)=>values.map((p,id)=>{
+    const glyph=token(vocab[id])
+    const cls=(id===top?'leading ':'')+(id===answer?'desired':'')
+    const title=(past?'Previous step · ':'')+glyph+' · '+fmt(100*p,3)+'%'
+    return past?`<em title="${title}" style="width:${100*p}%" class="${cls}"></em>`:
+      `<i class="${cls}" style="width:${100*p}%" title="${title}"><bdi>${glyph}</bdi></i>`
+  }).join('')
+  const attr=sorted.map(id=>token(vocab[id])+' '+pct(probe.probs[id])).join(', ')
+  return `<div class="distribution-band">
+    <div class="contenders all-tokens" role="img" aria-label="Next-token probabilities. ${attr}">
+      <div class="now">${parts(probe.probs,choice,false)}</div>
+      ${prior?`<div class="earlier">${parts(prior.probs,prior.top,true)}</div>`:''}
+    </div>
+    <div class="race-caption"><span>All tokens · 100%</span><span>Runner-up <bdi>${token(vocab[second])}</bdi> <code>${pct(probe.probs[second])}</code></span></div>
+  </div>`
+}
+
 export function distributionStrip(probe, vocab, target) {
   const answer = target && vocab.indexOf(target.answer)
+  if(vocab.length<=12)return spectrum(probe,vocab,answer)
   const prior=probe.stats?.previous
   const order = probe.probs.map((p,i)=>i).sort((a,b)=>probe.probs[b]-probe.probs[a])
   const top = order.slice(0,Math.min(order.length,4))
@@ -195,5 +220,5 @@ export const modelHelp = `<p>Read the network from top to bottom. Each column is
 <h3>One update</h3>
 <p>Open Update to follow the final target of the first training row. The blue or orange branch label identifies the model. The test prompt remains separate. The bars show the selected answer’s contribution to its output gradient and the weight changes from all answers together. Each row is scaled to its own maximum.</p>
 <p>Trace update lets you choose any target and replay the update with its loss skipped. A shift in the predicted token can reveal a close contest between two wrong answers.</p>
-<p>A white tick on each probability bar marks its value one training step earlier. P tracks the chance of the target on the original test prompt. The tiles show the latest guesses, with filled tiles for correct answers. Select a tile after pausing to inspect that step.</p>
+<p>For a small vocabulary, the whole strip is 100%. Each letter gets its share in vocabulary order. The thin strip underneath shows the previous training step. For a larger vocabulary, white ticks show the previous values for the listed tokens. P tracks the chance of the target on the original test prompt. The tiles show the latest guesses, with filled tiles for correct answers. Select a tile after pausing to inspect that step.</p>
 <p>When an edit changes the network, the label switches to After edit. Show original brings back the untouched activations. Numbers always shows the original checkpoint. Attention alone cannot establish what caused a prediction.</p>`

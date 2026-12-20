@@ -5,3 +5,9 @@ export const proofs = {
   "conflict": "e1f58fa20e8eb228f63151f3a891f7bdc7e71e8bedb885abbe74b08ecab501c7",
   "sky": "59f0c52fd5a96232724ffc5331e3e6762250f36236008680672db425b8838964"
 }
+export const recordings = {
+  "copy": "8bfb1cba6418ae47a549f1615de5c2c56834ea423036ab00f380f7234e694a10",
+  "flags": "c85bcefa57340aa50ace72456b57670692f9e9cd7fb821e04ac5338ae387aff1",
+  "conflict": "76423520843ea299691d98b38ffff7b9126e7ca6132cc9d7098a58a5dd2e6a7a",
+  "sky": "3dd64c1eb4dc6b75e3fbeff3e56d908cb378d82dbd81773ce66119409863e870"
+}

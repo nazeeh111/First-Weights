@@ -1,3 +1,4 @@
+import { activityDeadline } from './deadline.js'
 import { workerURL, workerType } from './source.js'
 
 // A broken worker must reject pending UI actions. The user can always start
@@ -7,7 +8,14 @@ export class Client {
     this.worker = new Worker(workerURL(path), { type: workerType })
     this.pending = new Map()
     this.seq = 0
+    // A stalled module import does not necessarily generate a worker error.
+    this.cancelWatch=activityDeadline(()=>{
+      this.close('The local worker could not start. Reload the lab or try the offline file.')
+      events({type:'fatal'})
+    },45000)
     this.worker.onmessage = ({ data }) => {
+      this.cancelWatch()
+      if (data.type==='started')return
       if (data.type) return events(data)
       const request = this.pending.get(data.id)
       if (!request) return
@@ -35,6 +43,8 @@ export class Client {
   pause() { this.worker.postMessage({ type: 'pause' }) }
 
   close(message = 'Worker stopped.') {
+    if(this.closed)return
+    this.cancelWatch()
     this.closed = true
     this.worker.terminate()
     for (const entry of this.pending.values()) entry.reject(Error(message))

@@ -1,3 +1,6 @@
+import { stories } from '../runs/frames.js'
+import { activityDeadline } from './deadline.js'
+import { dateRoute, loadDates, mountDates } from './selection-view.js'
 import { checkpointText, numericView, keyGuide, focusIdentity, recoverFocus, toolbarMove } from './access.js'
 import { openDecision, available } from './decision-view.js'
 import { openPath } from './path-view.js'
@@ -38,6 +41,7 @@ const results = { answers:{seed:70004,checkpoint:160}, answersFirst:false, group
 let selectedStudyHead = null, leaveAdapters, draftForm, draftScroll = 0
 let selecting = false, traceRequest = null
 let pendingPath = null, pendingDecision = null
+let dateTarget=null, closeDates, dateSheetId=0
 let movie, returnMovie, lens, fieldShown = 'prompt', playTimer, jumpOnLoad, returnTo
 let studyClient, importing, revision = 0, saving = false
 const study = { local: [], extra: [], prior: [], busy: false, kept: false, options: null, imported: false }
@@ -244,36 +248,42 @@ async function load(read, recorded = false) {
   if (!recorded) show('Checking experiment', '<p id="verification" role="status">Checking text, checkpoints and recorded metrics…</p>' +
     button('cancelCheck', 'Cancel import', 'close', 'secondary'))
   chrome()
-  const timeout = setTimeout(() => ticket.cancel.abort(), 60000)
+  const cancelReadTimeout = activityDeadline(() => ticket.cancel.abort(),60000)
   try {
-    const text = await read(ticket.cancel.signal)
-    clearTimeout(timeout)
-    if (ticket !== importing) return
-    // A worker module request can fail transiently. Only a read-only public
-    // load is safe to retry. Keep the active worker until verification passes.
-    async function verify(retry) {
-      let timer
-      function heartbeat() {
-        clearTimeout(timer)
-        timer = setTimeout(() => next.close('The verification worker stopped responding.'), 60000)
-      }
+    let cancelCheck
+    const begin=()=>{
       const next = ticket.worker = new Client('./worker.js', event => {
         if (client === next) progress(event)
         else if (event.type === 'verified' && ticket === importing && ticket.worker === next) {
-          heartbeat()
+          arm(next)
           progress(event)
         }
       })
-      heartbeat()
+      return next
+    }
+    function arm(next) {
+      cancelCheck?.()
+      cancelCheck=activityDeadline(()=>next.close('The verification worker stopped responding.'),60000)
+    }
+    // For a built-in recording, fetch the archive and start the worker in
+    // parallel. Never request an extra recording when local text is imported.
+    const initial=recorded?begin():null
+    const text=await read(ticket.cancel.signal)
+    cancelReadTimeout()
+    if(ticket!==importing)return
+    const film=recorded && stories[recorded]
+    const story=film ? {readings:film.readings,trail:film.trail} : null
+    async function verify(next,retry) {
+      arm(next)
       try {
-        return await next.send('load', { text, recorded })
+        return await next.send('load',{text,recorded,story})
       } catch (err) {
         if (!retry || !next.closed || ticket !== importing) throw err
         notice('Recording interrupted. Retrying once…')
-      } finally { clearTimeout(timer) }
-      return verify(false)
+      } finally { cancelCheck() }
+      return verify(begin(),false)
     }
-    const value = await verify(!!recorded)
+    const value = await verify(initial??begin(),!!recorded)
     const next = ticket.worker
     if (ticket !== importing) return
     readId++
@@ -292,11 +302,12 @@ async function load(read, recorded = false) {
       loading = false
       enterStep(jumpOnLoad.step)
     } else resetView(value, recorded ? 'recorded' : 'restored')
+    if (!recorded)dateTarget=null
     if (!recorded) notice('Recovered and checked · ' + value.digest.slice(0, 12))
   } catch (err) {
     if (ticket === importing) throw err
   } finally {
-    clearTimeout(timeout)
+    cancelReadTimeout()
     if (ticket.worker !== client) ticket.worker?.close()
     if (importing === ticket) {
       importing = null
@@ -332,6 +343,9 @@ function paintMovie(scrub = false) {
 async function openRecording(key = 'copy', link) {
   leaveAdapters?.()
   leaveAdapters = null
+  closeDates?.()
+  closeDates=null
+  dateTarget=null
   stopPlayback()
   if (movie && loading) cancelImport(true)
   movie = null
@@ -461,9 +475,9 @@ function lesson(key) {
 // link, malformed URL or pending edit must never replace an experiment.
 window.addEventListener('hashchange', event => {
   if (event.newURL !== location.href) return
-  const destination=location.hash==='#answers'?'findings':
+  const destination=dateRoute(location.hash)?'selection':location.hash==='#answers'?'findings':
     ['#lora','#scale','#badges'].includes(location.hash)?'lora':null
-  const toStart=!location.hash && (route(new URL(event.oldURL).hash,null) || page==='lora' || page==='findings')
+  const toStart=!location.hash && (route(new URL(event.oldURL).hash,null) || page==='lora' || page==='findings' || page==='selection')
   const link=route(location.hash,toStart?{key:'copy'}:null)
   if(!destination && !link)return
   // Read-only result sheets may yield to a link. Leave a form in progress
@@ -514,7 +528,10 @@ async function train(type, options = {}) {
   jumpOnLoad = null
   dialog.close()
   if (!client || client.closed) client = new Client('./worker.js', progress)
-  if (type === 'new' || type === 'reproduce') resetStudy()
+  if (type==='new' || type==='reproduce') {
+    resetStudy()
+    dateTarget=options.checkDate??null
+  } else if (type==='fork')dateTarget=null
   if (type === 'new' || type === 'reproduce') {
     const view=lens?.view
     lens = makeLens(type === 'new' ? options.config.spec : recipe(options.lesson).spec)
@@ -550,7 +567,15 @@ async function train(type, options = {}) {
       lens.side='B'
     }
     afterDraw=true
-    resetView(value, 'trained', type === 'step' || options.single ? value.timeline.end : null)
+    const target=dateTarget
+    const matched=target && value.active===0 && value.config.spec.seed===target.seed && value.config.prompt===target.prompt
+    const ready=matched && value.timeline.base+value.timeline.end>=target.step
+    if(ready)lens.side='B'
+    resetView(value, 'trained', ready?target.step-value.timeline.base:type === 'step' || options.single ? value.timeline.end : null)
+    if(ready) {
+      pendingDecision=target
+      dateTarget=null
+    } else if(!matched)dateTarget=null
     if (value.match !== undefined) {
       const line = value.match ? 'CPU reproduction matches every recorded state.' + (value.exact ? '' : ' Compare the numbers in Run details.') : 'Reproduction differs from the recording. Check replay on the original runtime.'
       if (value.match) notice(line)
@@ -673,7 +698,7 @@ function paint() {
     if (pendingDecision!=null) {
       const step=pendingDecision
       pendingDecision=null
-      if (!dialog.open) testUpdate(step).catch(handle)
+      if (!dialog.open) testUpdate(typeof step==='number'?step:step.step,typeof step==='number'?null:step).catch(handle)
     }
     if (pendingPath) {
       const initial=pendingPath
@@ -786,6 +811,21 @@ async function drawResults(focus) {
   if (focus) $(focus)?.focus({ preventScroll: true })
 }
 
+function trainDate(entry) {
+  const start=()=>{
+    closeDates?.()
+    closeDates=null
+    returnMovie=null
+    if(location.protocol!=='file:')window.history.replaceState(null,'',location.pathname+location.search)
+    const config=recipe('copy')
+    config.prompt=entry.prompt
+    config.spec.seed=entry.seed
+    config.updates=32
+    return train('new',{config,train:true,backend:'cpu',checkDate:entry}).catch(handle)
+  }
+  return replaceCurrent(start)
+}
+
 async function navigate(next) {
   if (movie && next === 'lab') return
   if (movie && loading) {
@@ -803,6 +843,10 @@ async function navigate(next) {
   }
   leaveAdapters?.()
   leaveAdapters=null
+  closeDates?.()
+  closeDates=null
+  if(location.protocol!=='file:' && page==='selection' && next!=='selection' && dateRoute(location.hash))
+    window.history.replaceState(null,'',location.pathname+location.search)
   if(location.protocol!=='file:' && page==='findings' && next!=='findings' && location.hash==='#answers')
     window.history.replaceState(null,'',location.pathname+location.search)
   if (location.protocol !== 'file:' && page==='lora' && next!=='lora' && ['#lora','#scale','#badges'].includes(location.hash))
@@ -847,6 +891,22 @@ async function navigate(next) {
   }
   if (page==='lora') leaveAdapters=mountAdapters(pageRoot)
   if (page === 'guide') pageRoot.innerHTML = guide()
+  if (page==='selection') {
+    const ticket=++dateSheetId
+    const initial=dateRoute(location.hash)??{}
+    if(location.protocol!=='file:' && !dateRoute(location.hash))window.history.replaceState(null,'','#selection')
+    pageRoot.innerHTML='<h1>When does one update matter?</h1><p role="status">Opening the measured predictions…</p>'
+    try {
+      const reports=await loadDates()
+      if(page!=='selection'||ticket!==dateSheetId)return
+      closeDates=mountDates(pageRoot,reports,initial,trainDate,notice)
+    } catch(err) {
+      if(page!=='selection'||ticket!==dateSheetId)return
+      pageRoot.innerHTML='<h1>Study unavailable</h1><p>The local report could not be opened. Your current experiment is unchanged.</p>'+
+        button('selection','Try again','undo','secondary')+button('lab','Back to lab','prev','link')
+      handle(err)
+    }
+  }
   if (page === 'findings') {
     pageRoot.innerHTML = '<h1>Lab findings</h1><p role="status">Opening the published measurements…</p>'
     await drawResults()
@@ -1165,7 +1225,7 @@ async function followSignal(initial=null) {
   await openPath({dialog,show,client,options,address,initial,vocab:data.vocab})
 }
 
-async function testUpdate(change=null) {
+async function testUpdate(change=null,studyCase=null) {
   if(movie || busy || !items || !available(data,parentStep()))return notice('Choose a completed CPU update after the fork.')
   const sourceUrl=(data.source==='recorded'||data.match) && !data.active && data.lesson && prompt===fixed() ?
     publicBase():null
@@ -1176,7 +1236,7 @@ async function testUpdate(change=null) {
     refreshTop()
     await read()
   }
-  await openDecision({dialog,show,client,data,sourceUrl,change,notify:notice,onError:handle,
+  await openDecision({dialog,show,client,data,sourceUrl,change,studyCase,notify:notice,onError:handle,
     options:{side:lens.side,step:parentStep(),prompt},
     onKeep:next=>{
       revision++
@@ -1190,6 +1250,10 @@ async function testUpdate(change=null) {
 }
 
 const actions = {
+  selection: () => {
+    dialog.close()
+    return navigate('selection')
+  },
   toHistory: visitControls,
   toInspector: () => focusFirst('.analysis','#inspector'),
   keys: () => show('Keyboard controls',keyGuide),
@@ -1223,7 +1287,7 @@ const actions = {
   profile: applyProfile, fitSteps,
   mapReset: () => { focusPrompt(fixed()); ($('#spotlight') || $('#labScope'))?.scrollIntoView({block:'start'}) },
   lesson: el => { dialog.close(); return lesson(el.dataset.key) },
-  filmPlay: toggleMovie, seed: toggleMovie,
+  filmPlay: toggleMovie,
   compareFlow: () => {
     lens.originalFlow=!lens.originalFlow
     freshDisplay()
@@ -1553,7 +1617,8 @@ document.addEventListener('keydown', event => {
     if(event.repeat || event.shiftKey || movie?.waiting)return
     if(movie || (data && !hidden && !loading && data.timeline.A.length>1)) {
       event.preventDefault()
-      movie?toggleMovie():togglePlayback()
+      if(movie?.hidden)reveal()
+      else movie?toggleMovie():togglePlayback()
     }
     return
   }
@@ -1839,7 +1904,7 @@ document.addEventListener('change', ({ target }) => {
 chrome()
 const start = route(location.hash)
 results.answersFirst=location.hash==='#answers'
-const opening = results.answersFirst ? navigate('findings') : ['#lora','#scale','#badges'].includes(location.hash) ? navigate('lora') : openRecording(start.key, start)
+const opening = dateRoute(location.hash)?navigate('selection'):results.answersFirst ? navigate('findings') : ['#lora','#scale','#badges'].includes(location.hash) ? navigate('lora') : openRecording(start.key, start)
 opening.catch(err => {
   failed()
   error(err.message + ' Serve the docs directory on localhost or HTTPS.')

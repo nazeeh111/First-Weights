@@ -211,7 +211,7 @@ export function studyView(data, study, report) {
   const best = local.reduce((a, b) => !a || b.gain > a.gain ? b : a, null)
   const cost = local.reduce((s, r) => s + r.cost.totalMs + r.decisionMs, 0)
   return `<div class="spread intro"><h1>Local research</h1>
-    ${button('researchResults', 'Lab findings', 'lab', 'secondary', busy ? 'disabled' : '')}${button('answers','Single-answer study','target','secondary',busy?'disabled':'')}
+    ${button('selection','Timing study','clock','secondary',busy?'disabled':'')}${button('researchResults', 'Lab findings', 'lab', 'secondary', busy ? 'disabled' : '')}${button('answers','Single-answer study','target','secondary',busy?'disabled':'')}
     <p>Try learning rates on the current text. The controller keeps both improvements and failures, then recommends a rate for a matched fork.</p></div>
     <div class="lower forms"><section>
       <h2>${esc(data.config.title)}</h2>

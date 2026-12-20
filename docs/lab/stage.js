@@ -1,7 +1,7 @@
 
 import { available } from './decision-view.js'
 import { headChart } from './head-chart.js'
-import { probabilityCurve, recentPicks, metrics, winners, stepLabel } from './history.js'
+import { probabilityCurve, recentPicks, metrics, winners, stepLabel, warmupChart } from './history.js'
 import { trainingView } from './teaching.js'
 import { testStrip } from './learning-map.js'
 import { controls, quickTime } from './transport.js'
@@ -18,8 +18,8 @@ const copy = {
   title: 'Can it learn to copy?',
   lead: 'A transformer practices repeating patterns. Watch it learn what comes after BEACHBE.',
   wager: 'Which branch learns faster?',
-  why: 'At step 128, we copy the model. Same letters, different learning rates.',
-  judge: 'Lower average loss on unseen text wins.',
+  why: 'One model splits at step 128. Both copies see the same letters.',
+  judge: 'Lower mean loss on unseen text wins.',
   labels: ['Smaller updates', 'Larger updates'],
   short: ['Rate 0.001', 'Rate 0.005']
 }
@@ -64,11 +64,14 @@ export function movieFor(key) {
     readings, vocab, params, score, hidden: true, guess: null, running: false, waiting: false }
 }
 
-export function stageTitle(key, actions, disabled = false) {
+export function stageTitle(key, actions, disabled = false, prompt=recipe(key).prompt) {
   const lesson = scenarios[key]
+  const loop=key==='copy' && expectedFor(key,prompt)
+  const lead=loop?('The loop is <b>'+esc(prompt.slice(0,loop.size))+'</b>. After <b>'+esc(prompt)+'</b>, the next letter should be <strong>'+esc(loop.answer)+'</strong>.'):
+    key==='copy'?'Watch the model’s predictions as it trains on repeating patterns.':lesson.lead
   return `<div class="stage-title">
     <div class="spread">${catalogue(key, disabled)}<div class="actions">${actions}</div></div>
-    <div class="stage-intro"><h1>${lesson.title}</h1><p>${key==='copy' ? 'The loop is <b>BEACH</b>. After <b>BEACHBE</b>, the next letter should be <strong>A</strong>.' : lesson.lead}</p></div></div>`
+    <div class="stage-intro"><h1>${lesson.title}</h1><p>${lead}</p></div></div>`
 }
 
 export function headButtons(spec, lens) {
@@ -285,7 +288,7 @@ function wager(key, config) {
       '<span class="sr-only"> and play recording</span>'+icon('arrow'),null,'guess '+s,'aria-describedby="wager-rule"')).join('')}</div>
     <div class="wager-bottom">
       ${button('reveal','Play recording','play','link')}
-      ${button('inspectSplit','First disagreement','fork','link','aria-label="Jump to first disagreement"')}</div>
+      ${button('inspectSplit','Jump to first split','fork','link','aria-label="Jump to first split, the first disagreement"')}</div>
   </section>`
 }
 
@@ -319,6 +322,7 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
           null,'score '+s,`data-side="${s}" aria-description="Inspect branch ${s}. ${details}" aria-pressed="${s===chosen}"`)
       }).join('')}
     </div>
+    ${selected?.step!=null&&selected.step!==step?`<p class="score-stamp">Pick at step ${step} · tests last sampled at ${selected.step}</p>`:''}
     <div class="score-foot small">
       ${canReplay?button('decide','Replay one change','undo','link'):''}
       ${canFollow?button('routing','Follow one signal','target','link'):canReplay?'':((edited?'Original scores':'Answers')+' · step '+(selected?.step??0))}
@@ -355,7 +359,7 @@ export function spark(readings, max, fork, step, hidden, film, field) {
   </div>`
 }
 
-function reel({ config, trail, vocab, step, end, playing, readings, score, hidden, film, busy, field, waiting, firstHit, canTestHeads, effects, lens, edit }) {
+function reel({ movie, config, trail, vocab, step, end, playing, readings, score, hidden, film, busy, field, waiting, firstHit, canTestHeads, effects, lens, edit }) {
   const finish = config.warmup + config.updates
   const max = hidden ? config.warmup : finish
   const limit = hidden ? config.warmup : end
@@ -366,9 +370,9 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
   if(field==='heads' && (!showTrail || !canTestHeads)) field=showTrail?'prompt':'main'
   const headTest=field==='heads' ? headChart({effects,lens,edit,step,max,config,vocab,busy}) : null
   const byPrompt=showTrail && field==='prompt'
-  const timeline = headTest ? headTest.timeline : byPrompt ? probabilityCurve(trail,vocab,max,config.warmup,step,film||busy) :
+  const timeline = hidden ? warmupChart(movie,step) : headTest ? headTest.timeline : byPrompt ? probabilityCurve(trail,vocab,max,config.warmup,step,film||busy) :
     spark(readings, max, config.warmup, step, hidden, film && !hidden, field)
-  const preview = scoreAt(readings, 'A', step)?.[field]
+  const preview = scoreAt(readings, 'A', step)?.main
   const jumps = choose ? [
     [0, 'Random weights'], [config.warmup, 'Fork'],
     [score?.first && score.first + config.warmup, 'First disagreement', 'first'],
@@ -378,11 +382,11 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
   ].filter(([at]) => at != null && at <= end).sort((a,b) => a[0] - b[0]) : []
   return `<section class="reel${hidden ? ' prologue' : headTest?' for-prompt testing-heads':byPrompt?' for-prompt':''}">
     <div class="spread reel-head">
-      <div class="actions"><h2>${hidden ? 'Before the fork' : 'Training history'}</h2>
-        ${showTrail?metrics(readings,field,vocab[trail.target],canTestHeads):button('toggleScore', esc(field === 'main' ? readings.label : readings.other) + ' · accuracy ' + icon('down'), null, 'link')}
+      <div class="actions"><h2>${hidden ? 'First guesses' : 'Training history'}</h2>
+        ${hidden?`<div class="pair-key"><span>P(${token(vocab[trail.target])})</span><span>Strongest rival</span><span>Top pick every ${readings.interval} steps</span></div>`:showTrail?metrics(readings,field,vocab[trail.target],canTestHeads):button('toggleScore', esc(field === 'main' ? readings.label : readings.other) + ' · accuracy ' + icon('down'), null, 'link')}
       </div>
       <div class="actions">${controls(film,busy,film||(!score?.done && !score?.first),score?.first)}
-        ${hidden ? button('seed', playing ? 'Pause' : 'Play to fork', playing ? 'pause' : 'undo', 'link') :
+        ${hidden ? '' :
         film ? button('filmPlay', playing ? 'Pause' : 'Play', playing ? 'pause' : 'play', 'secondary') +
         button('skip', waiting ? 'Opening weights…' : 'Skip to end', 'end', 'link', waiting ? 'disabled' : '') :
         busy ? '' :
@@ -396,7 +400,7 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
     <div class="preview-plot">
     <div class="timeline-box">
       ${timeline}
-      <input type="range" id="${film ? 'film-scrub' : 'scrub'}" aria-label="Training step" aria-valuetext="${showTrail?stepLabel(trail,vocab,step,config.warmup):'Step '+step+(hidden?', shared model':'')}" min="0" max="${limit}"
+      <input type="range" id="${film ? 'film-scrub' : 'scrub'}" aria-label="Training step" aria-valuetext="${showTrail||hidden?stepLabel(trail,vocab,step,config.warmup):'Step '+step+(hidden?', shared model':'')}" min="0" max="${limit}"
         step="${film ? readings.interval : 1}" value="${step}" style="--amount:${step * 100 / Math.max(1, limit)}%;width:${limit * 100 / Math.max(1, max)}%" ${busy ? 'disabled' : ''}>
       <span class="tick-left">0 <span>· Random weights</span></span><span class="tick-right">${hidden ? 'Fork · ' : ''}${max}</span>
     </div>
@@ -404,7 +408,7 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
     ${hidden ? `<div class="preview-readout">
       <span class="caption">Correct next tokens</span>
       <strong>${preview?.correct ?? 0}<span> / ${preview?.total ?? 0}</span></strong>
-      <p>${field === 'main' ? (readings.id === 'copy' ? 'Letters in new loops' : 'Original code') : esc(readings.other)} · step ${step}</p>
+      <p>${readings.id==='copy'?'Letters in new loops':'Original code'} · step ${preview?.step??step}</p>
       <div class="fragments" aria-hidden="true">${Array.from({length:preview?.total ?? 0}, (_,i) => '<i' + (i < preview.correct ? ' class="filled"' : '') + '></i>').join('')}</div>
     </div>` : ''}
     </div>
@@ -432,10 +436,11 @@ export function filmView(movie, lens, field) {
   const { key, frames, config, readings, hidden, index, vocab, score, guess, running, waiting } = movie
   const { step, a, b } = frames[index]
   const end = config.warmup + config.updates
-  const args = { key, step, a, b, vocab, trail:movie.trail, readings, score, guess, config, lens, end, film: true, hidden, playing: running, field, waiting }
+  const args = { movie, key, step, a, b, vocab, trail:movie.trail, readings, score, guess, config, lens, end, film: true, hidden, playing: running, field, waiting }
   const before = lens.side==='B' && b ? b : a
   const panel = hidden ? wager(key,config) : scorePanel(args)
-  return (hidden?'':quickTime({step,end,finish:end,playing:running,film:true,interval:readings.interval}))+`<div class="deck ${hidden?'opening':'watching'}">
+  const loading=waiting?`<div class="movie-wait" role="status"><progress aria-label="Opening weights"></progress>Opening ${movie.stopStep!=null?'step '+movie.stopStep:'the full checkpoint'} on this device…</div>`:''
+  return loading+(hidden?'':quickTime({step,end,finish:end,playing:running,film:true,interval:readings.interval}))+`<div class="deck ${hidden?'opening':'watching'}">
     ${signal({ ...args, spec: config.spec, prompt: config.prompt, before, shared: !b, lens:{...lens,playing:running},
       target:expectedFor(key,config.prompt),panel })}
   </div>${!hidden?liveStats(before,vocab,step):''}${reel(args)}${metadata(movie,true)}`
@@ -454,7 +459,7 @@ function checkpointStory(data, step, prompt, edit, items) {
   if (prompt !== config.prompt) return ''
   const first = timeline.verdict?.first
   const heading = (label, message, action = '') => `<div class="time-note" tabindex="-1">
-    <span class="caption">${label}</span><p>${message}</p><div class="actions">${action}</div></div>`
+    <span class="caption">${label} · ${step}</span><p>${message}</p><div class="actions">${action}</div></div>`
   if (first && timeline.base + first === step) {
     const from = token(vocab[timeline.A[step-1].top])
     const a = token(vocab[items.A.before.top]), b = token(vocab[items.B.before.top])

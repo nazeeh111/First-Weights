@@ -12,8 +12,7 @@ import { dataEdits, displayedScores } from './lineage.js'
 import { inspect, currentFrame, previousStates } from './instrument.js'
 import { identify, recipe } from './lessons.js'
 import { trajectoryDigest, measurementReport } from '../engine/proof.js'
-import { proofs } from '../runs/proofs.js'
-import { stories } from '../runs/frames.js'
+import { proofs, recordings } from '../runs/proofs.js'
 import { save, recover, replay, metricsCSV } from '../engine/archive.js'
 import { preparePrefix, displayTimeline } from './prefix.js'
 import { checkDevice } from '../engine/diagnostics.js'
@@ -132,10 +131,12 @@ async function handle(type, options) {
       }
       if (paused) throw Error('Import cancelled. The previous experiment is unchanged.')
     }
-    const story = options.recorded && Object.hasOwn(stories, options.recorded) ? stories[options.recorded] : null
+    // A signed-off digest stays inside the worker. The small sampled test
+    // tables arrive from the same page that already loaded the visual frames.
+    const story = options.recorded && Object.hasOwn(recordings, options.recorded) ? options.story : null
     requireThat(!options.recorded || story, 'Unknown recording.')
     const result = await recover(options.text, warn, {
-      pinned: story?.digest, progress, onState: (run,track,i,state)=>{
+      pinned: story ? recordings[options.recorded] : undefined, progress, onState: (run,track,i,state)=>{
         observeChallenge(run,track,i,state)
         remember(run,track,i,state)
       }
@@ -161,7 +162,7 @@ async function handle(type, options) {
     measureChallenge(next)
     measurePrediction(next)
     install(next, 'live', options.guess ?? null, demo ? 'cpu' : options.backend)
-    if (demo) expected = stories[options.lesson].digest
+    if (demo) expected = recordings[options.lesson]
     if (demo || options.train) return fit(options.single ? 1 : Infinity)
     return summary()
   }
@@ -289,6 +290,8 @@ async function handle(type, options) {
     default: throw Error('Unknown command.')
   }
 }
+
+postMessage({type:'started'})
 
 // Queue substantive commands. Pause can interrupt a training loop between atomic pairs.
 let queue = Promise.resolve(), interruption = 0

@@ -105,7 +105,7 @@ const csp = "default-src 'none'; script-src 'sha256-" + signature + "' blob:; st
 const enc = (id, text) => '<script type="application/json" id="' + id + '">' + safe(text) + '</script>'
 const resources = []
 // Deliberate allowlist. Never sweep local experiments or project work files.
-for (const key of ['copy','flags','conflict','sky','summary','history','mechanism','controls','novel','adapters','scale','badges','omission','transfer','routing']) {
+for (const key of ['copy','flags','conflict','sky','summary','history','mechanism','controls','novel','adapters','scale','badges','omission','transfer','routing','decision','selection']) {
   const text = (await source('runs/' + key + '.json')).trimEnd()
   assert.deepEqual(JSON.parse(safe(text)), JSON.parse(text))
   resources.push(enc('recording-' + key,text))
@@ -114,7 +114,7 @@ for (const name of ['PublicSans','IBMPlexMono']) {
   resources.push(enc('license-' + name,JSON.stringify(await source('assets/' + name + '-OFL.txt'))))
 }
 resources.push(enc('license',JSON.stringify(await readFile('LICENSE','utf8'))))
-let css = (await source('lab/style.css')) + '\n' + (await source('lab/laboratory.css')) + '\n' + (await source('lab/studio.css')) + '\n' + (await source('lab/decisions.css'))
+let css = (await source('lab/style.css')) + '\n' + (await source('lab/laboratory.css')) + '\n' + (await source('lab/studio.css')) + '\n' + (await source('lab/decisions.css')) + '\n' + (await source('lab/selection.css'))
 for (const name of ['PublicSans','IBMPlexMono']) {
   css = css.replace('../assets/' + name + '.ttf',await dataURL(name + '.ttf','font/ttf'))
 }

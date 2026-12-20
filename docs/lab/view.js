@@ -21,7 +21,7 @@ export function header(page, data, busy, hidden, movie) {
   const ready = lab && !movie && !!data
   return `<div class="header-inner">
     <a class="brand" href="#lab" data-action="lab"><img src="assets/mark.svg" alt=""><strong>First Weights</strong></a>
-    ${navigation(page === 'findings' ? 'study' : page)}
+    ${navigation(page === 'findings' || page==='selection' ? 'study' : page)}
     <div class="actions">
     ${lab && (data || movie) ? `<span class="state"><i></i>${origin} · ${movie || data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span>
       <span class="sr-only">${esc(movie?.config.title || data.config.title)}</span>
@@ -148,7 +148,7 @@ export function livePanel(data, busy, pos, metric, playing) {
 }
 
 export function viewer(data, hidden, pos, metric, playing, busy, lens, field, edit) {
-  if (guided(data)) return `${stageTitle(data.lesson, busy ? '' : stageActions(data), busy)}
+  if (guided(data)) return `${stageTitle(data.lesson, busy ? '' : stageActions(data), busy,data.config.prompt)}
     <div id="spotlight">${stageBody(data, pos, lens, null, data.config.prompt, null, busy)}</div>
     <div id="top" tabindex="-1">${playbackBar(data, pos, playing, busy, field, lens, edit)}</div>
     <div id="compare-meta">${busy ? '' : metadata(data)}</div>

@@ -4,6 +4,38 @@ const colors=['A','B']
 const x=(n,max)=>1000*n/max
 const y=p=>98-94*p
 
+// Compare the target with its strongest rival at the same observed sample.
+// No point here is later than the shared fork. Reveal never depends on the
+// ranking of either branch.
+export function warmupChart(movie,step) {
+  const {frames,vocab,trail,config,readings}=movie
+  const target=trail.target
+  const samples=frames.filter(f=>f.step<=config.warmup).map(({a,step})=>{
+    const rival=a.probs.reduce((best,v,i)=>i!==target && (best<0 || v>a.probs[best])?i:best,-1)
+    return {step,p:a.probs[target],q:a.probs[rival],rival,pick:a.top}
+  })
+  const top=Math.ceil(Math.max(...samples.map(s=>Math.max(s.p,s.q)))*4)/4
+  const x=t=>100*t/config.warmup
+  const y=p=>94-88*p/top
+  const label=token(vocab[target])
+  const caption='Chance of '+label+' and its strongest rival every '+readings.interval+' shared steps. '
+  const values=samples.map(s=>s.step+', '+pct(s.p)+' against '+token(vocab[s.rival])+' at '+pct(s.q)).join('. ')
+  const line=key=>samples.map(s=>x(s.step)*10+','+y(s[key])).join(' ')
+  return `<div class="spark starting-race" data-extent="${config.warmup}" role="img" aria-label="${caption+values}">
+    <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
+      ${[6,50,94].map(h=>`<path d="M0 ${h}H1000" vector-effect="non-scaling-stroke" class="grid"/>`).join('')}
+      <polyline class="trace opponent-line" points="${line('q')}"/>
+      <polyline class="trace shared" points="${line('p')}"/>
+    </svg>
+    <span class="y-top">${100*top}%</span><span class="y-bottom">0%</span>
+    <i class="read-line" style="left:${x(step)}%"></i>
+    ${samples.map(s=>`<span style="left:${x(s.step)}%" class="sample-pair${step===s.step?' selected':''}" title="Step ${s.step} · ${label} ${pct(s.p)} · ${token(vocab[s.rival])} ${pct(s.q)}">
+      <i class="goaltip" style="top:${y(s.p)}%"></i>
+      <i class="foiltip" style="top:${y(s.q)}%"></i>
+      <bdi class="${s.pick===target?'hit':''}">${token(vocab[s.pick])}</bdi></span>`).join('')}
+    </div>`
+}
+
 export function probabilityCurve(trail,vocab,max,fork,step,playing) {
   const visible=playing?step:max
   const pts=(side,start,end)=>trail[side].slice(start,end+1)
