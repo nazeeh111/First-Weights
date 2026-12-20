@@ -1,3 +1,4 @@
+import { asset } from './source.js'
 import { esc, icon, pct, fmt, signed, token } from './ui.js'
 import { render } from './render.js'
 import { download } from './storage.js'
@@ -9,6 +10,39 @@ function output(p,vocab,target,label,cls) {
   return `<div class="repair-output ${cls}"><span>${label}</span><strong>${pct(p.p)}</strong>
     <i><b style="width:${100*p.p}%"></b></i>
     <small>Top pick · <bdi>${token(vocab[p.top])}</bdi>${p.top===target?' ✓':''}</small></div>`
+}
+
+function seedReport(state) {
+  const r=state.study
+  if (!r) return `<p role="status">${state.error?'The public study could not be loaded. The experiment above is still available.':'Loading the paired runs…'}</p>`
+  const table=state.early?r.early:r.late
+  const rows=r.perSeed.filter(s=>s.step===table.step)
+  const test=rows[state.sample]
+  const p=r.primary
+  const largest=Math.max(.001,...r.perSeed.map(s=>Math.abs(s.contrast)))
+  const trial=rows.map((s,i)=>{
+    const label='Seed '+s.seed+' · '+signed(100*s.contrast,2)+' percentage points'
+    const plot=`<i style="--fill:${(50*Math.abs(s.contrast)/largest).toFixed(3)}%" class="${s.contrast<0?'minus':'plus'}"></i><span>${String(s.seed).slice(-2)}</span>`
+    return action('seed',plot,`data-n="${i}" title="${label}" aria-label="${label}" aria-pressed="${i===state.sample}"`)
+  }).join('')
+  return `<p>We trained 12 separate models. Each answered the same 32 new questions. Calibration picked each pair of heads at step 640. These models are separate from your open run.</p>
+    <div class="path-head"><strong>Attention minus values</strong>
+      <div role="group" aria-label="Routing study step">
+        ${[160,640].map(n=>action('date','Step '+n,`data-n="${n}" aria-pressed="${n===table.step}"`)).join('')}
+      </div>
+    </div>
+    <p>Mean gap in correct-letter probability · <strong>${signed(table.contrast*100,2)} pp</strong>${state.early?' · earlier comparison':
+      ' · 95% paired interval '+signed(p.lower*100,2)+' to '+signed(p.upper*100,2)+' pp'}.</p>
+    <div class="repair-trials" role="group" aria-label="Paired effects by seed">${trial}</div>
+    <div class="repair-key"><span>Above zero favors attention</span><span>Below favors values</span></div>
+    <div class="repair-row" aria-live="polite">
+      <strong>Seed ${test.seed} · L1H${test.upstream} → L2H${test.downstream}</strong>
+      <span>Mean original probability ${pct(test.clean)} · after mute ${pct(test.muted)}</span>
+      <span>Restore attention ${pct(test.attention)} · values ${pct(test.values)} · both ${pct(test.both)}</span>
+      <span>Selected head gap ${signed(test.contrast*100,2)} pp · other head ${signed(test.otherContrast*100,2)} pp</span>
+    </div>
+    <p>Each bar is a model average. The comparison covers this copying task and training schedule. It tests changes in probability, regardless of which token wins.
+      <a href="https://github.com/nazeeh111/First-Weights/blob/main/research/routing.md" target="_blank" rel="noopener noreferrer">Methods and raw results</a></p>`
 }
 
 export function pathPanel(report,state,vocab,link) {
@@ -24,7 +58,10 @@ export function pathPanel(report,state,vocab,link) {
     return `<div title="${title}" class="path-point${i===position?' affected':''}">
       <bdi>${token(x)}</bdi>
       <div class="path-measure"><i style="height:${100*w}%"></i><b style="bottom:${100*was}%"></b></div>
-      <code>${pct(w)}</code></div>`
+      <code>${pct(w)}</code>
+      <div class="path-vec" role="img" aria-label="Value vector for ${token(x)} at ${i+1}">
+        ${values[i].map((z,k)=>`<i style="--tone:${z<0?'var(--b)':'var(--mint)'};--intensity:${Math.abs(Math.tanh(z)).toFixed(4)}" title="Channel ${k+1} · ${fmt(z,4)}"></i>`).join('')}
+      </div></div>`
   }).join('')
   const toggle=(kind,question,explain,active)=>action(kind,
     `<i>${icon('check')}</i><span><strong>${question}</strong><small>${explain}</small></span>`,
@@ -36,7 +73,7 @@ export function pathPanel(report,state,vocab,link) {
       <span class="caption">Branch ${side} · step ${step} · after ${esc(prompt)}</span>
       <div role="group" aria-label="Second-layer head">${[0,1].map(h=>action('head','L2H'+(h+1),'data-head="'+h+'" aria-pressed="'+(h===head)+'"')).join('')}</div>
     </div>
-    <p>Mute L1H${upstream+1} only at <bdi>${token(prompt[position])}</bdi> (position ${position+1}). What changes if you put back just one part of the next layer?</p>
+    <p>Layer 1, head ${upstream+1} is muted only at <bdi>${token(prompt[position])}</bdi> (position ${position+1}). Which part of the next layer can bring the prediction closer to its original value?</p>
     <div class="path-outcomes" aria-label="Probability of ${answer}">
       ${output(clean,vocab,target,'Original P('+answer+')','plain')}
       ${output(muted,vocab,target,'After mute','cut')}
@@ -52,8 +89,9 @@ export function pathPanel(report,state,vocab,link) {
     <div class="path-focus">
       <div><strong>Where the last ${token(prompt.at(-1))} looks</strong><span>White tick · after mute</span></div>
       <div class="path-points">${cells}</div>
+      <div class="path-vector-key"><span>Values · 8 channels per token</span><span class="negative">− Negative</span><span class="positive">+ Positive</span></div>
     </div>
-    <p class="path-boundary">Each test replaces one head’s final output with a weighted sum. The first-layer edit stays in place. The other head stays on the muted path.</p>
+    <p class="path-boundary">Each test recomputes one head’s final output. The first layer stays muted and the other head stays unchanged. Differences are in percentage points (pp).</p>
     <details><summary>Compute one channel</summary>
       <p>${name} multiplies each attention weight by the value at that position, then adds the products. Pick an output channel.</p>
       <div class="path-channels" role="group" aria-label="Output channel">${chosen.vector.map((_,i)=>action('channel',String(i+1),'data-n="'+i+'" aria-pressed="'+(i===channel)+'"')).join('')}</div>
@@ -61,6 +99,9 @@ export function pathPanel(report,state,vocab,link) {
       <tbody>${weights.map((v,i)=>`<tr><th scope="row">${token(prompt[i])} · ${i+1}</th><td>${fmt(v,5)}</td><td>${fmt(values[i][channel],5)}</td><td>${fmt(v*values[i][channel],5)}</td></tr>`).join('')}
       </tbody><tfoot><tr><th colspan="3">Channel ${channel+1} · before projection</th><td>${fmt(chosen.vector[channel],5)}</td></tr></tfoot></table>
       <p>Values shown are rounded. The output uses full working precision. A single channel is only part of the prediction.</p>
+    </details>
+    <details class="routing-study"><summary>Which worked better? 12 new seeds split 6 to 6.</summary>
+      ${seedReport(state)}
     </details>
     <div class="path-foot">
       ${action('export',icon('export')+'Measurements', '', 'link')}
@@ -75,9 +116,26 @@ export async function openPath({dialog,show,client,options,vocab,address,initial
   const root=dialog.querySelector('#repair')
   const report=await client.send('routing',options)
   if(!root.isConnected || !dialog.open) return
-  const state={head:initial?.head??0,row:!!initial?.row,value:!!initial?.value,channel:0,sharing:false}
+  const state={head:initial?.head??0,row:!!initial?.row,value:!!initial?.value,channel:0,sharing:false,sample:0,early:false}
   const link=()=>address?address+'/'+(state.head+1)+'/'+condition(state):null
   const redraw=()=>render(root,pathPanel(report,state,vocab,link()))
+  const update=()=>{
+    const expanded=[...root.querySelectorAll('details')].map(d=>d.open)
+    redraw()
+    root.querySelectorAll('details').forEach((d,i)=>{d.open=expanded[i]})
+  }
+  root.addEventListener('toggle',async event=>{
+    if(!event.target.matches('.routing-study') || !event.target.open || state.loading || state.study || state.error)return
+    state.loading=true
+    try {
+      const response=await asset('./runs/routing.json',{signal:AbortSignal.timeout(20000)})
+      if(!response.ok)throw Error()
+      const report=await response.json()
+      if (report.seeds!==12 || report.questions!==32 || report.perSeed.length!==24)throw Error()
+      state.study=report
+    }catch{state.error=true}
+    if (root.isConnected && dialog.open) update()
+  },true)
   root.addEventListener('click',event=>{
     const item=event.target.closest('[data-path]')
     if(!item)return
@@ -89,12 +147,12 @@ export async function openPath({dialog,show,client,options,vocab,address,initial
       return download('attention-step-'+report.step+'.json',JSON.stringify(payload,null,2)+'\n')
     }
     if(key==='head') state.head=Number(item.dataset.head)
+    if(key==='seed') state.sample=Number(item.dataset.n)
+    if(key==='date') state.early=Number(item.dataset.n)===160
     if(key==='channel') state.channel=Number(item.dataset.n)
     if(key==='row' || key==='value') state[key]=!state[key]
     if(key==='share') state.sharing=!state.sharing
-    const expanded=root.querySelector('details')?.open
-    redraw()
-    if(expanded)root.querySelector('details').open=true
+    update()
     if(key==='share')root.querySelector('input')?.select()
   })
   redraw()

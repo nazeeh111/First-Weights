@@ -717,13 +717,17 @@ async function signature() {
   await until(()=>selectedP()==='45.9%','restore the one-site mute before comparing repairs')
   check(find('#repair .plain strong').textContent==='84.2%' &&
     find('#repair .cut strong').textContent==='45.9%', 'repair starts with matched intact and muted conditions')
+  const channels=()=>[...doc().querySelectorAll('.path-point.affected .path-vec i')].map(el=>el.title).join('|')
+  const initialChannels=channels()
   pathControl('row').click()
+  check(initialChannels.length && initialChannels===channels(),'attention-only repair leaves the muted value vector intact')
   check(selectedP()==='76.5%' && find('.path-point.affected code').textContent==='95.1%',
     'restoring attention alone reproduces the measured partial recovery')
   pathControl('share').click()
   const linkToPath=find('#repair input').value
   check(linkToPath.endsWith('#copy/640/B/1/2/mute/3/path/1/row'),'signal test URL carries only the public coordinates')
   pathControl('value').click()
+  check(initialChannels!==channels(),'restoring values changes the visible value channels')
   check(selectedP()==='85.0%','both factors of the first head recombine on the muted background')
   pathControl('row').click()
   check(selectedP()==='49.6%' && find('.path-point.affected code').textContent==='29.7%','value-only repair keeps muted attention')
@@ -749,6 +753,24 @@ async function signature() {
     'reopen a signal comparison with the exact factors')
   check(!find('#repair details').open && pathControl('value').getAttribute('aria-pressed')==='false',
     'restored comparison is independent from the previous inspection')
+  const otherRuns=find('#repair .routing-study')
+  check(otherRuns.textContent.includes('12 new seeds split 6 to 6'),'mixed replication is visible before expanding the study')
+  otherRuns.open=true
+  await until(()=>find('.repair-trials [data-path=seed]'),'fetch the recorded routing comparison')
+  check(doc().querySelectorAll('.repair-trials [data-path=seed]').length===12 &&
+    find('.routing-study').textContent.includes('95% paired interval'), 'report all paired seeds with their primary uncertainty')
+  const later=find('.repair-row').textContent
+  find('[data-path="date"][data-n="160"]').click()
+  check(find('.routing-study').open && !find('.routing-study').textContent.includes('95% paired interval') &&
+    find('.repair-row').textContent!==later,'separate the retrospective early comparison')
+  find('[data-path="seed"][data-n="11"]').click()
+  check(find('.repair-row').textContent.includes('Seed 72012') && selectedP()==='76.5%',
+    'browsing study outcomes leaves the intervention untouched')
+  frame.style.width='320px'
+  await paint()
+  check(find('#dialog').scrollWidth<=find('#dialog').clientWidth+1,'all paired results fit a narrow phone')
+  frame.style.width='1366px'
+  await paint()
   pathControl('return').click()
   await until(()=>ready() && strip().includes('45.9%'),'the primary intervention remains reversible')
   click('share')

@@ -1337,3 +1337,36 @@ dialog>.spread:first-child h2 { margin:0 }
   .repair-output small { font-size:10px }
   .path-point code { font-size:9px }
 }
+
+#repair .routing-study { border-top:1px solid var(--border) }
+#repair .routing-study p { font-size:13px }
+.repair-trials { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:3px }
+.repair-trials button { display:grid; gap:4px; border-radius:4px; padding:5px 0; font:11px var(--mono); color:var(--muted) }
+.repair-trials i { display:block; position:relative; width:100%; height:70px; background:linear-gradient(transparent 49%,#47535d 49%,#47535d 51%,transparent 51%) }
+.repair-trials i::after { content:""; position:absolute; left:22%; width:56%; height:var(--fill); background:var(--mint); bottom:50%; border-radius:2px }
+.repair-trials i.minus::after { bottom:auto; top:50%; background:var(--b) }
+.repair-key { display:flex; justify-content:space-between; font-size:11px; color:var(--mint); gap:6px }
+.repair-key span:last-child { color:var(--b); text-align:right }
+.repair-row { display:grid; gap:4px; margin-top:14px; padding:12px; background:#0e1317; border-radius:8px; font-size:13px }
+.repair-row strong { color:var(--text) }
+@media(max-width:420px) {
+  .repair-trials { gap:1px }
+  .repair-trials button { font-size:10px }
+  .repair-row { line-height:1.6; font-size:12px }
+}
+
+#dialog:has(#repair)>.spread:first-child { background:#13171c }
+.path-vec { width:100%; display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); height:13px; margin-top:4px; border-radius:2px; overflow:hidden; background:#283039 }
+.path-vec i { background:var(--tone); opacity:var(--intensity) }
+.path-vector-key { display:flex; gap:10px; flex-wrap:wrap; align-items:center; color:var(--muted); margin-top:7px; line-height:1.4 }
+.path-vector-key .positive { color:var(--mint) }
+.path-vector-key .negative { color:var(--b) }
+.path-vector-key span:first-child { margin-right:auto }
+@media(max-width:540px) {
+  #dialog:has(#repair)>.spread:first-child { top:-15px }
+  .path-vector-key { gap:3px 7px }
+  #repair .path-vector-key span { font-size:10px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .path-vec i { transition:opacity .2s ease, background-color .2s ease }
+}

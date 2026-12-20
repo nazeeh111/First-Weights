@@ -104,6 +104,19 @@ try {
   await wait('#step','640')
   await wait('.prediction-line','84.2%')
   const reproduced = performance.now()
+  phase = 'comparing the offline attention and value restorations'
+  await click('routing')
+  await wait('#repair','Restore attention')
+  const tap=async selector=>{
+    const node=await find(selector)
+    assert.ok(node,selector)
+    await request('POST','/element/'+node[key]+'/click',{})
+  }
+  await tap('[data-path=row]')
+  await wait('.repair-output.restored','76.5%')
+  await tap('.routing-study summary')
+  await wait('.repair-row','Seed 72001')
+  await tap('[data-path=return]')
   phase = 'reading the research data'
   await click('researchResults')
   await wait('.seed-card','The other head moved the margin more')
@@ -112,7 +125,7 @@ try {
   await click('lora')
   await wait('.native-questions','B 1/4')
   await wait('.adapter-spec','1,711,376,384')
-  const report = { pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
+  const report = { routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
     openAndUndoMs:ready-started, liveMs:reproduced-ready }
   console.log('::notice::Offline file passed ' + JSON.stringify(report))
 } catch (error) {
