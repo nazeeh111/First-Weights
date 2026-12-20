@@ -36,8 +36,11 @@ try {
     const { checks, ...metrics } = report
     console.log('::notice::Browser report ' + annotation(JSON.stringify({ ...metrics, checkCount: checks.length, commit:process.env.GITHUB_SHA })))
     // Keep each readable receipt below the annotation size limit.
-    for (let i = 0; i < checks.length; i += 25) {
-      console.log('::notice::Workflow checks ' + annotation(JSON.stringify({ at:i, names:checks.slice(i,i+25) })))
+    // Leave space for the summary in the ten annotations retained per step.
+    // Keep every name available as the number of workflow checks grows.
+    const chunk = Math.max(25,Math.ceil(checks.length/8))
+    for (let i = 0; i < checks.length; i += chunk) {
+      console.log('::notice::Workflow checks ' + annotation(JSON.stringify({ at:i, names:checks.slice(i,i+chunk) })))
     }
   }
   await writeFile('work/browser.json', json)
