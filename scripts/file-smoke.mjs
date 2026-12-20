@@ -121,7 +121,9 @@ try {
   await click('first')
   await wait('.time-note','137')
   await click('decide')
-  await wait('#decision','The winner changes from H to B')
+  await wait('#decision .impact-readout h3','The top pick changes from H to B')
+  await wait('#decision .trial-answer','Target A · Both miss')
+  await wait('#decision .trial-result .trial-foot','Branch B uses branch A’s rate at step 136 only')
   phase='opening the matched prompt and date study'
   await tap('#decision [data-action=selection]')
   await wait('.selection-intro','81.5%')
