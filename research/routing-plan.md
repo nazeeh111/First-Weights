@@ -1,0 +1,23 @@
+# A routing test for a learned copying circuit
+
+## Motivation
+
+In the selected demonstration (seed 42, step 640), muting just the output of layer 1 head 2 at the earlier A of BEACHBE moves the second layer’s first head from 95.1% attention on A to 29.7%. The model’s probability of A falls from 84.2% to 45.9%. This observation inspired a separate paired test. We will not count seed 42 or this prompt as replication.
+
+An attention output is a weighted sum of value vectors. [Elhage et al.](https://transformer-circuits.pub/2021/framework/index.html) describe how earlier heads can influence later attention. [Olsson et al.](https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html) investigate induction heads and pattern-preserving interventions. We ask a narrow question about First Weights. After muting an upstream head at the answer position, which repair recovers more probability on the correct letter, restoring one later head’s attention row or restoring the values it reads?
+
+## Fixed design
+
+- Run the CPU B trajectory of `copying(seed)` through step 640 for every seed from 72001 through 72012. The shared prefix and B both use rate 0.005. Keep states at 160 and 640. Retain all seeds and all prompts regardless of performance.
+- At step 640 select one head in each layer using the existing 48 calibration loops. In layer 1 select the head with higher mean attention from the answer position to the immediately preceding character. In layer 2 select the head with higher mean attention from the last position to the answer position. Break ties in favor of the lower index. Hold the same selection fixed at both steps. This retrospective selection cannot tell us how early the heads could have been identified.
+- Build 32 new questions with `stream(760031)`. For question index `i` from 0, draw a cycle of `5 + floor(i / 8) % 2` letters without replacement from ABCDEFGH, then repeat a prefix of length 1 to cycle length minus 1, uniformly. Reject unless the next letter equals `ABCDEFGH[i % 8]`. Reject complete prompts present in training, validation, the built-in banks and their alternates, prior matched donor tests and their donors, or the prior 32-prompt omission replication. Also exclude BEACHBE, BECAHBE, BEAHCBE and duplicates. The answer site is the first copy of the next letter. Short fragments and rotations can overlap.
+- At each selected step, zero the selected first-layer head’s output at that one earlier position. Keep every other first-layer computation intact up to that site and recompute downstream. For each of the two second-layer heads separately, recompute the output vector at the final query from each combination of the unedited or muted attention row and unedited or muted value vectors. Recompute the rest of the model on the muted background. Leave the other head in that background. These are synthetic inference interventions, never training updates.
+- Require that recombining the two muted factors reproduces the muted output, and that restoring both reconstructs the original vector at that site. Restoring both heads together must reproduce the original logits. In this architecture there is no later token mixing after layer 2 attention. An earlier-position edit cannot change the final position’s layer 1 residual stream. Check this invariant. Fail on any mismatch and preserve the failure for diagnosis.
+
+## Outcomes
+
+The single primary contrast at step 640 is the correct-answer probability with only the **attention row** restored minus that with only the **values** restored, in the selected layer 2 head. Expect a positive mean. Average across 32 questions per seed, then across 12 paired seeds, reporting percentage points, sign counts and every seed. Include all outcomes, even when the mute helps. No division by the initial probability drop. This avoids unstable recovery ratios.
+
+Use a descriptive percentile interval across 10,000 bootstrap resamples of 12 paired seed means with replacement. Use `stream(760033)`, sorted zero-based indices 249 and 9749. The seed is the uncertainty unit. Questions and measurements on a seed are dependent. The interval is conditional on this generator, corpus, model, calibration and question bank.
+
+Report unedited and muted scores, each repair, both repairs in one head, the other head, and the earlier step separately as secondary descriptions. Unedited top-token accuracy measures performance. A change in probability need not reverse the winning letter. Do not use this design to claim that attention alone explains a prediction, that a specific layer 1 head is universally necessary or that the same mechanism holds in language models. The original comparison of single-answer omissions is a separate study.
