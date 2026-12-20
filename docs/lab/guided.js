@@ -9,12 +9,12 @@ import { movieFor, filmView, stageTitle, lens } from './stage.js'
 // A URL describes only an allowlisted public recording at a bounded step.
 // It cannot supply data, prompts, executable expressions or arbitrary edits.
 export function route(hash, fallback = { key: 'copy' }) {
-  const match = /^#(copy|flags|conflict|sky)(?:\/(\d{1,3})\/([AB])\/([12])\/([12])\/(view|mute|swap|control|answer\/\d{1,3}))?$/.exec(hash)
+  const match = /^#(copy|flags|conflict|sky)(?:\/(\d{1,3})\/([AB])\/([12])\/([12])\/(view|mute(?:\/[1-7])?|swap|control|answer\/\d{1,3}))?$/.exec(hash)
   if (!match) return fallback
   const [, key, n, side, layer, head, effect] = match
   if (!n) return { key }
   const { warmup, updates, spec } = recipe(key)
-  if (+n > warmup + updates || +layer > spec.layers || +head > spec.heads || (['swap','control'].includes(effect) && key !== 'copy')) return fallback
+  if (+n > warmup + updates || +layer > spec.layers || +head > spec.heads || (key !== 'copy' && (['swap','control'].includes(effect) || effect.startsWith('mute/')))) return fallback
   const address={ key, step: Number(n), side, layer: layer - 1, head: head - 1, effect }
   if (effect.startsWith('answer/')) {
     const slot=Number(effect.split('/')[1])-1
@@ -25,7 +25,8 @@ export function route(hash, fallback = { key: 'copy' }) {
 }
 
 export function permalink(key, step, lens, edit) {
-  const mode = publicMode(lens, edit)
+  const raw = publicMode(lens, edit)
+  const mode = key!=='copy' && raw.startsWith('mute/') ? 'view' : raw
   return '#' + [key, step, lens.side, lens.layer + 1, lens.head + 1, mode].join('/')
 }
 
@@ -41,7 +42,7 @@ export function shareForm(key, step, lens, edit, fixed) {
   const base=publicBase()
   return `<p>Opens the public recording at step ${step}, branch ${lens.side}, layer ${lens.layer + 1}, head ${lens.head + 1}.</p>
     ${!fixed || (edit && hash.endsWith('/view')) ? '<p>The link uses the original prompt and unedited checkpoint. Custom text and unsaved edits stay here.</p>' :
-      edit ? '<p>Includes the public ' + (edit.kind === 'head' ? 'head mute' : 'signal swap') + '.</p>' : ''}
+      edit ? '<p>Includes the public ' + (hash.includes('/mute/') ? 'single-position mute' : edit.kind === 'head' ? 'head mute' : 'signal swap') + '.</p>' : ''}
     ${field('link', 'Public recording link', base + hash, 'id="share-link" readonly')}
     <div class="actions">${button('copyLink', 'Copy link', 'share', 'primary') + button('export', 'Export experiment', 'export', 'secondary')}</div>
     <p class="small">Use an experiment file to share your own training runs and their forks.</p>`

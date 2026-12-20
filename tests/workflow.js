@@ -383,8 +383,15 @@ async function networkWalk() {
   await until(() => Number(find('#step').textContent) > step && control('tempo')?.textContent.includes('12'), 'training with live chart')
   check(!!find('.probability-curve') && !!find('.contenders em'),'live probability and previous-step ticks update during training')
   check(original===control('pause') && !!find('.weave') && !!find('.stream-stats'), 'live updates preserve pause target and model view')
+
+  const resumeAt=Number(find('#step').textContent)
+  find('[data-field="heads"]').click()
+  await until(()=>find('.head-grid .head-sample') && Number(find('#step').textContent)>resumeAt,'watch one-head mutes during training')
+  check(!control('headPeak') && find('.head-readout').textContent.includes('Pause to test'),
+    'live head analysis only observes and leaves all edits disabled')
   click('pause')
   await until(() => ready() && control('train'),'paused after speed control')
+  await until(()=>ready() && find('.head-sites'), 'pause keeps the head measurements and enables a one-position test')
   check(Number(find('#step').textContent)>138 && Number(find('#step').textContent)<640,'paused comparison remains inspectable')
 }
 
@@ -673,6 +680,46 @@ async function signature() {
   click('mute')
   await until(() => ready() && control('undo'), 'mute head')
   check(original !== strip() && find('.prediction-line bdi').textContent === 'C', 'mute changes the pick')
+
+  check(doc().querySelectorAll('.head-strip').length===4 && doc().querySelectorAll('.head-sample').length===220 &&
+    find('.head-readout').textContent.includes('-79.3 pp'), 'four heads measured at each of 55 retained checkpoints')
+  const site = mode => find('.head-sites [data-mode="'+mode+'"]')
+  check(site('mute/3').textContent.endsWith('0') && site('mute/7').textContent.endsWith('-79'),
+    'only the final token can affect this prediction in the last layer')
+  click('headPeak')
+  await until(()=>ready() && find('#step').textContent==='620','inspect the strongest measured mute')
+  check(find('.head-readout').textContent.includes('L1H2') && find('.head-readout').textContent.includes('-91.9 pp'),
+    'largest mute on B is an earlier-layer head')
+  const track = () => find('.head-strip[data-id="1"]')
+  track().querySelector('.head-sample:last-child').click()
+  await until(()=>ready() && find('#step').textContent==='640','inspect final cell in first layer')
+  site('mute/3').click()
+  await until(()=>ready() && site('mute/3')?.getAttribute('aria-pressed')==='true','isolate the earlier A')
+  check(find('.head-readout').textContent.includes('-38.3 pp') && strip().includes('84.2% → 45.9%') &&
+    find('.edit-line').textContent.includes('position 3'),'position test and headline agree on a single-site intervention')
+  click('share')
+  const singleLink = find('#share-link').value
+  check(singleLink.endsWith('#copy/640/B/1/2/mute/3'),'portable link includes exactly one muted position')
+  click('close')
+  await fits('one-position intervention')
+  frame.style.width='1366px'
+  track().focus()
+  track().dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}))
+  await until(()=>ready() && find('#step').textContent==='632','keyboard selects previous head measurement')
+  check(doc().activeElement===track(),'keyboard stays on the selected head')
+  frame.contentWindow.location.hash='#copy/640/B/1/2/mute/3'
+  await until(()=>ready() && find('#step').textContent==='640' && site('mute/3')?.getAttribute('aria-pressed')==='true',
+    'same-tab deep link restores one muted position')
+  check(strip().includes('45.9%'),'restored one-position effect matches')
+  click('undo')
+  await until(()=>ready() && !control('undo') && !find('.testing-heads'),'return from the activation map')
+  find('.network [data-action=head][data-layer="1"][data-head="0"]').click()
+  await until(()=>ready() && find('.network [data-action=head][data-layer="1"][data-head="0"]').getAttribute('aria-pressed')==='true','restore L2H1')
+  find('[data-field="heads"]').click()
+  await until(()=>ready() && control('headPeak'),'open the test without an edit')
+  check(!control('undo') && strip()===original,'reading the head map leaves the current answer untouched')
+  find('.head-modes [data-mode="mute"]').click()
+  await until(()=>ready() && control('undo') && strip().includes('4.9%'),'apply whole-head mute directly from map')
   click('generate')
   await until(() => ready() && control('compare'), 'sampling after temporary mute')
   check(!control('undo') && strip() === original && find('.analysis').textContent.includes('unedited checkpoint'), 'generation restores original predictions explicitly')

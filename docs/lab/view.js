@@ -140,10 +140,10 @@ export function livePanel(data, busy, pos, metric, playing) {
     </section>`
 }
 
-export function viewer(data, hidden, pos, metric, playing, busy, lens, field) {
+export function viewer(data, hidden, pos, metric, playing, busy, lens, field, edit) {
   if (guided(data)) return `${stageTitle(data.lesson, busy ? '' : stageActions(data), busy)}
     <div id="spotlight">${stageBody(data, pos, lens, null, data.config.prompt, null, busy)}</div>
-    <div id="top">${playbackBar(data, pos, playing, busy, field)}</div>
+    <div id="top">${playbackBar(data, pos, playing, busy, field, lens, edit)}</div>
     <div id="compare-meta">${busy ? '' : metadata(data)}</div>
     <div id="map-area"></div>
     <div id="inspector">${busy ? '<p>Pause to inspect weights or save the run.</p>' : '<p role="status">Restoring this step…</p>'}</div>`

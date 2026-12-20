@@ -36,7 +36,7 @@ function impactPlot(lens, mode, step) {
       <span class="tick-left">0</span><span class="tick-right">640</span>
       <i class="read-line" style="left:${x(step)/10}%"></i>
     </div>
-    <div class="spread"><p class="small">43 recorded samples. Points between them are connected.</p>${button('impactStep', 'Largest gap · ' + series[largest].step, 'target', 'link', 'data-step="' + series[largest].step + '"')}</div>
+    <div class="spread"><p class="small">43 samples from the recording. Head test uses the saved checkpoints of the current run.</p>${button('impactStep', 'Largest gap · ' + series[largest].step, 'target', 'link', 'data-step="' + series[largest].step + '"')}</div>
   </div>`
 }
 
@@ -46,7 +46,7 @@ export function causalPanel(data, items, lens, step, intervention) {
   const mode = publicMode(lens, intervention)
   const current = mode === 'view' ? 'swap' : mode
   const gap = points.swap.c - points.control.c
-  const hasCurve = (data.source === 'recorded' || data.match) && impacts.digest === stories.copy.digest
+  const hasCurve = !mode.startsWith('mute/') && (data.source === 'recorded' || data.match) && impacts.digest === stories.copy.digest
   return `<section class="causality" id="causality">
     <div class="spread"><h2>Does this head carry the answer?</h2>
       <div class="actions">${sideButtons(lens.side)}${headButtons(data.config.spec, lens)}</div>

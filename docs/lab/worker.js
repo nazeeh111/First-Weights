@@ -1,3 +1,4 @@
+import { headTask, measureHeads } from './head-effects.js'
 import { remember, measurePrediction, trajectory, attachTrajectory } from './trajectory.js'
 import { prepareTeaching } from '../engine/teaching.js'
 import { comparison, sides } from '../engine/experiment.js'
@@ -17,6 +18,7 @@ import { example } from './example.js'
 import { integer, requireThat } from '../engine/data.js'
 
 let exp, guess = null, source = 'recorded', requested = 'cpu', paused = false
+let headSide = null
 let observedTokens = 0, delay = 0, stopOnChange = false
 let elapsed = 0, expected = null, lesson = null, match, exact
 function tickEvery(interval) {
@@ -34,6 +36,7 @@ function timeline() {
 const summary = (progress = false, previous = null) => ({
   treatment: progress ? undefined : exp.pair?.treatment,
   config: progress ? { ...exp.config, texts: undefined, treatment: undefined } : exp.config,
+  canTestHeads: headTask(exp,lesson), effects: progress && headSide ? measureHeads(exp,headSide,'mute') : null,
   match, exact, lesson, edits:dataEdits(exp), trail:trajectory(exp), readings: displayedScores(exp), frame: progress ? currentFrame(exp, previous) : null, vocab: exp.engine.vocab, params: exp.engine.plan.weights.count,
   tensors: exp.engine.plan.weights.tensors, source, backend: exp.runtime.name, requested, observedTokens,
   training: exp.engine.data.training.length, validation: exp.engine.data.valid.length,
@@ -165,7 +168,14 @@ async function handle(type, options) {
     case 'status': return summary()
     case 'train': return fit()
     case 'step': return fit(1)
-    case 'inspect': return inspect(exp, options)
+    case 'inspect': {
+      const result = await inspect(exp, options)
+      if (options.headMode) {
+        result.effects = measureHeads(exp, options.side, options.headMode)
+        if (result.effects) result.effects.sites = result[options.side].sites
+      }
+      return result
+    }
     case 'teaching': {
       const session = await prepareTeaching(exp,options.side,options.at,options.prompt,options.focus)
       const { summary: view } = session
@@ -248,6 +258,7 @@ async function handle(type, options) {
 let queue = Promise.resolve(), interruption = 0
 onmessage = ({ data: { id, type, options = {} } }) => {
   if (type === 'pace') {
+    headSide = sides.includes(options.headSide) ? options.headSide : null
     stopOnChange = options.stop === true
     delay = [3,12].includes(options.hz) ? 1000/options.hz : 0
     return

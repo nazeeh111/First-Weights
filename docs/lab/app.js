@@ -1,3 +1,5 @@
+import { measuredIndex, effectMode } from './head-chart.js'
+import { publicMode } from './donor.js'
 import { openTeaching } from './teaching.js'
 import { mountAdapters } from './adapter-view.js'
 import { coordinates, learningMap, paintLearningMap, previewSample, selection } from './learning-map.js'
@@ -153,6 +155,7 @@ function resetView(value, mode, from = null) {
     prompt = view.prompt
     tab = view.tab
     intervention = tab === 'generate' ? null : view.intervention
+    showHeadTest()
     from = view.at
   }
   if (selectedStudyHead != null && data.lesson === 'copy') lens.head = selectedStudyHead
@@ -325,9 +328,10 @@ function enterStep(step, guess) {
   if (jump?.step != null) {
     Object.assign(lens, { side: jump.side, layer: jump.layer, head: jump.head, position: null })
     intervention = interventionFor(lens, jump.effect)
+    if (jump.effect?.startsWith('mute/')) lens.position=intervention.position
   }
   pos = clamp(step - data.timeline.base)
-  if (jump?.step!=null) fieldShown='prompt'
+  if (jump?.step!=null) { fieldShown='prompt'; showHeadTest() }
   if(jump?.slot!=null) {
     lens.view='training'
     traceRequest={slot:jump.slot,step}
@@ -442,7 +446,7 @@ async function train(type, options = {}) {
   }
   items = null
   traceRequest=null
-  client.pace(pace)
+  client.pace(pace, fieldShown==='heads' ? lens.side : null)
   const was = client
   window.scrollTo(0, 0)
   revision++
@@ -530,7 +534,7 @@ function refreshTop() {
     quick.setAttribute('aria-label',(playing?'Pause':'Play')+' the training history')
   }
   if (guided(data)) {
-    render($('#top'),playbackBar(data,pos,playing,busy,fieldShown))
+    render($('#top'),playbackBar(data,pos,playing,busy,fieldShown,lens,intervention))
     if (busy) render($('#spotlight'),stageBody(data,pos,lens,null,fixed(),null,true))
   } else {
     render($('#top'),livePanel(data,busy,pos,metric,playing))
@@ -544,7 +548,7 @@ function refreshTop() {
 function display() {
   chrome()
   if (page !== 'lab' || !data) return
-  pageRoot.innerHTML = viewer(data, hidden, pos, metric, playing, busy, lens, fieldShown)
+  pageRoot.innerHTML = viewer(data, hidden, pos, metric, playing, busy, lens, fieldShown, intervention)
   drawMaps(pageRoot)
   preparePlot()
   updateMap()
@@ -592,7 +596,9 @@ function paint() {
 
 // Latest-only queue. Dragging through hundreds of steps cannot flood the worker.
 async function read() {
-  queued = { id: ++readId, options: { at: pos, prompt, intervention, tab: hidden ? 'opening' : tab, ...lens } }
+  if (fieldShown==='heads' && (!data.canTestHeads || prompt!==fixed())) fieldShown='prompt'
+  const headMode = fieldShown==='heads' ? effectMode(lens,intervention) : null
+  queued = { id: ++readId, options: { at: pos, prompt, intervention, headMode, tab: hidden ? 'opening' : tab, ...lens } }
   $('#spotlight')?.setAttribute('aria-busy', 'true')
   $('#labScope')?.setAttribute('aria-busy', 'true')
   $('#inspector')?.setAttribute('aria-busy', 'true')
@@ -606,6 +612,8 @@ async function read() {
         const result = await client.send('inspect', req.options)
         if (req.id === readId && !busy) {
           items = result
+          if (result.effects) data.effects = result.effects
+          if (fieldShown==='heads' || $('#top .testing-heads')) refreshTop()
           paint()
         }
       } catch (err) {
@@ -633,7 +641,7 @@ function go(index, scrub = false) {
     $('#step').textContent = parentStep()
     if (guided(data)) {
       const spare = document.createElement('div')
-      spare.innerHTML = playbackBar(data, pos, false, false, fieldShown)
+      spare.innerHTML = playbackBar(data, pos, false, false, fieldShown,lens,intervention)
       for (const key of ['.spark', '.jumps', '.reel-head', '.pick-history']) {
         $('#top ' + key)?.replaceWith(spare.querySelector(key))
       }
@@ -968,6 +976,7 @@ function observe(patch, clear = true) {
   if (clear) intervention = null
   if (movie) return paintMovie()
   if (!busy) return read()
+  if (fieldShown==='heads') client.pace(pace,lens.side)
   refreshTop()
 }
 
@@ -977,10 +986,35 @@ function freshDisplay() {
   else if (items) paint()
 }
 
+// Jump to the exact stored checkpoint that generated the selected cell.
+function openHeadPoint(id, col, keyboard = false) {
+  const rows = data?.effects?.samples
+  if (busy || movie || selecting || !rows?.length || fieldShown!=='heads') return
+  stopPlayback()
+  id = Math.max(0,Math.min(3,id))
+  const at = rows[Math.max(0,Math.min(rows.length-1,col))].step
+  const { mode, side } = data.effects
+  prompt = fixed()
+  tab = 'tokens'
+  Object.assign(lens,{side,layer:Math.floor(id/2),head:id%2,example:null,position:null,cell:null,focus:null,view:'network'})
+  intervention = interventionFor(lens,mode)
+  lens.position=intervention.position ?? null
+  go(at-data.timeline.base)
+  if (keyboard) $('#top .head-strip[data-id="'+id+'"]')?.focus({preventScroll:true})
+  else if (window.innerWidth<820) $('#spotlight')?.scrollIntoView({block:'start'})
+}
+
+function showHeadTest() {
+  if (data?.canTestHeads && prompt === fixed() && publicMode(lens,intervention) !== 'view') fieldShown='heads'
+  else if (fieldShown==='heads' && (intervention || prompt !== fixed())) fieldShown='prompt'
+}
+
 function applyEdit(edit) {
   stopPlayback()
   if (tab === 'generate') tab = 'tokens'
   intervention = edit
+  showHeadTest()
+  if(fieldShown==='heads') refreshTop()
   dialog.close()
   return read()
 }
@@ -1034,7 +1068,7 @@ const actions = {
   },
   breakpoint: () => {
     pace.stop = !pace.stop
-    if (busy) client.pace(pace)
+    if (busy) client.pace(pace, fieldShown==='heads' ? lens.side : null)
     if (movie) paintMovie()
     else refreshTop()
   },
@@ -1045,7 +1079,7 @@ const actions = {
       else paintMovie()
     } else {
       pace.hz = pace.hz === 0 ? 12 : pace.hz === 12 ? 3 : 0
-      client.pace(pace)
+      client.pace(pace, fieldShown==='heads' ? lens.side : null)
       refreshTop()
     }
   },
@@ -1055,9 +1089,22 @@ const actions = {
   quickPlay: () => movie ? toggleMovie() : togglePlayback(),
   chartField: el=>{
     fieldShown=el.dataset.field
-    if(movie)paintMovie()
-    else refreshTop()
+    if(movie) return paintMovie()
+    if(busy) client.pace(pace, fieldShown==='heads' ? lens.side : null)
+    refreshTop()
+    if(fieldShown==='heads' && !busy) {
+      stopPlayback()
+      if(prompt!==fixed()) return focusPrompt(fixed())
+      if(publicMode(lens,intervention)==='view') intervention=null
+      return read()
+    }
   },
+  headMode: el=>{
+    const edit=interventionFor(lens,el.dataset.mode)
+    lens.position=edit?.position ?? null
+    return applyEdit(edit)
+  },
+  headPeak: el=>openHeadPoint(Number(el.dataset.id),Number(el.dataset.col)),
   historyStep: el=>{
     stopPlayback()
     prompt=fixed()
@@ -1202,7 +1249,11 @@ const actions = {
   main: () => { metric = 'main'; refreshTop() }, other: () => { metric = 'other'; refreshTop() },
   loss: () => { metric = 'loss'; refreshTop() }, confidence: () => { metric = 'confidence'; refreshTop() },
   fork: () => show('Fork a checkpoint', forkForm(data, pos, prompt, lens.side)),
-  undo: () => { intervention = null; read() },
+  undo: () => {
+    intervention = null
+    if(fieldShown==='heads') { fieldShown='prompt'; lens.position=null }
+    read()
+  },
   prompt: () => show('Edit the probe', '<form id="prompt-form">' + field('prompt', 'Predict after', prompt,
     'required maxlength="512" spellcheck="false" autocomplete="off"') +
     '<p>Only this inspection changes. The recorded comparison keeps its original prompt.</p><button class="primary">Inspect</button></form>'),
@@ -1336,6 +1387,13 @@ document.addEventListener('pointerout',e=>{
   if (cell && !busy && !cell.contains(e.relatedTarget)) updateMap()
 })
 document.addEventListener('keydown',e=>{
+  const strip=e.target.closest('.head-strip')
+  if(strip && !busy && ['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key)){
+    e.preventDefault()
+    const col=measuredIndex(data.effects.samples,parentStep())
+    return openHeadPoint(Number(strip.dataset.id)+Number(e.key==='ArrowDown')-Number(e.key==='ArrowUp'),
+      col+Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),true)
+  }
   const cell=e.target.closest('.sample-field')
   if (!cell || busy || !['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key)) return
   e.preventDefault()
@@ -1354,6 +1412,13 @@ document.addEventListener('click', event => {
       selection(data.readings,side,lens.example??0,parentStep())
     return openSample(side,mark.index,mark.column)
   }
+  const strip = event.target.closest('.head-strip')
+  if(strip && !busy && data?.effects){
+    const cell=event.target.closest('.head-sample')
+    const column=cell ? Number(cell.dataset.col) : measuredIndex(data.effects.samples,parentStep())
+    return openHeadPoint(Number(strip.dataset.id),column,!event.detail)
+  }
+  if(event.target.closest('.head-grid')) return
   const chart = event.target.closest('.spark')
   if (chart && !busy && !movie?.waiting) {
     const bounds = chart.getBoundingClientRect()

@@ -7,6 +7,9 @@ export const modes = ['view', 'mute', 'swap', 'control']
 export function change(lens, mode) {
   const { side, layer, head } = lens
   if (mode === 'mute') return { kind: 'head', side, layer, head }
+  if (/^mute\/[1-7]$/.test(mode)) {
+    return { kind:'activation', stage:'head', side, layer, head, position:Number(mode[5])-1, value:0 }
+  }
   if (Object.hasOwn(donors, mode)) return { kind: 'activation', stage: 'head', side, layer, head, donor: donors[mode] }
   return null
 }
@@ -14,6 +17,10 @@ export function change(lens, mode) {
 export function publicMode(lens, edit) {
   if (edit?.side !== lens.side || edit.head !== lens.head || edit.layer !== lens.layer) return 'view'
   if (edit.kind === 'head') return 'mute'
+  if (edit.kind==='activation' && edit.stage==='head' && edit.donor==null && edit.channel==null &&
+      Number.isInteger(edit.position) && edit.position>=0 && edit.position<7 && edit.value===0) {
+    return 'mute/'+(edit.position+1)
+  }
   if (edit.kind !== 'activation' || edit.stage !== 'head' || edit.position != null || edit.channel != null) return 'view'
   return Object.keys(donors).find(k => edit.donor === donors[k]) ?? 'view'
 }

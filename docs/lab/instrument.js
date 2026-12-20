@@ -4,6 +4,7 @@ import { weightTrace, attentionTrace, combinations, intervene } from '../engine/
 import { meter } from '../engine/meters.js'
 import { exchangeRate } from '../engine/intervene.js'
 import { capture, snapshot } from './telemetry.js'
+import { positionTests } from './head-effects.js'
 import { donorTest } from './donor.js'
 import { expectedFor } from './lessons.js'
 
@@ -46,7 +47,7 @@ function challengeResults(engine, state, challenges, edit) {
   return { main: run(challenges.main), other: run(challenges.contrast) }
 }
 
-export async function inspect(exp, { at, prompt, intervention, side: selected = 'B', tab, layer = 0, head = 0, index, focus }) {
+export async function inspect(exp, { at, prompt, intervention, side: selected = 'B', tab, layer = 0, head = 0, index, focus, headMode }) {
   validPrompt(prompt)
   const { engine } = exp
   const result = {}
@@ -86,6 +87,9 @@ export async function inspect(exp, { at, prompt, intervention, side: selected = 
     if (side !== selected) continue
     if (goals?.id === 'copy' && prompt === 'BEACHBE' && engine.spec.context >= 7) {
       item.donors = donorTest(engine, state, layer, head)
+      if (headMode && engine.spec.layers===2 && engine.spec.heads===2) {
+        item.sites = positionTests(engine,state,layer,head)
+      }
     }
     if (tab === 'attention') item.trace = attentionTrace(engine, state, prompt, layer, head)
     if (tab === 'update' || tab === 'examples') {

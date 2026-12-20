@@ -1,4 +1,5 @@
 
+import { headChart } from './head-chart.js'
 import { probabilityCurve, recentPicks, metrics } from './history.js'
 import { trainingView } from './teaching.js'
 import { testStrip } from './learning-map.js'
@@ -243,6 +244,8 @@ export function describeEdit(e) {
   const head = 'L' + (e.layer + 1) + 'H' + (e.head + 1)
   if (e.kind === 'head') return 'Muted ' + head + ' at all positions'
   if (e.kind === 'activation') {
+    if (e.stage==='head' && e.value===0 && e.position!=null && e.channel==null && e.donor==null)
+      return 'Muted '+head+' only at position '+(e.position+1)
     const locus = e.stage === 'head' ? head : 'L' + (e.layer + 1) + ' ' + (e.stage === 'mlp' ? 'feed-forward' : 'residual')
     return locus + ' · ' + (e.position == null ? 'last position' : 'position ' + (e.position + 1)) +
       (e.channel != null ? ', channel ' + (e.channel + 1) : '') + (e.donor != null ? ' from ' + fullPrompt(e.donor) : ' set to ' + e.value)
@@ -325,7 +328,7 @@ export function spark(readings, max, fork, step, hidden, film, field) {
   </div>`
 }
 
-function reel({ config, trail, vocab, step, end, playing, readings, score, hidden, film, busy, field, waiting, firstHit }) {
+function reel({ config, trail, vocab, step, end, playing, readings, score, hidden, film, busy, field, waiting, firstHit, canTestHeads, effects, lens, edit }) {
   const finish = config.warmup + config.updates
   const max = hidden ? config.warmup : finish
   const limit = hidden ? config.warmup : end
@@ -333,8 +336,10 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
   const onset = readings.B.onset
   const showTrail=!!trail && !hidden && !!trail.B[step]
   if(field==='prompt' && !showTrail)field='main'
+  if(field==='heads' && (!showTrail || !canTestHeads)) field=showTrail?'prompt':'main'
+  const headTest=field==='heads' ? headChart({effects,lens,edit,step,max,config,vocab,busy}) : null
   const byPrompt=showTrail && field==='prompt'
-  const timeline = byPrompt ? probabilityCurve(trail,vocab,max,config.warmup,step,film||busy) :
+  const timeline = headTest ? headTest.timeline : byPrompt ? probabilityCurve(trail,vocab,max,config.warmup,step,film||busy) :
     spark(readings, max, config.warmup, step, hidden, film && !hidden, field)
   const preview = scoreAt(readings, 'A', step)?.[field]
   const jumps = choose ? [
@@ -344,10 +349,10 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
     [onset?.step, (readings.id === 'copy' ? 'B copies' : 'Old code') + ' ≥75%', 'onset'],
     [end, 'End', 'last']
   ].filter(([at]) => at != null && at <= end).sort((a,b) => a[0] - b[0]) : []
-  return `<section class="reel${hidden ? ' prologue' : byPrompt?' for-prompt':''}">
+  return `<section class="reel${hidden ? ' prologue' : headTest?' for-prompt testing-heads':byPrompt?' for-prompt':''}">
     <div class="spread reel-head">
       <div class="actions"><h2>${hidden ? 'Before the fork' : 'Training history'}</h2>
-        ${showTrail?metrics(readings,field,vocab[trail.target]):button('toggleScore', esc(field === 'main' ? readings.label : readings.other) + ' · accuracy ' + icon('down'), null, 'link')}
+        ${showTrail?metrics(readings,field,vocab[trail.target],canTestHeads):button('toggleScore', esc(field === 'main' ? readings.label : readings.other) + ' · accuracy ' + icon('down'), null, 'link')}
       </div>
       <div class="actions">${controls(film,busy,film||(!score?.done && !score?.first),score?.first)}
         ${hidden ? button('seed', playing ? 'Pause' : 'Play to fork', playing ? 'pause' : 'undo', 'link') :
@@ -368,7 +373,7 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
         step="${film ? readings.interval : 1}" value="${step}" style="--amount:${step * 100 / Math.max(1, limit)}%;width:${limit * 100 / Math.max(1, max)}%" ${busy ? 'disabled' : ''}>
       <span class="tick-left">0 <span>· Random weights</span></span><span class="tick-right">${hidden ? 'Fork · ' : ''}${max}</span>
     </div>
-    ${byPrompt?recentPicks(trail,vocab,step,config.warmup,choose):''}
+    ${headTest?headTest.readout:byPrompt?recentPicks(trail,vocab,step,config.warmup,choose):''}
     ${hidden ? `<div class="preview-readout">
       <span class="caption">Correct next tokens</span>
       <strong>${preview?.correct ?? 0}<span> / ${preview?.total ?? 0}</span></strong>
@@ -376,6 +381,7 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
       <div class="fragments" aria-hidden="true">${Array.from({length:preview?.total ?? 0}, (_,i) => '<i' + (i < preview.correct ? ' class="filled"' : '') + '></i>').join('')}</div>
     </div>` : ''}
     </div>
+    ${headTest?.sites ?? ''}
     ${jumps.length ? '<div class="jumps">' + jumps.map(([n, label, action]) =>
       button(action || 'jump', label + ' <code>' + n + '</code>', null, '', 'data-step="' + n + '" aria-pressed="' + (step === n) + '"')).join('') + '</div>' : ''}
   </section>`
@@ -446,10 +452,10 @@ function checkpointStory(data, step, prompt, edit, items) {
   return ''
 }
 
-export function playbackBar(data, pos, playing, busy, field) {
+export function playbackBar(data, pos, playing, busy, field, lens, edit) {
   const { config, timeline, readings } = data
   return reel({ config, trail:data.trail, vocab:data.vocab, step: timeline.base + pos, end: timeline.base + timeline.end, playing,
-    readings, score: timeline.verdict, busy, field, firstHit:firstHit(data) })
+    readings, score: timeline.verdict, busy, field, firstHit:firstHit(data), canTestHeads:data.canTestHeads, effects:data.effects, lens, edit })
 }
 
 export function stageBody(data, pos, lens, items, prompt, edit, busy) {

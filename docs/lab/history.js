@@ -54,8 +54,9 @@ export function recentPicks(trail,vocab,step,fork,canSeek) {
   </div>`
 }
 
-export function metrics(readings,active,answer) {
+export function metrics(readings,active,answer,canTestHeads = false) {
   const fields=[['prompt','P('+answer+')'],['main',readings.label],['other',readings.other]]
+  if (canTestHeads) fields.push(['heads','Head test'])
   return `<div class="curve-switch" role="group" aria-label="Training chart">${fields.map(([id,label])=>
-    button('chartField',esc(label),null,'',`data-field="${id}" aria-pressed="${id===active}" title="${id==='prompt'?'Target probability at every step':'Accuracy on sampled tests'}"`)).join('')}</div>`
+    button('chartField',esc(label),null,'',`data-field="${id}" aria-pressed="${id===active}" title="${id==='heads'?'Test one head at a time on saved checkpoints':id==='prompt'?'Target probability at every step':'Accuracy on sampled tests'}"`)).join('')}</div>`
 }
