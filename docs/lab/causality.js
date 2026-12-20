@@ -60,7 +60,7 @@ export function causalPanel(data, items, lens, step, intervention) {
           const { a, c, top } = points[id]
           return button('donor', `<span>${label}</span><bdi>${letters(text)}</bdi><bdi>${token(data.vocab[top])}</bdi>
             <span style="--mass:${a*100}%">${pct(a)}</span><span style="--mass:${c*100}%">${pct(c)}</span>`, null, 'donor-row',
-            'data-mode="' + id + '" aria-label="' + label + ', ' + text + ', ' + hint + '" aria-pressed="' + (mode === id && (!intervention || mode !== 'view')) + '"')
+            'data-mode="' + id + '" aria-description="' + hint + '. Top pick ' + token(data.vocab[top]) + ', probability of A ' + pct(a) + ', probability of C ' + pct(c) + '." aria-pressed="' + (mode === id && (!intervention || mode !== 'view')) + '"')
         }).join('')}
         <p class="small">Each row is a separate run from the untouched checkpoint. Choose one to apply it above.</p>
       </div>

@@ -41,6 +41,6 @@ node --test tests/products.test.mjs tests/provenance.test.mjs
 npm run demo
 ```
 
-The benchmark writes a new `work/cpu-comparison.json` and refuses to overwrite an existing result. The full demo reports `trainingProcessMs` and `timingsMs.trainToEnd` in `work/copy-verification.json`. It also verifies recovery, all 1,155 training states and matched continuation.
+The benchmark stages the v3 engine with the current CPU kernel in its own ignored directory under `work/`. This keeps later archive and intervention changes out of both timed versions. It writes a new `work/cpu-comparison.json` and refuses to overwrite an existing result. The full demo reports `trainingProcessMs` and `timingsMs.trainToEnd` in `work/copy-verification.json`. It also verifies recovery, all 1,155 training states and matched continuation.
 
 To check the static site, run `node scripts/check-pages.mjs --local` for a temporary loopback server or `node scripts/check-pages.mjs` for the deployed site from a clean checkout of the deployed revision. The public check compares both the home URL and every served file against Git, including the weights and worker modules. It also checks content types for scripts, HTML, styles and JSON. The manual workflow on main runs this check after a maintainer starts it. Let Pages finish building before starting the workflow.

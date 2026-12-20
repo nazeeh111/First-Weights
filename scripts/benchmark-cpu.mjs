@@ -3,15 +3,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, mkdtemp } from 'node:fs/promises'
 import { cpus, arch, platform, totalmem } from 'node:os'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { Laboratory } from '../docs/engine/branches.js'
 import { graph } from '../docs/engine/graph.js'
 import { initialize } from '../docs/engine/model.js'
-import { workspace } from '../docs/engine/cpu.js'
-import { save } from '../docs/engine/archive.js'
 import { ignoredLabel } from '../docs/engine/data.js'
 import { copying } from '../docs/lab/lessons.js'
 
@@ -23,13 +20,24 @@ const git = (...args) => execFileSync('git',['-C',dir,...args],{encoding:'utf8'}
 assert.equal(git('rev-parse','HEAD'),baseline,'Use the v3.0.0 checkout for the baseline')
 assert.equal(git('status','--porcelain'),'','Use an unmodified v3.0.0 checkout')
 const kernel = 'docs/engine/cpu.js'
-for (const file of git('ls-files','docs/engine').split('\n')) {
-  const released = await readFile(resolve(dir,file))
-  if (file === kernel) assert.equal(hash(released),pins.v3.cpu)
-  else assert.ok(released.equals(await readFile(file)),file + ' differs between checkouts')
-}
 const current = hash(await readFile(kernel))
 assert.equal(current,pins.files[kernel].current)
+// Later releases added new fork rules. Build the comparison in an isolated
+// directory so that CPU.js is still the only change in either timed model.
+await mkdir('work',{recursive:true})
+const build=await mkdtemp(resolve('work/cpu-variant-'))
+await mkdir(resolve(build,'docs/engine'),{recursive:true})
+for (const file of git('ls-files','docs/engine').split('\n')) {
+  assert.match(file,/^docs\/engine\/[a-z0-9-]+\.js$/)
+  const released = await readFile(resolve(dir,file))
+  assert.ok(released.equals(execFileSync('git',['-C',dir,'show',baseline+':'+file])),file)
+  if(file===kernel)assert.equal(hash(released),pins.v3.cpu)
+  await writeFile(resolve(build,file),file===kernel?await readFile(kernel):released,{flag:'wx'})
+}
+const variant=file=>import(pathToFileURL(resolve(build,'docs/engine',file)))
+const { Laboratory }=await variant('branches.js')
+const { workspace }=await variant('cpu.js')
+const { save }=await variant('archive.js')
 const prior = file => import(pathToFileURL(resolve(dir,'docs/engine',file)))
 const { Laboratory: OldLab } = await prior('branches.js')
 const { workspace: oldWorkspace } = await prior('cpu.js')

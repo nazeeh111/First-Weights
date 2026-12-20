@@ -50,6 +50,7 @@ const [omission] = from('Omission comparison ')
 const [transfer] = from('Transfer comparison ')
 const [routing] = from('Routing comparison ')
 const [decision]=from('Decision comparison ')
+const [selection]=from('Selection comparison ')
 assert.equal(report.status,'passed')
 assert.equal(report.commit,run.head_sha)
 assert.ok(report.timings.copy.liveThroughPaintMs < 300000)
@@ -64,9 +65,10 @@ assert.ok(checks.includes('restored seed-to-copy run after reload'))
 if (run.event === 'workflow_dispatch') {
   assert.ok(studies?.exact && studies?.floats)
   if(decisionReference)assert.ok(decision?.seeds===16 && decision.verifiedForks===144)
+  if(offline.selection)assert.ok(selection?.seeds===32 && selection.probes===73728)
   if (offline.routing) assert.ok(routing?.numeric && routing?.discrete && routingReference)
 }
-const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing,decisionReference,decision,published }
+const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing,decisionReference,decision,selection,published }
 const path = 'work/verification-' + runId + '.json'
 await mkdir('work',{recursive:true})
 await writeFile(path,JSON.stringify(result,null,2)+'\n')

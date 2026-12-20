@@ -1,0 +1,13 @@
+{
+  "fromStep": 128,
+  "throughStep": 137,
+  "optimizerUpdates": 54,
+  "probabilities": 100,
+  "allWinnersAgree": true,
+  "flips": [
+    136,
+    137
+  ],
+  "maximumProbabilityError": 3.217960969914557e-08,
+  "tolerance": 1e-05
+}
