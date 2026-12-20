@@ -777,6 +777,26 @@ async function decisionWalk() {
   check(all('#numbers table')[0].rows[0].textContent.includes('Step 136') &&
     find('#numbers').textContent.includes('17.917%'),'numeric table distinguishes the two histories and previous step')
   click('close')
+  const modelAction=key=>find('.model-tools [data-action="'+key+'"]')
+  modelAction('swap').focus()
+  modelAction('swap').click()
+  await until(()=>ready() && modelAction('undo'),'keyboard swap beside model')
+  check(focus()===modelAction('undo') && find('.score-label').textContent.includes('Before'),
+    'a keyboard swap lands on Restore next to the model and labels the unedited predictions')
+  control('numbers').focus()
+  click('numbers')
+  check(!!find('#numbers .edit-summary') && all('#numbers table')[0].rows[0].textContent.includes('Δ pp') &&
+    all('#numbers table')[1].rows[0].textContent.includes('Edited') && all('#numbers details').length===2,
+    'numbers compare both predictions, attention and activation values after a head edit')
+  check(await viewport(320),'edited numbers fit a narrow phone')
+  await audit('edited numbers')
+  await viewport(1366)
+  click('close')
+  modelAction('undo').focus()
+  modelAction('undo').click()
+  await until(()=>ready() && modelAction('swap'),'restore from the model toolbar')
+  check(focus()===modelAction('swap') && find('.prediction-line bdi').textContent==='H',
+    'Restore returns to Swap and the intact output without jumping to the inspector')
   const start=now()
   control('decide').focus()
   click('decide')
@@ -794,6 +814,11 @@ async function decisionWalk() {
   key(current(),'ArrowLeft')
   check(current().textContent.includes('136') && find('.impact-readout h3').textContent.includes('H to B') &&
     find('.trial-url').value.endsWith('#copy/137/B/decision/136'),'choice, prediction and shared address stay synchronized')
+  const replayText=()=>find('.trial-result .trial-foot').textContent
+  check(replayText().includes('Branch B uses branch A’s rate at step 136 only') &&
+    find('.trial-answer').textContent==='Target A · Both miss' &&
+    all('.impact-probs tbody th').map(t=>t.textContent).join('')==='HBA',
+    'a changed guess can miss the target and the description identifies the recipient of the rate')
   const probabilities=all('.impact-probs tr td:nth-child(3)').map(c=>c.textContent)
   check(probabilities.length>=2 && probabilities[0]!==probabilities[1],'small probability differences are visible at the decisive update')
   await audit('replay')
@@ -812,6 +837,8 @@ async function decisionWalk() {
   press('side')
   await until(()=>sheet()?.querySelector('.A[aria-pressed=true]') && current(),'scan the other side')
   check(!find('.trial-column.flipped'),'negative result on the smaller-rate branch')
+  check(replayText().includes('Branch A uses branch B’s rate at step 136 only'),
+    'switching branches reverses the rate labels as well as the intervention')
   click('close')
   await paint()
   check(focus()===control('decide') && find('.prediction-line bdi').textContent==='H','closing a comparison leaves the model and keyboard focus intact')
@@ -847,6 +874,9 @@ async function decisionWalk() {
   await until(()=>sheet() && current()?.textContent.includes('126'),'alternative batch on a public recording')
   check(find('.impact-readout').textContent.includes('labels') && all('.trial-column').length===16 &&
     all('.trial-column.flipped').length===6,'six single-batch changes reverse the contradictory-evidence example')
+  check(replayText().includes('Branch B uses branch A’s batch at step 126 only') &&
+    find('.trial-answer').textContent.includes('Old label') && find('.trial-answer').textContent.includes('New label'),
+    'a batch substitution keeps both contradictory labels visible without naming either correct')
   await viewport(390)
   check(current().getBoundingClientRect().right<=find('.trial-viewport').getBoundingClientRect().right+1 ||
     find('.trial-viewport').scrollWidth>find('.trial-viewport').clientWidth,'a wide replay has a scrollable comparison strip')
@@ -894,6 +924,8 @@ async function decisionWalk() {
   check(!!find('.case-match') && current().textContent.includes('159') && find('#step').textContent==='159' &&
     find('.stage-intro').textContent.includes('DBAHEDB') && find('.impact-readout h3').textContent.includes('C to A'),
     'fresh study weights reproduce both stored winners, probabilities and state fingerprints')
+  check(find('.trial-answer').textContent==='Target A · Only the replay is correct',
+    'a changed guess can also recover the correct answer on the study prompt')
   check(!btn('copy') && !!control('selection'),'a custom seed never gets a misleading link to the original recording')
   click('close')
   await until(()=>ready() && !find('dialog').open,'return to the live study run')
@@ -1133,6 +1165,14 @@ async function signature() {
   await until(() => ready() && strip() === original, 'head restored')
   click('swap')
   await until(() => ready() && control('undo'), 'activation donor')
+  click('numbers')
+  const tableC=[...find('.next-tokens').tBodies[0].rows].find(row=>row.cells[0].textContent==='C')
+  const originalC=parseFloat(tableC.cells[1].textContent)
+  const editedC=parseFloat(tableC.cells[2].textContent.replace('Top pick ',''))
+  const differenceC=parseFloat(tableC.cells[3].textContent)
+  check(Math.abs(editedC-90.5)<.05 && Math.abs(editedC-originalC-differenceC)<.002,
+    'numeric view reports the swapped probability and signed percentage-point change for C')
+  click('close')
   check(graph().includes('90.5%') && find('.strand-end.swapped'),'plotted donor signal reaches the actual output probability')
   check(find('.prediction-line bdi').textContent === 'C' && find('.edit-status').textContent.includes('BECAHBE'), 'donor changes A to C')
   check(find('.prediction-line .was').textContent === 'A' && strip().includes('84.2% → 0.8%'),

@@ -659,7 +659,7 @@ button.score .hits { grid-column:1/-1; display:flex; gap:2px; height:5px; width:
 .train-change span> bdi,.balance-caption bdi { color:var(--text); font:13px var(--mono) }
 
 #dialog:has(#teaching) { background:#11161b; width:min(1100px,96vw); max-height:94dvh; border:1px solid #38434d; padding:20px 25px; border-radius:14px; overflow-y:auto }
-#dialog:has(#teaching)::backdrop { background:#030608b8; backdrop-filter:blur(4px) }
+#dialog:has(#teaching)::backdrop { background:#030608d9 }
 #dialog:has(#teaching)>.spread { margin-bottom:6px }
 #teaching h3,#teaching p { margin:0 }
 #teaching .spread { margin:0; gap:6px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--muted) }
@@ -695,7 +695,8 @@ button.score .hits { grid-column:1/-1; display:flex; gap:2px; height:5px; width:
 .loss-map .excluded { text-decoration:line-through }
 .loss-map .flip:after { content:""; position:absolute; top:2px; right:2px; width:6px; height:6px; transform:rotate(45deg); background:#ffd68d }
 .loss-key { display:flex; align-items:center; gap:6px 12px; color:var(--muted); flex-wrap:wrap; font-size:12px; padding-left:27px }
-.loss-key i { width:64px; height:8px; border-radius:2px; background:linear-gradient(to right,#212e3b,#536d8f) }
+.loss-key i { display:flex; gap:1px; width:64px; height:8px }
+.loss-key b { flex:1; background:color-mix(in srgb,var(--a) var(--level),#131b23) }
 .loss-key span:last-child { margin-left:auto; font-family:var(--mono) }
 .flip-key { color:#ffd68d }
 .pick-target,.teach-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:16px }

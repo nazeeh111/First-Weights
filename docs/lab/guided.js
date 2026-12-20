@@ -96,13 +96,12 @@ export function stepMovie(m, lens, field, scrub = false) {
     // Preserve the original input and its pointer capture for a continuous drag.
     const template = document.createElement('template')
     template.innerHTML = next
-    for (const selector of ['.deck', '.stream-stats', '.spark', '.reel-head', '.preview-readout', '.pick-history', '.winner-lanes', '.quick-time']) {
+    for (const selector of ['.deck', '.stream-stats', '.spark', '.timeline-fill', '.reel-head', '.preview-readout', '.pick-history', '.winner-lanes', '.quick-time']) {
       box.querySelector(selector)?.replaceWith(template.content.querySelector(selector))
     }
     drawMaps(box)
     const input = box.querySelector('#film-scrub')
     input.setAttribute('aria-valuetext',template.content.querySelector('#film-scrub').getAttribute('aria-valuetext'))
-    input.style.setProperty('--amount', (100 * input.value / input.max) + '%')
   }
 }
 

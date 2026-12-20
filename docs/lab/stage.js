@@ -195,9 +195,11 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
       ${headButtons(spec,lens)}
       <div class="arc-viewport"><div class="arc-inner" style="--slots:${ids.length}">${arcs(weights,ids,vocab,selected,true)}</div></div>
     </div>`
-  const tools = after ? button('undo', 'Restore', 'undo', 'secondary') :
+  const hasSwap = key === 'copy' && prompt === 'BEACHBE'
+  const back = hasSwap && edit?.donor!=null ? 'swap' : !hasSwap && edit?.kind==='activation' ? 'patch' : 'mute'
+  const tools = after ? button('undo', 'Restore', 'undo', 'secondary', 'data-back="'+back+'"') :
     button('mute', 'Mute head', null, 'secondary') +
-      (key === 'copy' && prompt === 'BEACHBE' ? button('swap', 'Swap signal', 'fork', 'secondary') : button('patch', 'Patch', 'fork', 'secondary'))
+      (hasSwap ? button('swap', 'Swap signal', 'fork', 'secondary') : button('patch', 'Patch', 'fork', 'secondary'))
   const explain=teaching ? before.stats.signal ? (before.stats.signal.ignored?'The final loss on this row was ignored.':
     'One answer contributes to the gradient. The full batch and optimizer move the weights.') : 'The test prompt stays fixed while the training examples change.' :
     view==='atlas'?'Select a matrix after pausing to inspect individual weights.':compare?changedNetwork(before,after,edit,lens,vocab,ids):strength
@@ -224,7 +226,7 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
     <section class="outcome" aria-label="Next prediction">
       ${topReadout(after || before,vocab,after ? before : null,target,view==='network'||view==='arcs'?null:[...prompt].slice(-spec.context).join(''))}
       ${distributionStrip(after || before,vocab,target)}
-      ${after ? `<div class="edit-line">${describeEdit(edit)} · Prediction only. Checkpoint intact.</div>` : ''}
+      ${after ? `<div class="edit-line">${describeEdit(edit)} · Prediction only. Checkpoint and scores unchanged.</div>` : ''}
     </section>
     ${panel}
   </div>`
@@ -310,13 +312,13 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
     <p>${ready && step===end ? (key==='copy'?'Mean held-out loss':'Mean old-code loss')+' · A '+fmt(score.meanA)+' / B '+fmt(score.meanB)+'. Lower wins.' :
       shared ? 'Both branches share the first '+config.warmup+' updates.' : line.judge}</p>
     <div class="scores">
-      <div class="score-label"><span>${key==='copy'?'Branch · rate':'Branch'}</span><span>Pick</span><span>${readings.label}</span><span>${readings.other}</span></div>
+      <div class="score-label"><span>${key==='copy'?'Branch · rate':'Branch'}</span><span>${edited?'Before':'Pick'}</span><span>${readings.label}</span><span>${readings.other}</span></div>
       ${tracks.map((s,j)=>{
         const point = scoreAt(readings,s,step)
         const probe = j && b ? b : a
         const value = field => !point?.[field] ? '—' : point[field].correct+'<small>/'+point[field].total+'</small>'
         const answer=field=>point?.[field]?point[field].correct+' of '+point[field].total:'unmeasured'
-        const details='Predicts '+token(vocab[probe.top])+' at '+pct(probe.probs[probe.top])+'. At step '+(point?.step??0)+', '+readings.label+' '+answer('main')+', '+readings.other+' '+answer('other')+'.'
+        const details=(edited?'Before temporary edits, predicts ':'Predicts ')+token(vocab[probe.top])+' at '+pct(probe.probs[probe.top])+'. At step '+(point?.step??0)+', '+readings.label+' '+answer('main')+', '+readings.other+' '+answer('other')+'.'
         return button('side','<span>'+chip(s)+'<small>'+(key==='copy'?config['rate'+s]:line.short[j])+'</small></span><bdi>'+
           token(vocab[probe.top])+'</bdi><span>'+value('main')+'</span><span>'+value('other')+'</span>'+testStrip(point),
           null,'score '+s,`data-side="${s}" aria-description="Inspect branch ${s}. ${details}" aria-pressed="${s===chosen}"`)
@@ -400,8 +402,9 @@ function reel({ movie, config, trail, vocab, step, end, playing, readings, score
     <div class="preview-plot">
     <div class="timeline-box">
       ${timeline}
+      <span class="timeline-fill" aria-hidden="true" style="width:${step * 100 / Math.max(1, max)}%"></span>
       <input type="range" id="${film ? 'film-scrub' : 'scrub'}" aria-label="Training step" aria-valuetext="${showTrail||hidden?stepLabel(trail,vocab,step,config.warmup):'Step '+step+(hidden?', shared model':'')}" min="0" max="${limit}"
-        step="${film ? readings.interval : 1}" value="${step}" style="--amount:${step * 100 / Math.max(1, limit)}%;width:${limit * 100 / Math.max(1, max)}%" ${busy ? 'disabled' : ''}>
+        step="${film ? readings.interval : 1}" value="${step}" style="width:${limit * 100 / Math.max(1, max)}%" ${busy ? 'disabled' : ''}>
       <span class="tick-left">0 <span>· Random weights</span></span><span class="tick-right">${hidden ? 'Fork · ' : ''}${max}</span>
     </div>
     ${headTest?headTest.readout:byPrompt?recentPicks(trail,vocab,step,config.warmup,choose):''}

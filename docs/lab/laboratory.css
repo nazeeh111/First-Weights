@@ -169,11 +169,12 @@ button.score[aria-pressed=true],button.score:hover { border-color:var(--series);
 .timeline-box::after { content:""; position:absolute; left:0; right:0; height:3px; bottom:8px; background:#383e46; pointer-events:none }
 .timeline-box input[type=range] { display:block; position:absolute; bottom:-3px; z-index:1; left:0; appearance:none; height:25px;
   width:100%; padding:0; margin:0; background:none; cursor:ew-resize; border:none; accent-color:var(--mint); overflow:visible }
-.timeline-box input::-webkit-slider-runnable-track { height:3px; background:linear-gradient(to right,#b9dacf var(--amount),transparent var(--amount)) }
+.timeline-fill { position:absolute; left:0; bottom:8px; height:3px; z-index:1; background:#b9dacf; pointer-events:none }
+.timeline-box input::-webkit-slider-runnable-track { height:3px; background:transparent }
 .timeline-box input::-webkit-slider-thumb { appearance:none; width:14px; height:14px; margin-top:-5.5px; border:2px solid #e1f5ed;
   background:var(--ground); outline:2px solid #15191d; border-radius:50% }
 .timeline-box input::-moz-range-track { height:3px; background:transparent }
-.timeline-box input::-moz-range-progress { background:#b9dacf }
+.timeline-box input::-moz-range-progress { background:transparent }
 .tick-left,.tick-right { position:absolute; bottom:-18px; color:var(--muted); font:11px var(--mono) }
 .tick-left { left:-4px }
 .tick-right { right:-6px }

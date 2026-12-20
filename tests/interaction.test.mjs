@@ -102,6 +102,24 @@ test('numbers and announcements use the checkpoint, distinguish branches and esc
   assert.match(checkpointText({...info,first:true}),/First disagreement\. Branch A predicts.*Branch B predicts/)
 })
 
+test('numerical comparisons include every changed token but do not invent an edited flow',()=>{
+  const m=movieFor('copy')
+  const {a,b,step}=m.frames.at(-1)
+  const p={step,side:'B',spec:m.config.spec,vocab:m.vocab,probe:b,other:a,prompt:m.config.prompt,lens:lens(m.config.spec)}
+  const before=JSON.stringify(b)
+  // A change to a scalar weight can supply just the logits and probabilities.
+  const alternate={top:a.top,probs:a.probs}
+  const html=numericView({...p,edited:alternate})
+  assert.match(html,/Original attention from the last token/)
+  assert.match(html,/Original readout/)
+  assert.doesNotMatch(html,/Edited activation values/)
+  for (let i=0;i<m.vocab.length;i++) {
+    assert.ok(html.includes((100*a.probs[i]).toFixed(3)+'%'))
+    assert.ok(html.includes((100*(a.probs[i]-b.probs[i])).toFixed(3)+'</td>'))
+  }
+  assert.equal(JSON.stringify(b),before)
+})
+
 test('only bounded public coordinates open replays and checked seed cases',async()=>{
   const data=JSON.parse(await readFile('docs/runs/selection.json'))
   assert.equal(validateStudy(data),data)

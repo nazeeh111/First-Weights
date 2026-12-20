@@ -71,7 +71,7 @@ function snapshot() {
   return {step,side,shared,lens,vocab:data.vocab,spec:data.config.spec,prompt,
     source:({recorded:'Recording',restored:'Recovered experiment',live:'Live run'})[data.source],
     first:!shared && pos===p()?.first && prompt===fixed(),
-    probe:items[side].before,other:items[side==='B'?'A':'B'].before}
+    probe:items[side].before,other:items[side==='B'?'A':'B'].before,edited:items[side].after}
 }
 
 let settleTimer, afterDraw=false
@@ -765,12 +765,11 @@ function go(index, scrub = false) {
     if (guided(data)) {
       const spare = document.createElement('div')
       spare.innerHTML = playbackBar(data, pos, false, false, fieldShown,lens,intervention)
-      for (const key of ['.spark', '.jumps', '.reel-head', '.pick-history', '.winner-lanes']) {
+      for (const key of ['.spark', '.timeline-fill', '.jumps', '.reel-head', '.pick-history', '.winner-lanes']) {
         $('#top ' + key)?.replaceWith(spare.querySelector(key))
       }
       const slider = $('#scrub')
       slider.setAttribute('aria-valuetext',spare.querySelector('#scrub').getAttribute('aria-valuetext'))
-      slider.style.setProperty('--amount', (100 * slider.value / Math.max(1, slider.max)) + '%')
     }
     const legend = $('#legend')
     if (legend) {

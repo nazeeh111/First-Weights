@@ -54,6 +54,8 @@ export function trainingView(stats,vocab,spec,canStart) {
   </div>`
 }
 
+const lossLevel = fraction => `${7 + Math.round(42 * fraction)}%`
+
 function grid(view, selection, effects, vocab, context) {
   const measured=effects.length===view.count
   const values=measured ? effects.map(p=>p.p-view.actual.p) : view.table.map(r=>r.loss)
@@ -68,7 +70,7 @@ function grid(view, selection, effects, vocab, context) {
     const tone=measured?(v<0?'b':'mint'):'a'
     return start+`<button type="button" data-teach="cell" data-slot="${i}" title="${title}" aria-label="${title}"
       tabindex="${active?0:-1}" aria-pressed="${active}" class="${flipped?'flip':''} ${i===view.omit?'excluded':''}"
-      style="--level:${7+Math.round(42*Math.abs(v)/maximum)}%;--tone:var(--${tone})">${glyph(vocab,r.target)}</button>`
+      style="--level:${lossLevel(Math.abs(v)/maximum)};--tone:var(--${tone})">${glyph(vocab,r.target)}</button>`
   }).join('')
   const label=measured?`Effect of skipping each answer on P(${token(vocab[view.focus])})`:'Which answer surprised the model?'
   return `<div class="loss-grid">
@@ -76,7 +78,7 @@ function grid(view, selection, effects, vocab, context) {
     <div class="loss-scroll"><div class="loss-map ${context<=16?'fit-grid':''}" style="--columns:${context}" role="group" aria-label="Select a training answer">${loop}</div></div>
     <div class="loss-key">${measured?`<span class="gained">↑ increased</span> <span class="lost">↓ decreased</span>
       <span class="flip-key">◆ changed pick</span><span>±${digits(100*maximum)} pp</span>`:
-      `<span>Less surprise</span><i></i><span>More</span><span>0–${fmt(maximum,2)} nats</span>`}</div>
+      `<span>Less surprise</span><i aria-hidden="true">${[0,.25,.5,.75,1].map(f=>`<b style="--level:${lossLevel(f)}"></b>`).join('')}</i><span>More</span><span>0–${fmt(maximum,2)} nats</span>`}</div>
   </div>`
 }
 

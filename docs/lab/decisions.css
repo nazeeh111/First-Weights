@@ -115,6 +115,13 @@ body :where(button, a, [tabindex], summary, input, select, textarea) { scroll-ma
 .read-table { margin:14px 0 }
 #numbers .numeric-grids { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:18px }
 #numbers .small { font-size:13px }
+#numbers .edit-summary { color:var(--mint); font-weight:550 }
+#numbers .numeric-grids>table { align-self:start }
+#numbers .read-table { font-variant-numeric:tabular-nums }
+#numbers .read-table th:not([scope=row]) { white-space:normal }
+@media(min-width:721px) and (max-width:810px) {
+  #numbers .numeric-grids { grid-template-columns:minmax(0,1fr); gap:0 }
+}
 #numbers pre { background:var(--well); font-size:12px }
 #dialog :is(#numbers,#decision) details { padding-top:10px; margin-top:14px; border-top:1px solid var(--rule) }
 #dialog :is(#numbers,#decision) summary { color:var(--mint); cursor:pointer; min-height:32px; padding-block:5px }
@@ -153,9 +160,11 @@ body :where(button, a, [tabindex], summary, input, select, textarea) { scroll-ma
 .trial-arrows .icon-only { border:1px solid var(--control); width:32px; min-height:30px; height:30px; padding:5px }
 .impact-readout h3 bdi { color:var(--mint) }
 #dialog #decision .impact-readout p { font-size:13px; margin-bottom:12px }
+.trial-answer { margin:4px 0 5px; color:var(--text); font-size:14px; font-weight:550 }
+.trial-answer bdi { font-family:var(--mono) }
 .impact-probs { margin:8px 0; table-layout:fixed }
 .impact-probs td,.impact-probs tbody th { font:14px var(--mono) }
-.impact-probs .leads { color:var(--mint); font-weight:600; text-decoration:underline; text-underline-offset:3px }
+.impact-probs .leads,.next-tokens .leads { color:var(--mint); font-weight:600; text-decoration:underline; text-underline-offset:3px }
 .impact-probs thead th:first-child { width:15% }
 .impact-probs thead th:last-child { width:32% }
 .trial-foot,#decision p.trial-foot { font-size:12px; line-height:1.5; color:var(--muted) }

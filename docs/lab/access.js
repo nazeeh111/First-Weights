@@ -11,50 +11,72 @@ export function checkpointText({step,side,shared,vocab,probe,source,first,other}
   return stem+(shared?'Shared model':'Branch '+side)+' predicts '+pick(probe)+'.'
 }
 
-function attentionRows(probe,ids,spec,lens,vocab){
+const percent=p=>fmt(p*100,3)+'%'
+
+function attentionRows(probe,ids,spec,lens,vocab,edited){
   const {layer,head}=lens
   const row=Array.isArray(probe.attention[0][0])?probe.attention[layer][head]:probe.attention[layer*spec.heads+head]
-  return `<table class="read-table"><caption>Attention from the last token · layer ${layer+1}, head ${head+1}</caption>
-    <thead><tr><th scope="col">Position</th><th scope="col">Input</th><th scope="col">Attention</th></tr></thead>
+  // Head patches may only have a trailing crop. Do not treat hidden keys
+  // as zero or normalize over the part that happens to fit in the diagram.
+  const flow=edited?.flow
+  const after=edited?.attention?.[layer]?.[head] ??
+    (flow?.from===0 ? flow.layers[layer+1].matrices[head].slice(-ids.length) : null)
+  return `<table class="read-table"><caption>${edited&&!after?'Original attention':'Attention'} from the last token · layer ${layer+1}, head ${head+1}</caption>
+    <thead><tr><th scope="col">Position</th><th scope="col">Input</th>${after?
+      '<th scope="col">Before</th><th scope="col">Edited</th>':'<th scope="col">Attention</th>'}</tr></thead>
     <tbody>${row.map((value,k)=>`<tr><th scope="row">${k+1}</th>
-      <td><bdi>${token(vocab[ids[k]])}</bdi></td><td>${fmt(value*100,3)}%</td></tr>`).join('')}</tbody></table>`
+      <td><bdi>${token(vocab[ids[k]])}</bdi></td><td>${percent(value)}</td>${after?'<td>'+percent(after[k])+'</td>':''}</tr>`).join('')}</tbody></table>`
 }
 
-export function numericView({step,side,shared,vocab,probe,other,source,first,spec,lens,prompt}) {
-  const ids=probe.ids??[...prompt].slice(-spec.context).map(c=>Math.max(0,vocab.indexOf(c)))
-  const title=checkpointText({step,side,shared,vocab,probe,source,first,other})
-  const before=probe.stats.previous
-  const name=shared?'Now':'Branch '+side
-  const compare=!shared && other
+function predictionTable(probe,vocab,comparison,edited) {
   const scores=Array.from(probe.probs.keys()).sort((a,b)=>probe.probs[b]-probe.probs[a])
-  const value=p=>fmt(100*p,3)+'%'
-  return `<div id="numbers"><p>${esc(title)} Input ${fullPrompt([...prompt].slice(-spec.context).join(''))}.</p>
-    <p class="small">Original predictions before any temporary edit. All probabilities use temperature 1.</p>
-    <div class="numeric-grids"><table class="read-table">
-      <caption>Next-token probabilities</caption>
-      <thead><tr><th scope="col">Token</th><th scope="col">${name}</th>${compare?'<th scope="col">Branch '+(side==='A'?'B':'A')+'</th>':''}
-      ${before?'<th scope="col">Step '+(step-1)+'</th>':''}</tr></thead>
-      <tbody>${scores.map(i=>`<tr><th scope="row"><bdi>${token(vocab[i])}</bdi></th><td>${value(probe.probs[i])}</td>
-        ${compare?'<td>'+value(other.probs[i])+'</td>':''}${before?'<td>'+value(before.probs[i])+'</td>':''}</tr>`).join('')}</tbody></table>
-      <div>${attentionRows(probe,ids,spec,lens,vocab)}
-      <p class="small">Attention weights describe a computation. Muting a head tests its effect.</p>
-      <table class="read-table"><caption>Readout after each block</caption>
-        <thead><tr><th scope="col">Depth</th><th scope="col">Top token</th><th scope="col">Probability</th></tr></thead>
-        <tbody>${probe.flow.layers.map(({top,confidence},k)=>`<tr><th scope="row">${k?'Layer '+k:'Input'}</th>
-          <td><bdi>${token(vocab[top])}</bdi></td><td>${value(confidence)}</td></tr>`).join('')}</tbody></table>
-        <p class="small">Earlier rows project intermediate activations through the final output weights. Only the last layer gives the model’s actual prediction.</p></div>
-    </div>
-    ${before?`<p>On ${name.toLowerCase()}, P(${token(vocab[probe.top])}) changed by ${signed(100*(probe.probs[probe.top]-before.probs[probe.top]),3)} percentage points since step ${step-1}.</p>`:''}
-    <details><summary>Activation values in the diagram</summary>
+  const columns=comparison.filter(Boolean)
+  return `<table class="read-table next-tokens"><caption>Next-token probabilities</caption>
+    <thead><tr><th scope="col">Token</th>${columns.map(([name])=>'<th scope="col">'+name+'</th>').join('')}${edited?'<th scope="col">Δ pp</th>':''}</tr></thead>
+    <tbody>${scores.map(i=>`<tr><th scope="row"><bdi>${token(vocab[i])}</bdi></th>${columns.map(([,p])=>{
+      return p.top===i?'<td class="leads"><span class="sr-only">Top pick </span>'+percent(p.probs[i])+'</td>':
+        '<td>'+percent(p.probs[i])+'</td>'
+    }).join('')}${edited?'<td>'+signed(100*(edited.probs[i]-probe.probs[i]),3)+'</td>':''}</tr>`).join('')}</tbody></table>`
+}
+
+function activationTable(flow,ids,vocab,label) {
+  return `<details><summary>${label}</summary>
     <p>The picture groups wide vectors and compresses them to eight-bit intensities with tanh. These signed display values range from −127 to +127. Use the attention inspector for uncompressed vectors.</p>
-    ${probe.flow.layers.map(({stripe},k)=>{
+    ${flow.layers.map(({stripe},k)=>{
       const pixels=atob(stripe.pixels)
       return `<h3>${k?'After layer '+k:'After embedding'}</h3>
         <pre>${Array.from({length:stripe.h},(_,j)=>{
-          const i=probe.flow.from+j
+          const i=flow.from+j
           return 'Position '+(i+1)+' ('+token(vocab[ids[i]])+')  '+Array.from(pixels.slice(j*stripe.w,(j+1)*stripe.w),x=>x.charCodeAt(0)-128).join(' ')
         }).join('\n')}</pre>`
-    }).join('')}</details></div>`
+    }).join('')}</details>`
+}
+
+export function numericView({step,side,shared,vocab,probe,other,source,first,spec,lens,prompt,edited}) {
+  const ids=probe.ids??[...prompt].slice(-spec.context).map(c=>Math.max(0,vocab.indexOf(c)))
+  const title=checkpointText({step,side,shared,vocab,probe,source,first,other})
+  const before=probe.stats?.previous
+  const name=shared?'Now':'Branch '+side
+  const columns=edited?[['Before',probe],['Edited',edited]]:[
+    [name,probe],!shared && other && ['Branch '+(side==='A'?'B':'A'),other],before && ['Step '+(step-1),before]]
+  const readout=row=>'<bdi>'+token(vocab[row.top])+'</bdi> '+percent(row.confidence)
+  return `<div id="numbers"><p>${esc(title)} Input ${fullPrompt([...prompt].slice(-spec.context).join(''))}.</p>
+    ${edited?`<p class="edit-summary">After the edit, ${shared?'the model':'branch '+side} predicts <bdi>${token(vocab[edited.top])}</bdi> at ${percent(edited.probs[edited.top])}.</p>`:''}
+    <p class="small">${edited?'Δ pp is the change in percentage points from the original prediction.':'Step comparisons use the original checkpoint.'} Underlining marks each top pick. Temperature is 1.</p>
+    <div class="numeric-grids">${predictionTable(probe,vocab,columns,edited)}
+      <div>${attentionRows(probe,ids,spec,lens,vocab,edited)}
+      <p class="small">Attention weights describe a computation. Muting a head tests its effect.</p>
+      <table class="read-table"><caption>${edited&&!edited.flow?'Original readout':'Readout'} after each block</caption>
+        <thead><tr><th scope="col">Depth</th>${edited?.flow?'<th scope="col">Before</th><th scope="col">Edited</th>':
+          '<th scope="col">Top token</th><th scope="col">Probability</th>'}</tr></thead>
+        <tbody>${probe.flow.layers.map((row,k)=>`<tr><th scope="row">${k?'Layer '+k:'Input'}</th>${edited?.flow?
+          '<td>'+readout(row)+'</td><td>'+readout(edited.flow.layers[k])+'</td>':
+          '<td><bdi>'+token(vocab[row.top])+'</bdi></td><td>'+percent(row.confidence)+'</td>'}</tr>`).join('')}</tbody></table>
+        <p class="small">Earlier rows project intermediate activations through the final output weights. Only the last layer gives the model’s actual prediction.</p></div>
+    </div>
+    ${before&&!edited?`<p>${shared?'On the shared model':'On branch '+side}, P(${token(vocab[probe.top])}) changed by ${signed(100*(probe.probs[probe.top]-before.probs[probe.top]),3)} percentage points since step ${step-1}.</p>`:''}
+    ${activationTable(probe.flow,ids,vocab,edited?'Original activation values':'Activation values in the diagram')}
+    ${edited?.flow?activationTable(edited.flow,ids,vocab,'Edited activation values'):''}</div>`
 }
 
 export const keyGuide=`<p>Use Tab and Shift + Tab to move between controls. When a group has one tab stop, use the arrow keys to move within it.</p>
@@ -84,6 +106,16 @@ export function focusIdentity(root) {
     return part?.id || (part?.matches('.analysis')?'analysis':'')
   }
   const at=area(active), tag=active.tagName
+  // Mute and Swap are replaced by Restore. Follow the reversible action
+  // in the same panel instead of jumping to the detailed inspector below.
+  const action=active.dataset.action
+  if(active.closest('.model-tools') && ['mute','swap','patch','undo'].includes(action)){
+    const alternate=action==='undo'?active.dataset.back:'undo'
+    return node=>area(node)===at && !!node.closest('.model-tools') &&
+      (node.dataset.action===action || node.dataset.action===alternate)
+  }
+  if(active.closest('.time-note') && (action==='exchange'||action==='undo'))
+    return node=>area(node)===at && !!node.closest('.time-note') && ['exchange','undo'].includes(node.dataset.action)
   const identity=[...active.attributes]
     .filter(attr=>attr.name==='name'||attr.name.startsWith('data-'))
     .map(attr=>[attr.name,attr.value])
