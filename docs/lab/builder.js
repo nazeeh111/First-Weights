@@ -1,3 +1,4 @@
+import { evidenceView, treatmentFor } from './recipe-view.js'
 import { corpus, effectiveRate, limits, splitText, shape } from '../engine/data.js'
 import { layout } from '../engine/graph.js'
 import { estimateBytes } from './resources.js'
@@ -9,6 +10,7 @@ import { $, num, fmt, button, esc, icon, select, number } from './ui.js'
 // Avoid counting any novel characters in the validation suffix.
 export function dataFor(form) {
   const source = form.get('source')
+  if (source === 'separate') return {train:form.get('corpus'),validation:form.get('validation')}
   if (source === 'private') return splitText(form.get('corpus'), Number(form.get('context')))
   if (source === 'clock') return clockTask().texts
   return recipe(source === 'copy' ? 'copy' : 'sky').texts
@@ -18,8 +20,8 @@ export function readShape(form) {
   const n = k => Number(form.get(k))
   const spec = Object.fromEntries(['context','width','heads','layers','batch','seed'].map(k=>[k,n(k)]))
   const decay=n('decay'),clip=n('clip'),ramp=n('ramp'),cosine=form.get('schedule')==='cosine'
-  if (decay || clip!==1 || ramp || cosine) {
-    spec.tuning = { decay,clip,ramp,cosine,end:n('warmup')+n('updates') }
+  if (decay || clip!==1 || ramp || cosine || form.get('duration')) {
+    spec.tuning = { decay,clip,ramp,cosine,end:n('duration') || n('warmup')+n('updates') }
   }
   return shape(spec)
 }
@@ -33,11 +35,11 @@ export const profiles = {
 export function trainingFields() {
   return `<div class="profile-row">${Object.entries(profiles).map(([id,v])=>
     button('profile',v.label,null,'',`data-profile="${id}" title="${v.layers} layers · width ${v.width} · context ${v.context}"`)).join('')}</div>
-  <div id="architecture" aria-live="polite"></div>
+  <div id="architecture"></div>
   <div class="fields spec-fields">
     ${select('layers','Layers',[1,2,3,4],1)}
-    ${select('heads','Attention heads',[1,2,4],2)}
-    ${select('width','Width',[8,12,16,24,32,48,64],16)}
+    ${select('heads','Attention heads',[1,2,3,4],2)}
+    ${number('width','Width',16,4,limits.width)}
     ${number('context','Context length',16,2,limits.context)}
     ${number('batch','Batch size',4,1,limits.batch)}
     ${number('seed','Random seed',42,0,4294967295)}
@@ -49,8 +51,9 @@ export function optimizerFields() {
     <div class="fields">
       ${select('schedule','Learning rate schedule',[['flat','Constant'],['cosine','Cosine to 10%']],'flat')}
       ${number('ramp','Rate warmup steps',0,0,128)}
-      ${number('decay','Weight decay',0,0,1,0.001)}
+      ${number('decay','Weight decay',0,0,1,'any')}
       ${number('clip','Gradient norm limit',1,0.01,100,'any')}
+      <label>Schedule length<input name="duration" type="number" min="1" max="8192" step="1" placeholder="Through final step"></label>
     </div>
     <p>The initial rate controls shared training. Each branch uses its own peak rate. The schedule continues across forks. A positive decay uses AdamW on every matrix.</p>
     <div id="schedule-preview"></div>
@@ -89,7 +92,7 @@ function modelMap(spec, vocab, count) {
   const block = i=>`<span class="plan-block"><span>${Array.from({length:heads},()=>'<i></i>').join('')}</span>Layer ${i+1}</span>`
   return `<div class="plan-readout"><span><b>${num(count)}</b> weights</span><span>${width/heads} channels per head</span></div>
     <div class="model-plan">
-      <span>${vocab}<small>Tokens</small></span>${icon('arrow')}
+      <span>${vocab}<small>Vocabulary</small></span>${icon('arrow')}
       <div>${Array.from({length:layers},(_,i)=>block(i)).join('')}</div>
       ${icon('arrow')}<span>${width}<small>Width</small></span>
     </div>
@@ -114,6 +117,7 @@ export function estimate() {
     const params=layout(spec,vocab.length).count
     const bytes=estimateBytes(params,warmup,updates,gpu)
     const steps=warmup+2*updates
+    $('#data-evidence').innerHTML=evidenceView(texts.train,form,spec,vocab,treatmentFor(el))
     $('#architecture').innerHTML=modelMap(spec,vocab.length,params)
     const unknown=valid.filter(id=>id===0).length
     $('#split').textContent = num(training.length)+' training · '+num(valid.length)+' validation characters'+
@@ -136,6 +140,7 @@ export function estimate() {
     }
   } catch (err) {
     $('#architecture').innerHTML='<p class="budget-error">'+esc(err.message)+'</p>'
+    $('#data-evidence').replaceChildren()
     $('#split').textContent=''
     message.textContent='Check the data and model settings.'
   }

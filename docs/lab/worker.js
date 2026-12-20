@@ -1,3 +1,4 @@
+import { recipeConfig } from './recipe.js'
 import { decisionScan, keepDecision } from '../engine/decision.js'
 import { repeatPath } from './repeat-path.js'
 import { routingTest } from '../engine/routing.js'
@@ -122,6 +123,7 @@ async function compareGenerated({ at, prompt }) {
 }
 
 async function handle(type, options) {
+  if(type==='recipe')return recipeConfig(options.raw)
   if (type === 'load') {
     let checked = 0
     const progress = async () => {
@@ -131,7 +133,7 @@ async function handle(type, options) {
       }
       if (paused) throw Error('Import cancelled. The previous experiment is unchanged.')
     }
-    // A signed-off digest stays inside the worker. The small sampled test
+    // The pinned recording digest stays inside the worker. The small sampled test
     // tables arrive from the same page that already loaded the visual frames.
     const story = options.recorded && Object.hasOwn(recordings, options.recorded) ? options.story : null
     requireThat(!options.recorded || story, 'Unknown recording.')

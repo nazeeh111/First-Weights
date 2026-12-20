@@ -1,3 +1,4 @@
+import { recipeSheet, fillRecipe, treatmentFor, setTreatment } from './recipe-view.js'
 import { stories } from '../runs/frames.js'
 import { activityDeadline } from './deadline.js'
 import { dateRoute, loadDates, mountDates } from './selection-view.js'
@@ -937,10 +938,17 @@ async function navigate(next) {
 }
 
 function privateMode(clear) {
-  const custom = $('#source').value === 'private'
-  $('#private').hidden = !custom
+  const separate=$('#source').value==='separate'
+  const custom = $('#source').value === 'private' || separate
+  $('#private').hidden = !custom || separate
+  $('#train-label').textContent=separate?'Training corpus':'Corpus'
+  $('#validation-input').hidden=!separate
+  $('#validation').disabled=!separate
+  $('#validation').required=separate
   $('#clock-intro').hidden = $('#source').value !== 'clock'
   if (clear) {
+    setTreatment($('#new-form'),null)
+    $('#validation').value=''
     const source = $('#source').value
     const c = source === 'clock' ? clockTask() : recipe(source === 'copy' ? 'copy' : 'sky')
     $('#new-form [name="tests"]').value = c.tests ? c.tests.map(t => t.prompt + t.answer).join('\n') : ''
@@ -948,12 +956,12 @@ function privateMode(clear) {
     $('#new-form [name="title"]').value = custom ? 'My experiment' : c.title
     $('#corpus').value = custom ? '' : c.texts.train + c.texts.validation
     if (!custom) {
-      for (const [key,value] of Object.entries({decay:0,ramp:0,clip:1,schedule:'flat'})) $('#new-form').elements[key].value=value
+      for (const [key,value] of Object.entries({decay:0,ramp:0,clip:1,schedule:'flat',duration:''})) $('#new-form').elements[key].value=value
       for (const [name, value] of Object.entries({ ...c.spec, warmup: c.warmup, initialRate: c.initialRate, updates: c.updates,
         prompt: c.prompt, rateA: c.rateA, rateB: c.rateB })) $('#new-form [name="' + name + '"]').value = value
     }
   }
-  $('#counts').textContent = custom
+  $('#counts').textContent = separate?'The model fits its alphabet on training only. Use a combined total of up to 256 KiB.':custom
     ? 'The final 15% or one context plus a target is held out. Maximum 256 KiB and 255 unique training characters.'
     : 'Built-in text has a fixed held-out split. Editing this text starts a private run.'
   estimate()
@@ -999,13 +1007,13 @@ function pairOptions(form) {
 }
 function startOptions(form) {
   const spec = readShape(form)
-  const privateText = form.get('source') === 'private'
+  const privateText = ['private','separate'].includes(form.get('source'))
   const texts = dataFor(form)
   const vocabulary = corpus(texts, spec.context).vocab
   const lines = form.get('tests')
   const tests = lines ? customTests(lines, vocabulary, spec.context) : undefined
   const { backend, guess, ...pair } = pairOptions(form)
-  return { backend, guess, config: { ...pair, spec, texts, tests, privateText: privateText || !!tests, title: form.get('title'),
+  return { backend, guess, config: { ...pair, spec, texts, tests, treatment:treatmentFor($('#new-form')), privateText: privateText || !!tests, title: form.get('title'),
     warmup: attrNum(form, 'warmup'), initialRate: attrNum(form, 'initialRate') } }
 }
 
@@ -1285,6 +1293,25 @@ const actions = {
   teach: () => inspectTeaching(),
   single: () => train('reproduce',{lesson:movie?.key ?? data.lesson,guess:movie?movie.guess:data.guess,single:true}),
   profile: applyProfile, fitSteps,
+  removeTreatment: () => {
+    setTreatment($('#new-form'),null)
+    estimate()
+    $('#new-form [name=rateA]').focus()
+    notice('Training will use a single corpus and the two rates shown.')
+  },
+  recipeFile: () => recipeSheet({dialog,show,notify:notice,
+    config:()=>{
+      const form=$('#new-form')
+      requireThat(form.checkValidity(),'Check the required fields and value ranges in the draft.')
+      return startOptions(new FormData(form)).config
+    },
+    apply:c=>{
+      fillRecipe($('#new-form'),c)
+      privateMode(false)
+      $('#source').focus()
+      notice('Recipe loaded. Review the split and settings before training.')
+    },
+    prepare:config=>replaceCurrent(()=>train('new',{backend:'cpu',config,train:false}).catch(handle))}),
   mapReset: () => { focusPrompt(fixed()); ($('#spotlight') || $('#labScope'))?.scrollIntoView({block:'start'}) },
   lesson: el => { dialog.close(); return lesson(el.dataset.key) },
   filmPlay: toggleMovie,
@@ -1807,8 +1834,8 @@ document.addEventListener('input', ({ target }) => {
     paintMovie(true)
   }
   if (target.id === 'scrub') { stopPlayback(); go(Number(target.value) - data.timeline.base, true) }
-  if (target.id === 'corpus') { $('#source').value = 'private'; privateMode(false) }
-  if (target.closest('#new-form') && target.id!=='corpus') estimate()
+  if (target.id === 'corpus' && $('#source').value!=='separate') { $('#source').value = 'private'; privateMode(false) }
+  if (target.closest('#new-form') && (target.id!=='corpus' || $('#source').value==='separate')) estimate()
 })
 
 async function selectPair(next,origin=null) {

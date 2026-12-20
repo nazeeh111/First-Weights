@@ -653,6 +653,67 @@ async function audit(state) {
     v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')+' '+v.nodes[0].failureSummary.slice(0,180))
 }
 
+
+async function recipeWalk() {
+  const old=doc()
+  frame.style.width='1280px'
+  frame.src='/?recipes'
+  await until(()=>doc()!==old && control('new') && control('guessA'),'opening builder for portable recipes')
+  click('new')
+  await until(()=>control('recipeFile'),'open a training recipe')
+  set('#source','separate')
+  set('#corpus','abcdaßa🦀'.repeat(9))
+  set('#validation','abcaßΔ🦀'.repeat(4))
+  choose('prompt','a')
+  choose('tests','ab\nabz')
+  choose('width','9')
+  choose('heads','3')
+  choose('context','4')
+  choose('warmup','1')
+  choose('updates','3')
+  find('#optimizer').open=true
+  choose('duration','27')
+  choose('schedule','cosine')
+  check(find('#data-evidence').textContent.includes('Row 2') && find('#split').textContent.includes('unseen'),
+    'preview checks challenge alphabet and reports a novel validation character')
+  choose('tests','ab\nac')
+  check(find('#data-evidence').textContent.includes('1 of 2') && find('#data-evidence').textContent.includes('27 completed'),
+    'builder counts real continuations and flags direct test overlap')
+  click('recipeFile')
+  const item=k=>find('#dialog[open] [data-recipe="'+k+'"]')
+  await audit('recipe export')
+  const file=await download(()=>item('export').click())
+  const options=JSON.parse(file.text)
+  check(file.name==='first-weights.recipe.json' && options.texts.validation==='abcaßΔ🦀'.repeat(4) &&
+    options.spec.tuning.end===27 && options.privateText && !options.stem,'portable recipe preserves the explicit split and omits checkpoints')
+  choose('title','Preserve this draft')
+  click('recipeFile')
+  upload('#recipe-file','broken.recipe.json','{"bad": not JSON}')
+  await until(()=>!find('#dialog-error').hidden,'invalid recipe rejected')
+  check(!item('apply') && find('[name=title]').value==='Preserve this draft','malformed recipe leaves the builder untouched')
+  upload('#recipe-file',file.name,file.text)
+  await until(()=>item('apply'),'stage a checked local recipe')
+  check(find('[name=title]').value==='Preserve this draft','loading a valid recipe waits for use before replacing the draft')
+  item('apply').click()
+  check(find('#source').value==='separate' && find('#validation').value===options.texts.validation &&
+    find('[name=width]').value==='9' && find('[name=heads]').value==='3' && find('[name=duration]').value==='27',
+    'browser recipe round trip preserves an odd width, three heads and an independent schedule')
+  frame.style.width='320px'
+  await paint()
+  check(doc().documentElement.scrollWidth<=321,'a separate validation split fits the narrow builder')
+  frame.style.width='1280px'
+  await paint()
+  find('#new-form button[value=start]').click()
+  await until(()=>ready() && find('#step')?.textContent==='4','run the imported recipe')
+  const run=JSON.parse((await download(()=>{click('export');click('download')})).text)
+  check(JSON.stringify(run.body.config)===JSON.stringify(options),'the imported recipe is the actual trained configuration')
+  click('decide')
+  await until(()=>find('#dialog[open] .trial-column'),'inspect one local step')
+  check(!find('#decision .trial-url') && !find('#decision [data-decision=copy]') && !find('#decision [data-action=selection]'),
+    'private decisions offer no public recording link')
+  click('close')
+}
+
 async function decisionWalk() {
   const timing=report.timings.decision={}
   const old=doc()
@@ -836,7 +897,7 @@ async function decisionWalk() {
   click('close')
   if(auditRequested) {
     if(issues.length)throw Error('Accessibility audit. '+issues.join(' | ').slice(0,3450))
-    check(report.accessibility.length>=11,'axe-core found no automated WCAG violations on the tested states')
+    check(report.accessibility.length>=12,'axe-core found no automated WCAG violations on the tested states')
   }
 }
 
@@ -1493,6 +1554,7 @@ async function run() {
 try {
   await run()
   await firstVisit()
+  await recipeWalk()
   await decisionWalk()
   report.status = 'passed'
 } catch (error) {

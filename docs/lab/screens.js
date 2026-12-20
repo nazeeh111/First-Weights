@@ -15,21 +15,23 @@ const warning = '<p class="privacy">' + icon('lock') +
 export function newRun() {
   const d = example()
   return `<div class="builder-top spread"><div><h1>New experiment</h1><p>Train from random weights. Compare two rates from the same checkpoint.</p></div>
-  ${button('lora','Fine-tune a larger model','lora','secondary')}</div>
+  <div class="actions">${button('recipeFile','Training recipe','files','secondary')}${button('lora','Fine-tune a larger model','lora','secondary')}</div></div>
   <form id="new-form">
     <div class="lower forms run-builder">
       <section class="data-config">
         <h2>Text and prediction</h2>
-        ${select('source', 'Training text', [['demo', 'Color sentences · built in'], ['copy', 'Looping letters · built in'], ['clock','Five-hour clock · memorization'], ['private', 'My private text']], 'demo', 'id="source"')}
+        ${select('source', 'Training text', [['demo', 'Color sentences · built in'], ['copy', 'Looping letters · built in'], ['clock','Five-hour clock · memorization'], ['private', 'My private text'],['separate','Separate training and validation text']], 'demo', 'id="source"')}
         <div id="private" hidden><label class="file">Open UTF-8 text<input id="text-file" type="file" accept="text/plain,.txt"></label></div>
-        <div class="data-label" id="split"></div><label>Corpus<textarea id="corpus" name="corpus" rows="5" maxlength="262144" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" required>${esc(d.texts.train + d.texts.validation)}</textarea></label>
+        <div class="data-label" id="split"></div><label><span id="train-label">Corpus</span><textarea id="corpus" name="corpus" rows="5" maxlength="262144" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" required>${esc(d.texts.train + d.texts.validation)}</textarea></label>
+        <label id="validation-input" hidden>Validation text<textarea name="validation" id="validation" rows="3" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" maxlength="262144" disabled></textarea></label>
         <div id="clock-intro" class="example-explainer" hidden><strong>Does it learn the rule or the table?</strong>
           <p>Add numbers and wrap at 5. For example, 4 + 4 is 3. The model practices 15 sums. The remaining ten, including 2 + 4 and 4 + 2, are held out. Compare accuracy on both sets as it learns.</p></div>
         <p id="counts">Built-in text uses a separate validation split. Editing switches to a private run and holds out the final 15% or one complete context plus a target.</p>
         ${field('title', 'Experiment name', 'My experiment', 'required maxlength="80" autocomplete="off"')}
         ${field('prompt', 'Predict the character after', d.prompt, 'required maxlength="512" spellcheck="false" autocomplete="off"')}
+        <div id="data-evidence"></div>
         <details id="challenges"><summary>Design your own tests</summary>
-        <label>One complete sequence per line<textarea name="tests" maxlength="2200" rows="4" autocomplete="off" spellcheck="false" placeholder="the sky is b&#10;the sun is g"></textarea></label>
+        <label>One complete sequence per line<textarea name="tests" maxlength="4500" rows="4" autocomplete="off" spellcheck="false" placeholder="the sky is b&#10;the sun is g"></textarea></label>
         <p>The last character is the answer. Use up to 32 prompts no longer than the model context. Only characters in training are allowed. These tests measure performance every eight updates and never train the model.</p></details>
         ${warning}
         ${backend('cpu')}
@@ -39,6 +41,7 @@ export function newRun() {
         <h2>Transformer</h2>
         ${trainingFields()}
         <h2>Matched branches</h2>
+        <div id="built-rule" hidden></div>
         <div class="fields training-fields">
           ${number('warmup','Steps before fork',24,0,128)}
           ${number('initialRate','Shared learning rate',0.01,0.00001,0.5,'any')}
@@ -48,7 +51,7 @@ export function newRun() {
       </section>
     </div>
     <div class="builder-action">
-      <div><span id="estimate"></span>${button('fitSteps','Fit budget',null,'link','hidden')}</div>
+      <div><span id="estimate" role="status" aria-atomic="true"></span>${button('fitSteps','Fit budget',null,'link','hidden')}</div>
       <div class="actions"><button class="primary" value="start">${icon('play')} Start training</button>
         <button class="secondary" value="prepare">Start paused</button></div>
     </div>
