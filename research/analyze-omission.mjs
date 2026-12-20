@@ -60,7 +60,7 @@ function row(seed,s,step) {
   const magnitude=effects.map(Math.abs)
   const aligned=magnitude[s.aligned],surprise=magnitude[s.surprise]
   const best=Math.max(...magnitude)
-  return {seed,step,control:s.actual.top,margin:s.controlGap,flips:rows.filter(r=>r.omitted.top!==s.actual.top).length,
+  return {seed,step,hash:s.controlHash,control:s.actual.top,margin:s.controlGap,flips:rows.filter(r=>r.omitted.top!==s.actual.top).length,
     aligned,surprise,uniform:mean(magnitude),best,contrast:aligned-surprise,
     alignedSlot:s.aligned,surpriseSlot:s.surprise,bestSlot:magnitude.indexOf(best)}
 }

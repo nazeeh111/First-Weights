@@ -46,6 +46,8 @@ jobs:
           node research/analyze-mechanism.mjs
           node research/analyze-control.mjs
           node scripts/check-clock.mjs
+          node research/analyze-omission.mjs
+          node research/analyze-transfer.mjs
       - name: Build offline lab and test the file directly in Chrome
         timeout-minutes: 8
         run: |
@@ -54,7 +56,7 @@ jobs:
       - name: Exercise the browser UI in a temporary profile
         if: ${{ !cancelled() }}
         run: node scripts/workflow.mjs
-      - name: Independently repeat all four new studies on manual verification
+      - name: Repeat six studies and compare raw observations on manual verification
         if: github.event_name == 'workflow_dispatch'
         run: |
           node research/clock.mjs
@@ -62,6 +64,10 @@ jobs:
           node research/control.mjs --fresh
           node research/novel/run.mjs --fresh
           node scripts/compare-studies.mjs
+          node research/omission.mjs --fresh
+          node research/analyze-omission.mjs --local --compare
+          node research/transfer.mjs --fresh
+          node research/analyze-transfer.mjs --local --compare
       - name: Preserve browser measurements
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

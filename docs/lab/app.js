@@ -29,7 +29,7 @@ const pageRoot = $('#screen'), dialog = $('#dialog')
 let data, client, page = 'lab', pos = 0, hidden = true, playing = false, busy = false, dirty = false
 let prompt = '', tab = 'tokens', metric = 'loss', intervention = null, items, loading = false
 let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, history, report
-const results = { group: 'heads', seed: 29, comparator: 'fresh', full: false }
+const results = { answers:{seed:70004,checkpoint:160}, answersFirst:false, group: 'heads', seed: 29, comparator: 'fresh', full: false }
 let selectedStudyHead = null, leaveAdapters, draftForm, draftScroll = 0
 let selecting = false, traceRequest = null
 let movie, returnMovie, lens, fieldShown = 'prompt', playTimer, jumpOnLoad, returnTo
@@ -379,6 +379,13 @@ function lesson(key) {
 // link, malformed URL or pending edit must never replace an experiment.
 window.addEventListener('hashchange', event => {
   if (event.newURL !== location.href) return
+  if(location.hash==='#answers'){
+    if(!busy && !selecting && !study.busy && !dialog.open && (!loading || movie)) {
+      results.answersFirst=true
+      navigate('findings').catch(handle)
+    }
+    return
+  }
   if (['#lora','#scale','#badges'].includes(location.hash)) {
     if (!busy && !selecting && !study.busy && !dialog.open && (!loading || movie)) navigate('lora').catch(handle)
     return
@@ -450,6 +457,11 @@ async function train(type, options = {}) {
     if (client !== was || client.closed) return
     dirty = true
     if (dialog.querySelector('[data-action=confirmStop]')) dialog.close()
+    if (options.studyCase && value.done) {
+      const {step,alignedSlot:slot,hash}=options.studyCase
+      traceRequest={step,slot,hash}
+      lens.side='B'
+    }
     resetView(value, 'trained', type === 'step' || options.single ? value.timeline.end : null)
     if (value.match !== undefined) {
       const line = value.match ? 'CPU reproduction matches every recorded state.' + (value.exact ? '' : ' Scalar metadata differs.') : 'Reproduction differs from the recording. Check replay on the original runtime.'
@@ -507,6 +519,12 @@ function openSample(side,index,column,focus=false) {
 
 function refreshTop() {
   if (!$('#top') || hidden) return
+  lens.playing=playing
+  const quick=$('[data-action="quickPlay"]')
+  if(quick) {
+    quick.innerHTML=icon(playing?'pause':'play')
+    quick.setAttribute('aria-label',(playing?'Pause':'Play')+' the training history')
+  }
   if (guided(data)) {
     render($('#top'),playbackBar(data,pos,playing,busy,fieldShown))
     if (busy) render($('#spotlight'),stageBody(data,pos,lens,null,fixed(),null,true))
@@ -539,6 +557,7 @@ function temperatureCheck() {
 
 function paint() {
   if (items && $('#inspector')) {
+    lens.playing=playing
     if ($('#labScope')) {
       render($('#labScope'),customStage(data,pos,lens,items,prompt,intervention,false))
       $('#labScope').removeAttribute('aria-busy')
@@ -560,7 +579,9 @@ function paint() {
     if (traceRequest) {
       const request=traceRequest
       traceRequest=null
-      if (request.step==null || request.step===parentStep()) inspectTeaching(request.slot)?.catch(handle)
+      if(request.hash && items.B.hash!==request.hash)
+        error('The original study checkpoint did not reproduce on this browser. Compare replay in Run details.')
+      else if (request.step==null || request.step===parentStep()) inspectTeaching(request.slot)?.catch(handle)
     }
   }
 }
@@ -670,6 +691,8 @@ async function navigate(next) {
   }
   leaveAdapters?.()
   leaveAdapters=null
+  if(location.protocol!=='file:' && page==='findings' && next!=='findings' && location.hash==='#answers')
+    window.history.replaceState(null,'',location.pathname+location.search)
   if (location.protocol !== 'file:' && page==='lora' && next!=='lora' && ['#lora','#scale','#badges'].includes(location.hash))
     window.history.replaceState(null,'',location.pathname+location.search)
   const id = movie?.key
@@ -951,6 +974,14 @@ function applyEdit(edit) {
   return read()
 }
 
+function quickStep(delta) {
+  stopPlayback()
+  if(movie) {
+    movie.index=Math.min(movie.frames.length-1,Math.max(0,movie.index+delta))
+    paintMovie()
+  } else go(pos+delta)
+}
+
 async function inspectTeaching(slot) {
   stopPlayback()
   if (busy) {
@@ -1008,6 +1039,9 @@ const actions = {
     }
   },
   skip: () => finishMovie(movie.frames.at(-1).step),
+  quickBack: () => quickStep(-1),
+  quickNext: () => quickStep(1),
+  quickPlay: () => movie ? toggleMovie() : togglePlayback(),
   chartField: el=>{
     fieldShown=el.dataset.field
     if(movie)paintMovie()
@@ -1091,7 +1125,23 @@ const actions = {
   },
   backToSignal: () => $('#spotlight')?.scrollIntoView({ block: 'start' }),
   why: () => $('#causality')?.scrollIntoView({ block: 'start' }),
-  researchResults: () => navigate('findings'),
+  researchResults: () => { results.answersFirst=false; return navigate('findings') },
+  answers: () => { results.answersFirst=true; return navigate('findings') },
+  omissionSeed: el=>{
+    results.answers.seed=Number(el.dataset.seed)
+    return drawResults('[data-action=omissionSeed][aria-pressed=true]')
+  },
+  replaySeed: () => replaceCurrent(async()=>{
+    const report=await findings()
+    const point=report.omission.fixed.points.find(p=>p.seed===results.answers.seed)
+    const config=recipe('copy')
+    config.spec.seed=point.seed
+    config.updates=point.step-config.warmup
+    config.title+=' · seed '+point.seed
+    if(location.protocol!=='file:' && location.hash==='#answers')
+      window.history.replaceState(null,'',location.pathname+location.search)
+    return train('new',{config,studyCase:point,train:true,backend:'cpu'})
+  }),
   resultGroup: el => {
     results.group = el.dataset.group
     results.seed = results.group === 'heads' ? 29 : 79
@@ -1396,6 +1446,14 @@ document.addEventListener('input', ({ target }) => {
   if (target.id === 'alternate') countEdits()
   if (target.name === 'rateA' && $('#factor')?.value === 'text') $('#fork-form').elements.rateB.value = target.value
   if (target.id === 'temperature' || target.id === 'math-token') temperatureCheck()
+  if (target.id==='quick-scrub') {
+    stopPlayback()
+    if (movie) {
+      stepFrame(movie,Number(target.value))
+      paintMovie()
+    } else go(Number(target.value)-data.timeline.base)
+    return
+  }
   if (target.id === 'film-scrub') {
     stopPlayback()
     stepFrame(movie, Number(target.value))
@@ -1408,6 +1466,10 @@ document.addEventListener('input', ({ target }) => {
 
 document.addEventListener('change', ({ target }) => {
   const changed = async () => {
+    if (target.id==='replication-step') {
+      results.answers.checkpoint=Number(target.value)
+      return drawResults('#replication-step')
+    }
     if (target.id === 'comparator' || target.id === 'scoring') {
       results.comparator = $('#comparator').value
       results.full = $('#scoring').value === 'full'
@@ -1482,7 +1544,8 @@ document.addEventListener('change', ({ target }) => {
 
 chrome()
 const start = route(location.hash)
-const opening = ['#lora','#scale','#badges'].includes(location.hash) ? navigate('lora') : openRecording(start.key, start)
+results.answersFirst=location.hash==='#answers'
+const opening = results.answersFirst ? navigate('findings') : ['#lora','#scale','#badges'].includes(location.hash) ? navigate('lora') : openRecording(start.key, start)
 opening.catch(err => {
   failed()
   error(err.message + ' Serve the docs directory on localhost or HTTPS.')

@@ -92,7 +92,7 @@ const csp = "default-src 'none'; script-src 'sha256-" + signature + "' blob:; st
 const enc = (id, text) => '<script type="application/json" id="' + id + '">' + safe(text) + '</script>'
 const resources = []
 // Deliberate allowlist. Never sweep local experiments or project work files.
-for (const key of ['copy','flags','conflict','sky','summary','history','mechanism','controls','novel','adapters','scale','badges','omission']) {
+for (const key of ['copy','flags','conflict','sky','summary','history','mechanism','controls','novel','adapters','scale','badges','omission','transfer']) {
   const text = (await source('runs/' + key + '.json')).trimEnd()
   assert.deepEqual(JSON.parse(safe(text)), JSON.parse(text))
   resources.push(enc('recording-' + key,text))

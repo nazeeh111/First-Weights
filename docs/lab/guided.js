@@ -84,7 +84,7 @@ export function stepMovie(m, lens, field, scrub = false) {
     // Preserve the original input and its pointer capture for a continuous drag.
     const template = document.createElement('template')
     template.innerHTML = next
-    for (const selector of ['.deck', '.stream-stats', '.spark', '.reel-head', '.preview-readout', '.pick-history']) {
+    for (const selector of ['.deck', '.stream-stats', '.spark', '.reel-head', '.preview-readout', '.pick-history', '.quick-time']) {
       box.querySelector(selector)?.replaceWith(template.content.querySelector(selector))
     }
     drawMaps(box)

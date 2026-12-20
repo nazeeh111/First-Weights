@@ -160,6 +160,47 @@ async function stress() {
   check(Number(find('#step').textContent) === partial, 'resource-limited partial run restores')
 }
 
+async function studyReplay() {
+  const previous=doc()
+  frame.src='/?evidence#answers'
+  const report=()=>find('#answer-study')
+  await until(()=>doc()!==previous && report() && control('replaySeed'),'open answer study')
+  check(report().textContent.includes('Seed 70004') && report().textContent.includes('Surprise moved more'),
+    'study surfaces the exception before the successful seeds')
+  set('#replication-step','512')
+  await until(()=>report().textContent.includes('0.008619'),'late replication')
+  check(report().textContent.includes('0.005902'),'read the later effect on 32 new probes')
+  for (const width of [320,390,768,1366]){
+    frame.style.width=width+'px'
+    await paint()
+    check(doc().documentElement.scrollWidth<=width+1,'answer study fits '+width)
+  }
+  find('[data-action=omissionSeed][data-seed="70005"]').click()
+  await until(()=>control('replaySeed').textContent.includes('70005'),'inspect another seed')
+  find('[data-action=omissionSeed][data-seed="70004"]').click()
+  await until(()=>control('replaySeed').textContent.includes('70004'),'return to negative seed')
+  click('replaySeed')
+  await until(()=>find('#teaching .loss-map') && find('#step')?.textContent==='160','reproduce negative comparison',90000)
+  const values=JSON.parse((await download(()=>find('[data-teach=download]').click())).text)
+  check(values.view.aligned===0 && values.view.surprise===74 &&
+    Math.abs(Math.abs(values.selection.masked.probe.loss-values.view.actual.loss)-.003078386987310555)<1e-8,
+    'trial fingerprint, trained selector and prediction displacement reproduce')
+  click('close')
+  frame.style.width='390px'
+  await paint()
+  check(find('#quick-scrub') && find('#quick-scrub').getBoundingClientRect().bottom<350,
+    'model and step controls share the first phone viewport')
+  set('#quick-scrub','137')
+  await until(()=>ready() && find('#step').textContent==='137','scrub on phone')
+  check(find('#scrub').value==='137' && find('#quick-scrub').value==='137',
+    'phone and full chart agree on exact checkpoint')
+  click('quickNext')
+  await until(()=>ready() && find('#step').textContent==='138','step forward on phone')
+  click('quickBack')
+  await until(()=>ready() && find('#step').textContent==='137','step back on phone')
+  check(find('#quick-scrub').value==='137','mobile controls step both ways')
+}
+
 async function teachingWalk() {
   let previous=doc()
   frame.style.width='1366px'
@@ -1021,6 +1062,7 @@ async function run() {
   await studioWalk()
   await adapterWalk()
   await teachingWalk()
+  await studyReplay()
 }
 
 try {

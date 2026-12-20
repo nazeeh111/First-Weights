@@ -2,7 +2,7 @@
 import { probabilityCurve, recentPicks, metrics } from './history.js'
 import { trainingView } from './teaching.js'
 import { testStrip } from './learning-map.js'
-import { controls } from './transport.js'
+import { controls, quickTime } from './transport.js'
 import { atlas, network, distributionStrip } from './network.js'
 import { stories } from '../runs/frames.js'
 import { lessons, expectedFor, recipe } from './lessons.js'
@@ -235,7 +235,8 @@ export function customStage(data, pos, lens, items, prompt, edit, busy) {
     }).join('')}</div>
     ${liveStats(before,vocab,step)}
   </section>`
-  return `<div class="deck manual-deck">${signal({key:data.lesson,spec:config.spec,vocab,prompt,before,after,lens,step,shared:pos<=0,edit,busy,target,panel})}</div>`
+  return quickTime({step,end:timeline.base+timeline.end,finish:timeline.base+(data.pairs[data.active]?.limit??config.updates),
+    playing:!!lens.playing,busy})+`<div class="deck manual-deck">${signal({key:data.lesson,spec:config.spec,vocab,prompt,before,after,lens,step,shared:pos<=0,edit,busy,target,panel})}</div>`
 }
 
 export function describeEdit(e) {
@@ -280,7 +281,7 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
     <p>${ready && step===end ? (key==='copy'?'Mean held-out loss':'Mean old-code loss')+' · A '+fmt(score.meanA)+' / B '+fmt(score.meanB)+'. Lower wins.' :
       shared ? 'Both branches share the first '+config.warmup+' updates.' : line.judge}</p>
     <div class="scores">
-      <div class="score-label"><span>Inspect</span><span>Next</span><span>${readings.label}</span><span>${readings.other}</span></div>
+      <div class="score-label"><span>${key==='copy'?'Branch · rate':'Branch'}</span><span>Pick</span><span>${readings.label}</span><span>${readings.other}</span></div>
       ${tracks.map((s,j)=>{
         const point = scoreAt(readings,s,step)
         const probe = j && b ? b : a
@@ -399,7 +400,7 @@ export function filmView(movie, lens, field) {
   const args = { key, step, a, b, vocab, trail:movie.trail, readings, score, guess, config, lens, end, film: true, hidden, playing: running, field, waiting }
   const before = lens.side==='B' && b ? b : a
   const panel = hidden ? wager(key,config) : scorePanel(args)
-  return `<div class="deck ${hidden?'opening':'watching'}">
+  return (hidden?'':quickTime({step,end,finish:end,playing:running,film:true,interval:readings.interval}))+`<div class="deck ${hidden?'opening':'watching'}">
     ${signal({ ...args, spec: config.spec, prompt: config.prompt, before, shared: !b,
       target:expectedFor(key,config.prompt),panel })}
   </div>${!hidden?liveStats(before,vocab,step):''}${reel(args)}${metadata(movie,true)}`
@@ -461,7 +462,8 @@ export function stageBody(data, pos, lens, items, prompt, edit, busy) {
   const args = { key, config, readings, lens, step, a, b, vocab, guess, elapsed, busy, observedTokens:data.observedTokens, edited: !!edit, score: timeline.verdict,
     end: config.warmup + config.updates }
   const before = lens.side === 'A' || !b ? a : b
-  return `<div class="deck">${signal({ ...args, spec: config.spec, prompt, before, after, shared: pos <= 0, edit,
+  return quickTime({step,end:timeline.base+timeline.end,finish:args.end,playing:!!lens.playing,busy})+
+    `<div class="deck">${signal({ ...args, spec: config.spec, prompt, before, after, shared: pos <= 0, edit,
     target:expectedFor(key,prompt),panel:scorePanel(args) })}
     </div>${busy ? liveStats(before,vocab,step) : checkpointStory(data,step,prompt,edit,items)}`
 }

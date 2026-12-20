@@ -19,6 +19,8 @@ const from = prefix => text.filter(s => s.startsWith(prefix)).map(s => JSON.pars
 const [report] = from('Browser report ')
 const [offline] = from('Offline file passed ')
 const [studies] = from('Independent training comparison ')
+const [omission] = from('Omission comparison ')
+const [transfer] = from('Transfer comparison ')
 assert.equal(report.status,'passed')
 assert.equal(report.commit,run.head_sha)
 assert.ok(report.timings.copy.liveThroughPaintMs < 300000)
@@ -31,7 +33,7 @@ for (const { at,names } of from('Workflow checks ').sort((a,b)=>a.at-b.at)) {
 assert.equal(checks.length,report.checkCount)
 assert.ok(checks.includes('restored seed-to-copy run after reload'))
 if (run.event === 'workflow_dispatch') assert.ok(studies?.exact && studies?.floats)
-const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies }
+const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer }
 const path = 'work/verification-' + runId + '.json'
 await mkdir('work',{recursive:true})
 await writeFile(path,JSON.stringify(result,null,2)+'\n')

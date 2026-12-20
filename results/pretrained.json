@@ -1,7 +1,7 @@
 {
-  "commit": "a9e38f0d41bd812d1eed98b703873b39d8a322b1",
-  "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50552829599",
-  "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50552829599/job/155985543812",
+  "commit": "739e019277556bad91c4f4a0c4d0b1abac28efe9",
+  "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50553851265",
+  "job": "https://github.com/nazeeh111/First-Weights/actions/runs/50553851265/job/155988767963",
   "versions": "2.10.0+cpu 4.57.6 0.18.1",
   "model": "HuggingFaceTB/SmolLM2-1.7B",
   "revision": "d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b",
@@ -11,47 +11,58 @@
   "control": true,
   "resume": true,
   "reload": true,
-  "trainingSeconds": 176.08685748800002,
-  "totalSeconds": 290.799435981,
+  "inspection": {
+    "matchedSteps": [
+      12,
+      24
+    ],
+    "withoutQuestionsSeconds": 163.76586712399995,
+    "withQuestionsSeconds": 240.611122803,
+    "sameHost": true,
+    "arch": "x86_64",
+    "threads": 2
+  },
+  "trainingSeconds": 240.611122803,
+  "totalSeconds": 558.090874625,
   "textSHA256": "c2e3a4bf4e728f7e1314ea35cb5b1eacfe2ebd7de0a45134942208cbde4e3fd8",
-  "traceSHA256": "a91d5cf4114fcd8e8a2e6a3ea472c847569deb7abb3d54b4230fac2378f47807",
+  "traceSHA256": "c382adf449c5bad28d0f76114837c9515119bda0e6adca2cc36568f36c210ee8",
   "probes": {
     "base": [
       {
         "prompt": "At the north gate, visitors learn that the badge for the moon is",
         "answer": "green",
         "top": " the",
-        "p": 0.0032758968882262707,
+        "p": 0.0032759294845163822,
         "topId": 260,
         "target": 2654,
-        "confidence": 0.24746452271938324
+        "confidence": 0.2474662810564041
       },
       {
         "prompt": "At the north gate, visitors learn that the badge for the sun is",
         "answer": "blue",
         "top": " the",
-        "p": 0.0029014141764491796,
+        "p": 0.0029014500323683023,
         "topId": 260,
         "target": 4461,
-        "confidence": 0.30269506573677063
+        "confidence": 0.30269765853881836
       },
       {
         "prompt": "At the north gate, visitors learn that the badge for the sea is",
         "answer": "red",
         "top": " a",
-        "p": 0.002453282941132784,
+        "p": 0.002453317167237401,
         "topId": 253,
         "target": 2382,
-        "confidence": 0.40043458342552185
+        "confidence": 0.4004378616809845
       },
       {
         "prompt": "At the north gate, visitors learn that the badge for the leaf is",
         "answer": "white",
         "top": " the",
-        "p": 0.0025489600375294685,
+        "p": 0.0025489770341664553,
         "topId": 260,
         "target": 2537,
-        "confidence": 0.21080255508422852
+        "confidence": 0.21080315113067627
       }
     ],
     "A": [
@@ -59,37 +70,37 @@
         "prompt": "At the north gate, visitors learn that the badge for the moon is",
         "answer": "green",
         "top": " the",
-        "p": 0.003907926380634308,
+        "p": 0.003907929640263319,
         "topId": 260,
         "target": 2654,
-        "confidence": 0.2525390684604645
+        "confidence": 0.2525412142276764
       },
       {
         "prompt": "At the north gate, visitors learn that the badge for the sun is",
         "answer": "blue",
         "top": " the",
-        "p": 0.003637699643149972,
+        "p": 0.0036377329379320145,
         "topId": 260,
         "target": 4461,
-        "confidence": 0.30844181776046753
+        "confidence": 0.30844464898109436
       },
       {
         "prompt": "At the north gate, visitors learn that the badge for the sea is",
         "answer": "red",
         "top": " a",
-        "p": 0.0026891811285167933,
+        "p": 0.0026892032474279404,
         "topId": 253,
         "target": 2382,
-        "confidence": 0.3993375599384308
+        "confidence": 0.39933931827545166
       },
       {
         "prompt": "At the north gate, visitors learn that the badge for the leaf is",
         "answer": "white",
         "top": " the",
-        "p": 0.00318676489405334,
+        "p": 0.0031867644283920527,
         "topId": 260,
         "target": 2537,
-        "confidence": 0.21523818373680115
+        "confidence": 0.21523918211460114
       }
     ],
     "B": [
@@ -97,37 +108,37 @@
         "prompt": "At the north gate, visitors learn that the badge for the moon is",
         "answer": "green",
         "top": " white",
-        "p": 0.23783783614635468,
+        "p": 0.2378322333097458,
         "topId": 2537,
         "target": 2654,
-        "confidence": 0.34445706009864807
+        "confidence": 0.3444331884384155
       },
       {
         "prompt": "At the north gate, visitors learn that the badge for the sun is",
         "answer": "blue",
         "top": " white",
-        "p": 0.21281948685646057,
+        "p": 0.21283428370952606,
         "topId": 2537,
         "target": 4461,
-        "confidence": 0.42077022790908813
+        "confidence": 0.4207448959350586
       },
       {
         "prompt": "At the north gate, visitors learn that the badge for the sea is",
         "answer": "red",
         "top": " the",
-        "p": 0.0941055417060852,
+        "p": 0.09411398321390152,
         "topId": 260,
         "target": 2382,
-        "confidence": 0.36827826499938965
+        "confidence": 0.36826279759407043
       },
       {
         "prompt": "At the north gate, visitors learn that the badge for the leaf is",
         "answer": "white",
         "top": " white",
-        "p": 0.4635156989097595,
+        "p": 0.46349045634269714,
         "topId": 2537,
         "target": 2537,
-        "confidence": 0.4635156989097595
+        "confidence": 0.46349045634269714
       }
     ]
   }

@@ -187,7 +187,8 @@ function screen(state) {
       <p>Each result concerns this one batch and prompt. A changed pick can reflect a near tie. “pp” means percentage points. Any temporary prediction edits in the lab are left out of the test.</p>
       <p>Export includes the test prompt, vocabulary and these examples. Check the file before sharing.</p>
     </details>
-    <div id="teach-link"></div>`
+    <div id="teach-link"></div>
+    <a class="link study-link" href="#answers" target="_blank" rel="noopener">Which selection rule works better? See the study ${icon('external')}</a>`
 }
 
 function forkHTML(state) {

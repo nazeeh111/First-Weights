@@ -1,3 +1,4 @@
+import { omissionPanel } from './omission.js'
 import { asset } from './source.js'
 import { button, icon, fmt, pct, signed, esc, seconds, select } from './ui.js'
 
@@ -11,8 +12,9 @@ export async function findings() {
       if (!r.ok) throw Error('Could not load the public results. Check the static site or read the source data.')
       return r.json()
     }
-    const [copy, control, search] = await Promise.all(['mechanism','controls','novel'].map(fetchStudy))
-    loaded = { copy, control, search }
+    const [copy,control,search,omission,transfer]=await Promise.all(
+      ['mechanism','controls','novel','omission','transfer'].map(fetchStudy))
+    loaded = {copy,control,search,omission,transfer}
   }
   return loaded
 }
@@ -116,7 +118,9 @@ export function findingsView(info, options) {
   const { flags, conflict } = info.copy.summary
   return `<div class="spread intro"><div><h1>Lab findings</h1><p>Controlled changes, held-out prompts and the cases that went the other way.</p></div>
       ${button('study','Local search','study','secondary')}</div>
+    ${options.answersFirst?omissionPanel(info,options.answers):''}
     ${mechanism(info, options)}
+    ${options.answersFirst?'':omissionPanel(info,options.answers)}
     <section class="study-block"><h2>What survived a new lesson?</h2>
       <p>Across eight seeds both branches knew the first code at the fork. Mixed practice retained ${pct(flags.oldA.mean)} of the old answers and learned ${pct(flags.newA.mean)} of the new ones.
       New-only practice retained ${pct(flags.oldB.mean)} and learned ${pct(flags.newB.mean)} of the new answers.</p>

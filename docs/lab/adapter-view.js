@@ -10,7 +10,7 @@ const names={badges:'SmolLM2 · 1.7B',adapters:'Color lesson',scale:'1B stress t
 const act=(key,label,style='secondary',extra='')=>`<button type="button" data-adapter="${key}" class="${style}" ${extra}>${label}</button>`
 const label=(trace,id)=>Object.hasOwn(trace.tokens,id)?esc(trace.tokens[id]):'ID '+id
 const smallRate=x=>Number(x.toPrecision(4)).toString()
-const hint=`<p>Two adapters, one frozen model. Compare learning rates on identical text. Training runs locally in Python.</p>`
+const hint=`<p>Compare two learning rates on one frozen model. Train locally in Python.</p>`
 const probe=(row,index)=>index>=0?row.probes[index]:row
 const chance=p=>p>0 && p<.01?fmt(p*100,3)+'%':pct(p)
 
@@ -118,10 +118,10 @@ function viewer(state) {
   const {trace, index, metric, side, disabled, source, playing,question}=state
   const row=trace.rows[index],cfg=trace.config,first=trace.rows.find(r=>probe(r.A,question).top!==probe(r.B,question).top)
   const end=trace.rows.length-1
-  const intro=source==='badges'?'Can a language model learn a new code in 24 updates?':source==='adapters'?'A small model learned four color labels. Can an adapter reverse them?':
+  const intro=source==='badges'?'Can it learn four badge colors?':source==='adapters'?'A small model learned four color labels. Can an adapter reverse them?':
     source==='scale'?'Two adapters on a billion frozen parameters':'Your local training history'
   const statement=source==='badges'?
-    'A pretrained SmolLM2 learns four badge colors. Test the same rules in a sentence the adapters never practiced.':
+    'Test a pretrained SmolLM2 on four familiar labels in a sentence the adapters never practiced.':
     source==='adapters'?
     'The frozen model was first trained on the original color code. The adapters practice reversed answers. Validation repeats those same rules.':
     source==='scale'?'A CPU stress test on a random Llama architecture with a 12-token vocabulary. These steps check updates and recovery. They do not measure language quality.':
@@ -135,12 +135,11 @@ function viewer(state) {
     <div class="adapter-spec">
       <span><b>${num(trace.baseParameters)}</b> frozen weights</span>
       <span><b>${num(trace.trainablePerBranch)}</b> trainable per branch</span>
-      <span>Rank <b>${cfg.rank}</b></span>
-      <span><b>${cfg.targets.toUpperCase()}</b> · last ${cfg.layers} layers</span>
-      <span><b>${cfg.batch*cfg.context}</b> tokens per step</span>
-      <span>A <b>${smallRate(cfg.rateA)}</b> · B <b>${smallRate(cfg.rateB)}</b></span>
-      ${source==='badges'?act('reuse','Edit these settings','link'):''}
-      ${act('recipe','Save recipe','link')}
+      <span class="spec-more">Rank <b>${cfg.rank}</b></span>
+      <span class="spec-more"><b>${cfg.targets.toUpperCase()}</b> · last ${cfg.layers} layers</span>
+      <span class="spec-more"><b>${cfg.batch*cfg.context}</b> tokens per step</span>
+      <span class="spec-more">A <b>${smallRate(cfg.rateA)}</b> · B <b>${smallRate(cfg.rateB)}</b></span>
+
     </div>
     ${lapseControl(state)}
     <div class="adapter-transport">
@@ -151,6 +150,10 @@ function viewer(state) {
     </div>
     <div class="adapter-panels">${lineChart(trace,index,metric,question)}${signal(trace,row,side,disabled,question,source)}</div>
     ${questionGrid(state,row)}
+    <div class="adapter-recipe-line"><span>Rank ${cfg.rank} · ${cfg.targets.toUpperCase()} on the last ${cfg.layers} layers · ${cfg.batch*cfg.context} tokens per step</span>
+      <div class="actions">${source==='badges'?act('reuse','Edit these settings','link'):''}
+      ${act('recipe','Save recipe','link')}</div>
+    </div>
     <p class="adapter-explanation">${metric==='loss'?'Lower loss means the model assigned more probability to the validation text.':question>=0?'The lines track the chosen answer on the same question.':'The lines track the last target in the first validation window.'}
       The slider visits measured steps. Training runs in Python and the browser plays back the measurements.</p>
     <div class="grid-scroll"><table class="adapter-table"><thead><tr>
