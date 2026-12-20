@@ -1,4 +1,4 @@
-import { button, esc, fmt, icon, signed, token, pct, fullPrompt } from './ui.js'
+import { onSheetClose, button, esc, fmt, icon, signed, token, pct, fullPrompt } from './ui.js'
 import { render } from './render.js'
 import { download } from './storage.js'
 
@@ -214,7 +214,7 @@ export async function openTeaching({dialog,show,client,data,side,at,prompt,focus
   const state={context,vocab,hasPair:!!data.pairs.length,effects:[],more:false,link:!!link}
   let pending=false, scanning=false
   const cancel=()=>{ if(scanning) client.pause() }
-  dialog.addEventListener('close',cancel,{once:true})
+  onSheetClose(dialog,root,cancel)
   function draw() {
     render(root,screen(state))
     const cell=root.querySelector('.loss-map [aria-pressed=true]')

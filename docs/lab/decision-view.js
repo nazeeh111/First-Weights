@@ -1,4 +1,4 @@
-import { esc, icon, pct, signed, token, fullPrompt } from './ui.js'
+import { onSheetClose, esc, icon, pct, signed, token, fullPrompt } from './ui.js'
 import { windowSize } from '../engine/decision.js'
 import { download } from './storage.js'
 import { render } from './render.js'
@@ -54,7 +54,7 @@ function switchStrip(scan,index) {
         return textButton('select',`<span class="impact-bar" aria-hidden="true"><i class="${row.delta<0?'down':'up'}"
           style="--amount:${100*Math.abs(row.delta)/peak}%"></i></span>
           <bdi>${token(vocab[row.end.top])}</bdi><span class="trial-step">${row.step}</span>`,
-          `data-index="${k}" title="${label}" aria-label="${label}" tabindex="${k===index?'0':'-1'}" aria-pressed="${k===index}"`,
+          `data-index="${k}" title="${label}" aria-description="${label}" tabindex="${k===index?'0':'-1'}" aria-pressed="${k===index}"`,
           'trial-column'+(row.flipped?' flipped':''))
       }).join('')}</div></div>
     </div>
@@ -179,12 +179,12 @@ export async function openDecision({show,dialog,client,data,options,sourceUrl,ch
     } finally{pending=false}
   }
   dialog.addEventListener('cancel',e=>{if(pending){e.preventDefault();abort()}},opts)
-  dialog.addEventListener('close',()=>{
+  onSheetClose(dialog,view,()=>{
     disposed=true
     controller.abort()
-    if(pending)client.pause()
-    if(original?.isConnected && original!==document.body)original.focus({preventScroll:true})
-  },{once:true,signal:controller.signal})
+    if(pending && !dialog.open)client.pause()
+    if(!dialog.open && original?.isConnected && original!==document.body)original.focus({preventScroll:true})
+  })
   dialog.querySelector('[data-action="close"]').addEventListener('click',e=>{
     if(pending){e.preventDefault();e.stopPropagation();abort()}
   },opts)

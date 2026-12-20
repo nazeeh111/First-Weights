@@ -1,4 +1,15 @@
 export const $ = selector => document.querySelector(selector)
+// The native close event is queued. A previous sheet can finish closing
+// after a different one has already mounted in the same dialog element.
+export function onSheetClose(dialog,root,dispose) {
+  const finish=()=>{
+    if(dialog.open && root.isConnected)return
+    dialog.removeEventListener('close',finish)
+    dispose()
+  }
+  dialog.addEventListener('close',finish)
+}
+
 export const esc = v => String(v).replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[c])

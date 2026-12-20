@@ -254,7 +254,7 @@ export function customStage(data, pos, lens, items, prompt, edit, busy) {
     <div class="manual-picks">${tracks.map((side,i)=>{
       const probe=i?b:a
       return button('side',chip(side)+'<bdi>'+token(vocab[probe.top])+'</bdi><code>'+pct(probe.probs[probe.top])+'</code>',null,'score '+side,
-        `data-side="${side}" aria-label="Inspect branch ${side}" aria-description="Predicts ${token(vocab[probe.top])} at ${pct(probe.probs[probe.top])}" aria-pressed="${side===lens.side}"`)
+        `data-side="${side}" aria-description="Inspect branch ${side}. Predicts ${token(vocab[probe.top])} at ${pct(probe.probs[probe.top])}" aria-pressed="${side===lens.side}"`)
     }).join('')}</div>
     ${liveStats(before,vocab,step)}
   </section>`
@@ -282,7 +282,7 @@ function wager(key, config) {
     <div><h2>${lesson.wager}</h2><p id="wager-rule">${lesson.why} ${lesson.judge}</p></div>
     <div class="guess-options">${tracks.map((s,i)=>button('guess'+s,chip(s)+
       '<span><b>'+lesson.labels[i]+'</b>'+(key==='copy'?'<code>'+config['rate'+s]+'</code>':'')+'</span>'+
-      icon('arrow'),null,'guess '+s,'aria-describedby="wager-rule" aria-label="Pick '+s+', '+lesson.labels[i]+(key==='copy'?', rate '+config['rate'+s]:'')+', and play recording"')).join('')}</div>
+      '<span class="sr-only"> and play recording</span>'+icon('arrow'),null,'guess '+s,'aria-describedby="wager-rule"')).join('')}</div>
     <div class="wager-bottom">
       ${button('reveal','Play recording','play','link')}
       ${button('inspectSplit','First disagreement','fork','link','aria-label="Jump to first disagreement"')}</div>
@@ -316,7 +316,7 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
         const details='Predicts '+token(vocab[probe.top])+' at '+pct(probe.probs[probe.top])+'. At step '+(point?.step??0)+', '+readings.label+' '+answer('main')+', '+readings.other+' '+answer('other')+'.'
         return button('side','<span>'+chip(s)+'<small>'+(key==='copy'?config['rate'+s]:line.short[j])+'</small></span><bdi>'+
           token(vocab[probe.top])+'</bdi><span>'+value('main')+'</span><span>'+value('other')+'</span>'+testStrip(point),
-          null,'score '+s,`data-side="${s}" aria-label="Inspect branch ${s}" aria-description="${details}" aria-pressed="${s===chosen}"`)
+          null,'score '+s,`data-side="${s}" aria-description="Inspect branch ${s}. ${details}" aria-pressed="${s===chosen}"`)
       }).join('')}
     </div>
     <div class="score-foot small">

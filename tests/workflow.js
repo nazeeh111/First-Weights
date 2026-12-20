@@ -717,7 +717,8 @@ async function decisionWalk() {
   const start=now()
   control('decide').focus()
   click('decide')
-  await until(()=>current(),'first replay of individual rate changes')
+  await until(()=>current() || !sheet() || btn('retry'),'first replay of individual rate changes',15000)
+  check(!!current(),'close events from an older dialog cannot abort a new replay')
   await paint()
   timing.scanThroughPaintMs=now()-start
   check(current().textContent.includes('136') && all('.trial-column').length===9 && all('.trial-column.flipped').length===2,
@@ -1446,7 +1447,7 @@ try {
   report.status = 'passed'
 } catch (error) {
   report.status = 'failed'
-  report.error = error.message
+  report.error = error.message+(issues.length&&!error.message.includes('Accessibility audit.')?' '+issues.join(' | ').slice(0,2600):'')
   report.stack = error.stack?.split('\n').slice(0, 4)
 }
 await result(report)

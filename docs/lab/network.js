@@ -178,7 +178,7 @@ export function distributionStrip(probe, vocab, target) {
   const order = probe.probs.map((p,i)=>i).sort((a,b)=>probe.probs[b]-probe.probs[a])
   const top = order.slice(0,Math.min(order.length,4))
   if (answer > 0 && !top.includes(answer)) top[top.length-1] = answer
-  return `<div class="contenders" aria-label="Next token probabilities">${top.map(id=>
+  return `<div class="contenders" role="group" aria-label="Next token probabilities">${top.map(id=>
     `<div title="${prior?'Previous step '+pct(prior.probs[id])+' → '+pct(probe.probs[id]):pct(probe.probs[id])}" class="${id===probe.top?'winning ':''}${id===answer?'targeted':''}">
       <bdi>${token(vocab[id])}</bdi><span><i style="width:${100*probe.probs[id]}%"></i>${prior?`<em style="left:${100*prior.probs[id]}%"></em>`:''}</span><code>${pct(probe.probs[id])}</code>
     </div>`).join('')}</div>`

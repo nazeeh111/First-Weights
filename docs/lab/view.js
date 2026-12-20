@@ -178,7 +178,7 @@ export function viewer(data, hidden, pos, metric, playing, busy, lens, field, ed
 
 function strip(probe, vocab, prompt) {
   const truncated = [...prompt].length > probe.ids.length
-  return `<div class="tokens" aria-label="Input tokens">${truncated ? '<span>…</span>' : ''}
+  return `<div class="tokens" role="group" aria-label="Input tokens">${truncated ? '<span>…</span>' : ''}
     ${probe.ids.map(id => '<bdi title="Token ' + id + '">' + token(vocab[id]) + '</bdi>').join('')}
     ${icon('arrow')}<bdi class="prediction">${token(vocab[probe.top])}</bdi></div>`
 }

@@ -1,6 +1,6 @@
 import { Client } from './client.js'
 import { asset } from './source.js'
-import { esc, icon, pct, fmt, signed, token } from './ui.js'
+import { onSheetClose, esc, icon, pct, fmt, signed, token } from './ui.js'
 import { render } from './render.js'
 import { download } from './storage.js'
 
@@ -159,10 +159,10 @@ export async function openPath({dialog,show,client,options,vocab,address,initial
     state.progress=null
     state.warning=message
   }
-  dialog.addEventListener('close',()=>{
+  onSheetClose(dialog,root,()=>{
     stop()
     state.outcome=null
-  },{once:true})
+  })
 
   async function trainAgain(){
     if(worker || !state.study) return
