@@ -1,12 +1,19 @@
 // Read a small, checked projection of the public experiment. URLs carry
 // three integers only. Neither a link nor a chart interaction trains a model.
-import {dateCase,observation,locationFor,validateStudy} from './cases.js'
+import {dateCase,observation,locationFor,validateStudy,studyOutcome,ownFlips,studyVocab} from './cases.js'
 import {asset} from './source.js'
 import {button,esc,fmt,icon,pct,select,signed,token} from './ui.js'
 import {publicBase} from './guided.js'
 import {render} from './render.js'
 
-const glyph=id=>token(['','A','B','C','D','E','F','G','H','|'][id])
+const glyph=id=>token(studyVocab[id])
+const outcomes={
+  corrected:{mark:'+',text:'Error corrected'},
+  lost:{mark:'−',text:'Correct answer lost'},
+  miss:{mark:'×',text:'Different error'},
+  right:{mark:'',text:'Still correct'},
+  wrong:{mark:'',text:'Still wrong'}
+}
 const two=number=>Number(number).toFixed(1)
 const paper='https://github.com/nazeeh111/First-Weights/blob/main/'
 const link=(path,label)=>'<a class="link" href="'+paper+path+'" target="_blank" rel="noopener">'+label+' '+icon('external')+'</a>'
@@ -37,17 +44,32 @@ function matrix(data,row,choice) {
   const cells=eligible.map((id,r)=>{
     const line=cols.map((s,c)=>{
       const a=s.from[id],b=s.to[id],hit=a!==b
+      const outcome=outcomes[studyOutcome(prompts[id],a,b)]
       const active=choice.prompt===id && eligible[c]===choice.date
       const text=prompts[id]+' at step '+s.step+', '+(r===c?'own step':'step from '+prompts[eligible[c]])+
-        '. '+(hit?glyph(a)+' changed to '+glyph(b):'Still '+glyph(a))
+        '. '+(hit?glyph(a)+' changed to '+glyph(b):'Still '+glyph(a))+'. '+outcome.text+'. Target '+prompts[id][2]
       return `<td data-i="${r}" data-j="${c}" tabindex="${active?0:-1}" aria-selected="${active}"
-        aria-label="${text}" title="${text}" class="${r===c?'own ':''}${hit?'flip':''}"><i aria-hidden="true"></i></td>`
+        aria-label="${text}" title="${text}" class="${r===c?'own ':''}${hit?'flip':''}"><i aria-hidden="true">${outcome.mark}</i></td>`
     }).join('')
     return `<tr><th scope="row">${prompts[id]}</th>${line}</tr>`
   }).join('')
   return `<div class="date-viewport"><table role="grid" class="date-matrix" aria-label="One change on branch B. Use arrow keys to select a prompt and date." style="--count:${eligible.length}">
     <thead><tr><th scope="col">Prompt</th>${eligible.map((id,i)=>`<th scope="col" title="${caption(id,prompts,events[id])}"><span>${events[id]}</span></th>`).join('')}</tr></thead>
     <tbody>${cells}</tbody></table></div>`
+}
+
+function answerChoices(lists) {
+  const total=Object.values(lists).reduce((n,group)=>n+group.length,0)
+  return `<section class="answer-choices">
+    <h2>Did the change help?</h2>
+    <p>Across 32 seeds, ${total} guesses changed at a prompt’s own step.</p>
+    <div>${Object.entries(lists).map(([kind,cases])=>{
+      const {mark,text}=outcomes[kind]
+      return button('outcome',`<span aria-hidden="true">${mark}</span><strong>${cases.length}</strong>${text}${icon('arrow')}`,null,'',
+        'data-outcome="'+kind+'" aria-description="Show the next example without training"')
+    }).join('')}</div>
+    <p>Pick a row to cycle through actual cases. These follow-up counts pool individual flips. The rates above give each seed equal weight.</p>
+  </section>`
 }
 
 function replayPanel(data,row,choice) {
@@ -74,7 +96,7 @@ function replayPanel(data,row,choice) {
         <div><small>Usual rate · 0.005</small><bdi>${glyph(from)}</bdi></div>
         ${icon('arrow')}
         <div><small>One step · 0.001</small><bdi>${glyph(to)}</bdi></div>
-        <strong>${from===to?'Same winner':'Winner changed'}</strong>
+        <strong>${from===to?'Same winner':'Winner changed'} · ${outcomes[entry.outcome].text}</strong>
       </div>
       <p>P(${glyph(from)}) went from <b>${pct(originalP)}</b> to <b>${pct(changedP)}</b>. Before the change, the top two letters were ${fmt(100*gap,2)} percentage points apart.</p>
     </div>
@@ -125,13 +147,16 @@ export async function loadDates() {
 export function mountDates(root,{data,fixed},initial,train,notify) {
   let row=data.rows.find(r=>r.seed===initial.seed)??data.rows[0]
   let choice=dateCase(data,initial)?initial:{seed:row.seed,prompt:row.eligible[0],date:row.eligible[0]}
+  const lists=ownFlips(data)
   const table=()=>root.querySelector('.date-matrix')
   const panel=()=>root.querySelector('#date-probe')
   root.innerHTML='<article class="date-study">'+summary(data)+
     '<div class="date-stage"><section class="matrix-panel"><h2>Which predictions flip?</h2>'+
     '<p>Select a square. Rows are test prompts. Columns are the steps chosen by each prompt.</p>'+
     '<div class="date-key"><span><i></i> Changed here</span><span><i></i> Changed elsewhere</span><span><i></i> Same winner</span><span><i></i> First disagreement</span></div>'+
-    '<div id="date-chart"></div><div id="date-count"></div></section><div id="date-probe"></div></div>'+
+    '<div class="date-symbols">+ Error corrected <span>− Correct answer lost</span> × Different error</div>'+
+    '<div id="date-chart"></div><div id="date-count"></div></section><div class="date-sidebar"><div id="date-probe"></div>'+
+    answerChoices(lists)+'</div></div>'+
     methods(data,fixed)+'</article>'
   function draw(focus=false) {
     if(table()?.dataset.seed!==String(row.seed)) {
@@ -202,9 +227,18 @@ export function mountDates(root,{data,fixed},initial,train,notify) {
       return draw(true)
     }
     const action=event.target.closest('[data-action]')?.dataset.action
-    if(!['ownDate','otherDate','repeatDate','shareDate'].includes(action))return
+    if(!['ownDate','otherDate','repeatDate','shareDate','outcome'].includes(action))return
     event.preventDefault()
     event.stopPropagation()
+    if(action==='outcome') {
+      const cases=lists[event.target.closest('[data-outcome]').dataset.outcome]
+      const at=cases.findIndex(c=>choice.seed===c.seed && choice.prompt===c.prompt && choice.date===c.date)
+      choice={...cases[(at+1)%cases.length]}
+      row=data.rows.find(r=>r.seed===choice.seed)
+      draw()
+      panel().querySelector('.date-focus').scrollIntoView({block:'nearest'})
+      return
+    }
     if(action==='repeatDate')return train(dateCase(data,choice))
     if(action==='shareDate') {
       const url=publicBase()+locationFor(choice)

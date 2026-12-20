@@ -4,7 +4,7 @@ import test from 'node:test'
 import {activityDeadline} from '../docs/lab/deadline.js'
 import {onSheetClose} from '../docs/lab/ui.js'
 import {changedAt,stepLabel,winnerRuns,warmupChart} from '../docs/lab/history.js'
-import {dateCase,dateRoute,validateStudy,checkStudyCase} from '../docs/lab/cases.js'
+import {dateCase,dateRoute,validateStudy,checkStudyCase,studyOutcome,ownFlips,studyVocab} from '../docs/lab/cases.js'
 import {decisionAddress} from '../docs/lab/decision-view.js'
 import {checkpointText,numericView} from '../docs/lab/access.js'
 import {distributionStrip} from '../docs/lab/network.js'
@@ -118,6 +118,28 @@ test('numerical comparisons include every changed token but do not invent an edi
     assert.ok(html.includes((100*(a.probs[i]-b.probs[i])).toFixed(3)+'</td>'))
   }
   assert.equal(JSON.stringify(b),before)
+})
+
+test('correctness and winner changes are distinct for all 11,047 matched cells',async()=>{
+  const data=validateStudy(JSON.parse(await readFile('docs/runs/selection.json')))
+  assert.deepEqual(studyVocab,movieFor('copy').vocab)
+  const lists=ownFlips(data)
+  const groups=['corrected','lost','miss','right','wrong']
+  const counts=[Array(5).fill(0),Array(5).fill(0)]
+  for(const r of data.rows)for(const i of r.eligible)for(const j of r.eligible) {
+    const entry=dateCase(data,{seed:r.seed,prompt:i,date:j})
+    const outcome=studyOutcome(entry.prompt,entry.from,entry.to)
+    assert.equal(entry.outcome,outcome)
+    counts[Number(i!==j)][groups.indexOf(outcome)]++
+  }
+  assert.deepEqual(counts,[[111,90,280,21,87],[173,149,469,2276,7391]])
+  for(const [kind,examples] of Object.entries(lists)){
+    assert.equal(examples.length,counts[0][groups.indexOf(kind)])
+    for(const place of examples)assert.equal(dateCase(data,place).outcome,kind)
+  }
+  const corrupted=structuredClone(data)
+  corrupted.rows[0].ownCount++
+  assert.throws(()=>validateStudy(corrupted),/incomplete/)
 })
 
 test('only bounded public coordinates open replays and checked seed cases',async()=>{

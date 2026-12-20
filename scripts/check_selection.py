@@ -28,6 +28,9 @@ def check():
     contrasts=[]
     own_rates=[]
     other_rates=[]
+    # Exploratory correctness totals are pooled by cell, separate from the seed means.
+    counts={tag:[0]*5 for tag in ['own','other']}
+    vocab=read('docs/runs/copy.json')['body']['vocab']
     for i,(r,row) in enumerate(zip(raw['trials'],published['rows'],strict=True)):
         assert r['seed']==row['seed']==74001+i
         steps=r['steps']
@@ -45,6 +48,7 @@ def check():
         if len(good)<2:
             skipped.append(r['seed'])
             continue
+        lookup={o['step']:o for o in row['observations']}
         pairs=[]
         for k,p in enumerate(prompts):
             rec=table[24*i+k]
@@ -57,7 +61,14 @@ def check():
             hits=0
             for j in good:
                 s=steps[first[j]-129]
-                flip=int(s['topB'][k]!=s['topChanged'][k])
+                before,after=s['topB'][k],s['topChanged'][k]
+                cell=lookup[first[j]]
+                assert int(cell['from'][k])==before and int(cell['to'][k])==after
+                flip=int(before!=after)
+                correct_before=vocab[before]==p[2]
+                correct_after=vocab[after]==p[2]
+                group=0 if flip and correct_after else 1 if flip and correct_before else 2 if flip else 3 if correct_before else 4
+                counts['own' if j==k else 'other'][group]+=1
                 pairs.append((k==j,flip,100*s['gap'][k],100*abs(s['p'][k]-s['alternative'][k])))
                 if k!=j:
                     hits+=flip
@@ -93,6 +104,8 @@ def check():
         samples=sorted(fmean(contrasts[int(n*next(rng))] for _ in range(n)) for _ in range(10000))
         close(samples[249],result['interval'][0])
         close(samples[9749],result['interval'][1])
+    assert counts=={'own':[111,90,280,21,87],'other':[173,149,469,2276,7391]}
+    print("Corrected, lost, different error, still correct, still wrong",counts)
     print(f"Checked {len(table)} prompt histories, {eligible} eligible dates and {n} paired comparisons.")
 
 

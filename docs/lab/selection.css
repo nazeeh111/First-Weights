@@ -45,17 +45,34 @@
   white-space:nowrap; position:sticky; left:0; background:var(--surface); z-index:1 }
 .date-matrix th.current { color:var(--mint); font-weight:600 }
 .date-matrix td { cursor:crosshair; height:24px; padding:2px }
-.date-matrix td i { display:block; background:#2c3a47; border-radius:2px; height:20px }
+.date-symbols { display:flex; flex-wrap:wrap; gap:3px 14px; font-size:12px; color:var(--body); margin:6px 0 }
+.date-matrix td i { display:block; background:#2c3a47; border-radius:2px; height:20px; font:650 14px/20px var(--mono); color:#0c1821 }
 .date-matrix tr:has([aria-selected=true]) td:not(.flip) i { background:#435870 }
 .date-matrix td.flip i { background:var(--mint) }
 .date-matrix td:not(.own).flip i { background:var(--a) }
 .date-matrix td.own i { outline:1px solid white; outline-offset:1px }
 .date-matrix td[aria-selected=true] i,.date-matrix td:hover i { outline:2px solid var(--b); outline-offset:0 }
-.date-matrix td[aria-selected=true]::after { content:""; position:absolute; inset:calc(50% - 4px) auto auto calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:#fff }
-.date-matrix td.flip[aria-selected=true]::after { background:#101820 }
+.date-matrix td:not(.flip)[aria-selected=true]::after { content:""; position:absolute; inset:calc(50% - 4px) auto auto calc(50% - 4px); width:8px; height:8px; border-radius:50%; background:#fff }
+.date-matrix td.flip[aria-selected=true] i { background:var(--text); color:#0c1821 }
 .date-matrix td:focus-visible { outline:2px solid white; outline-offset:-1px }
 #date-count { font-size:13px; line-height:1.5; color:var(--body); margin-top:8px }
-#date-probe { min-width:0; position:sticky; top:12px }
+.date-sidebar { min-width:0 }
+.answer-choices { padding:18px 4px 0; margin-top:16px; border-top:1px solid var(--rule) }
+.answer-choices h2 { font-size:19px; letter-spacing:-.025em }
+.answer-choices p { font-size:13px; margin:5px 0; color:var(--body) }
+.answer-choices div { margin:9px 0 }
+.answer-choices button { display:grid; grid-template-columns:20px 42px 1fr auto; gap:6px; text-align:left;
+  width:100%; min-height:36px; font-size:14px; color:var(--body); padding:6px 7px; border-radius:4px }
+.answer-choices button strong { font:550 16px var(--mono); color:var(--text) }
+.answer-choices button span { font:650 17px var(--mono); color:var(--mint) }
+.answer-choices button[data-outcome=lost] span { color:var(--b) }
+.answer-choices button[data-outcome=miss] span { color:var(--muted) }
+.answer-choices button .icon { width:15px; color:var(--muted) }
+.answer-choices button:enabled:hover { color:var(--text); background:var(--raised) }
+@media(min-width:901px) {
+  .date-stage { align-items:stretch }
+  .matrix-panel { align-self:start; position:sticky; top:8px }
+}
 .date-probe>.spread label { display:inline-flex; flex-direction:row; gap:6px; align-items:center; margin:0; font-size:13px }
 .date-probe select { font:14px var(--mono); height:40px; padding:5px 9px; color:var(--text) }
 .date-selectors { display:grid; grid-template-columns:minmax(100px,1fr) minmax(170px,1.45fr); gap:10px; margin-block:14px }
@@ -120,7 +137,7 @@
 }
 @media(max-width:900px) {
   .date-stage { display:flex; flex-direction:column-reverse }
-  #date-probe { position:static; width:100% }
+  .date-sidebar { width:100% }
   .matrix-panel { width:100% }
   .date-matrix { max-width:730px; margin-inline:auto }
   .selection-result { gap:18px }
@@ -159,6 +176,6 @@
   .date-comparison { margin:10px 0 }
 }
 @media(forced-colors:active) {
-  .date-matrix td.flip i { background:Highlight }
+  .date-matrix td.flip i { background:Highlight; color:HighlightText }
   .date-matrix td.own i { outline-color:CanvasText }
 }

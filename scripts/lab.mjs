@@ -228,6 +228,9 @@ export async function runLab(args) {
         if(trial){
           report.verified=checkStudyCase(scan,chosen,trial)
           requireThat(report.verified,'The local result differs from the published study. No fork was written.')
+          report.answer={target:trial.target,outcome:trial.outcome,
+            originalCorrect:scan.vocab[scan.result.top]===trial.target,
+            changedCorrect:scan.vocab[chosen.end.top]===trial.target}
         }
         report.decision={pair:scan.pair+1,side,step:end,from:scan.from,kind:scan.kind,updates:scan.updates,
           change,original:token(scan.result.top),p:scan.result.probs[scan.result.top],control:scan.result.hash,

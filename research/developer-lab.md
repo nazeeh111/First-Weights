@@ -25,6 +25,8 @@ node scripts/lab.mjs case '#selection/74001/1/2'
 
 The first case changes C to A at step 159. The second retains A at step 155. The number after the seed identifies the test prompt. The final number identifies the prompt that supplies the step. Both numbers are one-based positions in the [24-prompt bank](../docs/runs/selection.json), so excluded prompts leave gaps. You can also paste the full public link in quotes. The command parses its coordinates without fetching it. It trains the model, replays at the chosen step and checks both winners, both state fingerprints and probability of the original winner in both paths to the precision in the public data file. Add `--out case.fw.json` to keep the alternative.
 
+The JSON response includes `answer.target`, `answer.originalCorrect`, `answer.changedCorrect` and `answer.outcome`. The outcomes are `corrected`, `lost`, `miss` (different errors), `right` (unchanged correct) or `wrong` (unchanged error). Run `node scripts/lab.mjs case '#selection/74001/9/9'` for a case where the intervention loses the correct answer.
+
 ## Round-trip a training recipe
 
 ```sh

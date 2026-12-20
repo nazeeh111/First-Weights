@@ -57,10 +57,25 @@ For each seed we constructed a square table. A row fixes which prompt to test. A
 
 The paired difference was **+73.89 pp** with a **95% interval of +71.04 to +76.51 pp**. The direction held for all 32 seeds. We first averaged within each seed and gave every seed one vote. This is why dividing the pooled counts gives slightly different rates. Both experiments resampled whole seeds 10,000 times using the prespecified streams and percentile indices. The interval is conditional on the task and prompt bank. It omits uncertainty about other tasks and newly drawn prompts.
 
-### Try a success and a failure
+### Did a reversal fix the answer?
+
+We counted correctness **after** the planned analysis. Each sequence repeats a five-letter loop. Its third letter is the correct continuation after the first two letters recur. The following descriptive counts pool individual cells. The prespecified rates above weight seeds equally.
+
+| Which step was replayed? | Error corrected | Correct answer lost | Different error | Still correct | Same error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prompt’s own step | 111 | 90 | 280 | 21 | 87 |
+| Another prompt’s step | 173 | 149 | 469 | 2,276 | 7,391 |
+
+So **280 of 481** diagonal reversals traded one error for another. Even at these unusually sensitive moments, only 111 of the 589 replays fixed an error. Each intervention starts from the original weights. These counts do not predict the effects of repeatedly training at a lower rate.
+
+The [interactive table](https://nazeeh111.github.io/First-Weights/#selection) marks each correction with +, loss with − and changed error with ×. Select an outcome to step through its cases. The [Python checker](../scripts/check_selection.py) derives all five outcomes from the raw winner indices and verifies every displayed prediction, including off-diagonal cells.
+
+### Try a correction, a loss and a different error
 
 - [DBAHEDB at its own date](https://nazeeh111.github.io/First-Weights/#selection/74001/1/1) changes from C to A at step 159. The top-two gap before the change was 0.856 pp.
-- [The same prompt at another date](https://nazeeh111.github.io/First-Weights/#selection/74001/1/2) stays A at step 155. The gap was 4.048 pp.
+- [FGAHDFG at its own date](https://nazeeh111.github.io/First-Weights/#selection/74001/9/9) loses the correct A at step 153. The replay chooses F.
+- [FGBHDFG at its own date](https://nazeeh111.github.io/First-Weights/#selection/74001/2/2) goes from A to F at step 155. Neither is the correct B.
+- [DBAHEDB at another date](https://nazeeh111.github.io/First-Weights/#selection/74001/1/2) stays A at step 155. The gap was 4.048 pp.
 - [HFCDAHF at its own date](https://nazeeh111.github.io/First-Weights/#selection/74001/3/3) stays C at step 132. A selected disagreement does not guarantee a reversal.
 
 ### Interpretation

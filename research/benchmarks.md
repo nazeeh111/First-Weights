@@ -29,6 +29,14 @@ The [browser workflow](../tests/workflow.js) uses the actual controls, public re
 
 [Follow one signal](https://nazeeh111.github.io/First-Weights/#path) asks whether restoring attention or restoring values changes an answer more. The demonstration and the [12-seed comparison](routing.md) lead to different conclusions. Each seed is replayable on the local paired engine without replacing the open model. The opening shortcuts display miniature plots derived from the three experiments by [a checked script](../scripts/previews.mjs).
 
+## What a first visit revealed in version 4
+
+Using the deployed page with a keyboard exposed a failure that a prediction test missed. Pressing **Swap signal** changed the right token while focus jumped nearly two screens to a different inspector. The model controls now give focus to **Restore** and back to the same action. The [workflow](../tests/workflow.js) checks that transition, the changed probabilities and their difference on screen.
+
+We also tried [replaying step 136](https://nazeeh111.github.io/First-Weights/#decision) at a laptop height of 720 pixels. The original layout hid the fork action below the outcome. On wide screens the action now sits beside the result, and the [numeric view](accessibility.md) shows the two distributions together. A near tie that displayed as 17.3% twice now shows both values to three decimal places and gives the margin.
+
+The most important distinction appeared when we scored the new guesses. In a [follow-up count](decision.md), 280 out of 481 reversals at a first disagreement simply exchanged one mistake for another. Readers can replay a correction, a loss of a correct answer or a different error directly from the matrix. These are observations from an author walkthrough and automatic tests. We have no independent usability scores for the five tools.
+
 ## Checks for this release
 
 - **See a skill appear.** A recorded prediction and its attention pattern come from the same checkpoint. A separate bank of prompts scores the skill. A single lucky answer is insufficient.

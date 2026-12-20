@@ -895,6 +895,17 @@ async function decisionWalk() {
   const selectKey=k=>key(selection(),k)
   check(read().includes('DBAHEDB') && read().includes('159') && read().includes('Winner changed') &&
     all('.date-matrix td').length===484,'22 by 22 prompt and date comparisons for seed 74001')
+  check(read().includes('Error corrected') && all('.answer-choices button strong').map(b=>b.textContent).join(',')==='111,90,280',
+    'the study separates corrected answers, lost answers and different errors across the 481 diagonal flips')
+  find('[data-outcome="lost"]').click()
+  check(read().includes('FGAHDFG') && read().includes('Correct answer lost') && selection().textContent==='−' &&
+    frame.contentWindow.location.hash==='#selection/74001/9/9','replayable loss of a correct answer')
+  find('[data-outcome="miss"]').click()
+  check(read().includes('FGBHDFG') && read().includes('Different error') && selection().textContent==='×',
+    'a flip between wrong answers is labeled in text and in the grid')
+  find('[data-outcome="corrected"]').click()
+  check(read().includes('DBAHEDB') && selection().textContent==='+' && find('#date-source').value==='0',
+    'return to the first corrected prompt without training')
   selection().focus()
   selectKey('ArrowRight')
   check(focus()===selection() && find('#date-source').value==='1' && read().includes('155') &&
