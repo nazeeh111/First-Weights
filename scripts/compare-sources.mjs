@@ -25,8 +25,27 @@ for (const file of ['trials','novel/trials','clock','mechanism','controls']) {
     }
   }
 }
+// Three later experiments used the v3.0.0 kernel. Validate their own
+// measurements independently before recording that one changed dependency.
+const v3 = { measuredCommit: '546e35d08a59b460d236eb713152fcb68843b171' }
+const kernel = 'docs/engine/cpu.js'
+const verified = new Map()
+for (const name of ['omission', 'transfer', 'routing']) {
+  const raw = JSON.parse(await readFile('results/' + name + '.json', 'utf8'))
+  for (const [path, measured] of Object.entries(raw.sources)) {
+    assert.match(path, /^(docs|research|results)\/[a-zA-Z0-9\/_-]+\.(md|m?js|json)$/)
+    if (!verified.has(path)) {
+      const original = execFileSync('git', ['show', v3.measuredCommit + ':' + path], { maxBuffer: 32*1024*1024 })
+      verified.set(path, sha(original))
+      if (path === kernel) v3.cpu = sha(original)
+      else assert.equal(sha(await readFile(path)), sha(original), path)
+    }
+    assert.equal(verified.get(path), measured, path)
+  }
+}
+assert.ok(v3.cpu && files[kernel])
 const output = 'research/source-versions.json'
-const report = JSON.stringify({measuredCommit,files},null,2)+'\n'
+const report = JSON.stringify({measuredCommit,files,v3},null,2)+'\n'
 if(process.argv.includes('--write')) await writeFile(output,report)
 else assert.equal(await readFile(output,'utf8'),report)
-console.log('Historical inputs checked against git:',seen.size,'Changed:',Object.keys(files))
+console.log('Historical inputs checked against git:',seen.size,'v3 inputs:',verified.size,'Changed:',Object.keys(files))

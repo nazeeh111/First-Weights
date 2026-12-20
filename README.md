@@ -100,7 +100,7 @@ Choose **New run** for local UTF-8 text or edit a starter dataset. Set context, 
 The [public site](https://nazeeh111.github.io/First-Weights/) needs no installation. For an offline copy, download the standalone HTML from the [release](https://github.com/nazeeh111/First-Weights/releases/latest) or build one from source. Node 22.14+ is sufficient for the lab and CPU checks. The browser lab needs no package installation. The optional native trainer has separate [Python dependencies](native/requirements.txt).
 
 ```sh
-git clone https://github.com/nazeeh111/First-Weights.git
+git clone --single-branch --branch main https://github.com/nazeeh111/First-Weights.git
 cd First-Weights
 npm test
 npm run demo
@@ -112,7 +112,9 @@ To rebuild all four distributions, run `npm run bundle` in a clean Git checkout 
 
 Open [localhost](http://127.0.0.1:4173/) or double-click `work/first-weights.html`. The source `docs/index.html` needs an HTTP origin. Serve `docs/` unchanged on HTTPS for a static deployment. The demo trains both branches, writes `work/copy.fw.json`, reopens it, replays all 1,155 states, and checks that a matched fork continues identically. Run `node scripts/reproduce.mjs --instrumented` to exercise inspection during training.
 
-The measured [version 3 browser run](results/suite-v3.json) on a Linux Xeon 6975P-C with Chrome 159 took **6.63 s** through confirmation. Reload and recovery took 6.22 s. On a [32 GiB Apple M4](results/device-v3.json) the live site displayed **30.70 s** of training. Command-line rebuilds include extra work and can take several minutes. [Measured phases, independent checks and limits](research/verification.md). The [release verification file](https://github.com/nazeeh111/First-Weights/releases/latest) gives the exact build, device and timing for the published downloads.
+The [3.0.1 CPU comparison](research/cpu.md) measured **43% less main-thread CPU time** in short training blocks with the default model dimensions on an Apple M4. All three paired experiment files matched the previous engine byte for byte. The comparison covers training and validation. Use the browser timings below to judge the interactive experience.
+
+The measured [version 3 browser run](results/suite-v3.json) on a Linux Xeon 6975P-C with Chrome 159 took **6.63 s** through confirmation. Reload and recovery took 6.22 s. On a [32 GiB Apple M4](results/device-v3.json) the live site displayed **30.70 s** of training. One later command-line trial took 333 seconds for training alone. The [timing report](research/cpu.md) includes this miss, elapsed time and CPU time. [Measured phases, independent checks and limits](research/verification.md). The [release verification file](https://github.com/nazeeh111/First-Weights/releases/latest) gives the exact build, device and timing for the published downloads.
 
 ## Reproduce or extend the research
 

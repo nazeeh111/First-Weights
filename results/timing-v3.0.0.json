@@ -1,0 +1,306 @@
+{
+  "tagCheck": {
+    "commit": "546e35d08a59b460d236eb713152fcb68843b171",
+    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/50600586469",
+    "device": {
+      "cpu": "Intel(R) Xeon(R) 6973P-C",
+      "arch": "x64",
+      "os": "linux",
+      "osRelease": "7.0.0-1024-azure",
+      "GiB": 16,
+      "node": "v24.24.0"
+    },
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "checkCount": 266,
+    "timing": {
+      "openMs": 135.6999999999971,
+      "liveThroughPaintMs": 6256.799999999988,
+      "digestResult": "Training states match",
+      "timerTicks": 391,
+      "mainTimerMaxGapMs": 29.69999999999709,
+      "measurements": "48 of 27,654 numbers differ. All 1,155 rows are within the file recovery tolerance.",
+      "groups": [
+        [
+          "Validation loss",
+          "0",
+          "0"
+        ],
+        [
+          "Top probability",
+          "48",
+          "2.22e-16"
+        ],
+        [
+          "Training loss",
+          "0",
+          "0"
+        ],
+        [
+          "Gradient and clipping",
+          "0",
+          "0"
+        ],
+        [
+          "Weight changes",
+          "0",
+          "0"
+        ]
+      ],
+      "scrubToPaint": [
+        {
+          "step": 0,
+          "ms": 39.19999999999709
+        },
+        {
+          "step": 128,
+          "ms": 50.19999999999709
+        },
+        {
+          "step": 137,
+          "ms": 133.10000000000582
+        },
+        {
+          "step": 416,
+          "ms": 66.80000000000291
+        },
+        {
+          "step": 432,
+          "ms": 66.5
+        },
+        {
+          "step": 464,
+          "ms": 66.80000000000291
+        },
+        {
+          "step": 640,
+          "ms": 66.59999999999127
+        }
+      ],
+      "saveMs": 294.5,
+      "reloadAndRestoreMs": 5833.400000000009,
+      "replayMs": 4620.200000000012
+    }
+  },
+  "command": "npm run demo",
+  "cli": {
+    "device": {
+      "model": "Apple M4",
+      "arch": "arm64",
+      "os": "darwin",
+      "release": "27.2.0",
+      "GiB": 32,
+      "node": "v24.14.0"
+    },
+    "instrumented": false,
+    "digest": "8bfb1cba6418ae47a549f1615de5c2c56834ea423036ab00f380f7234e694a10",
+    "bytes": 8256634,
+    "matched": {
+      "n": 512,
+      "first": 9,
+      "done": true,
+      "winner": "B",
+      "meanA": 1.9874855062862482,
+      "meanB": 1.708861171505836
+    },
+    "log": [
+      {
+        "step": 136,
+        "tops": [
+          "B",
+          "B"
+        ]
+      },
+      {
+        "step": 137,
+        "tops": [
+          "B",
+          "H"
+        ]
+      }
+    ],
+    "ends": {
+      "A": {
+        "hash": "f6ab85cd",
+        "scores": {
+          "step": 640,
+          "main": {
+            "correct": 10,
+            "total": 32,
+            "probability": 0.24105703508591955,
+            "loss": 1.6506668339644768
+          },
+          "other": {
+            "correct": 20,
+            "total": 32,
+            "probability": 0.3411487068981605,
+            "loss": 1.2433632286544982
+          }
+        },
+        "edits": {
+          "view": {
+            "top": 1,
+            "a": 0.2743487303012324,
+            "c": 0.159267816299976,
+            "margin": 0.5438128709793091
+          },
+          "mute": {
+            "top": 2,
+            "a": 0.09981056251573557,
+            "c": 0.11102287098133631,
+            "margin": -0.10646221041679382
+          },
+          "swap": {
+            "top": 8,
+            "a": 0.22403864939132337,
+            "c": 0.19304819742451784,
+            "margin": 0.14887869358062744
+          },
+          "control": {
+            "top": 1,
+            "a": 0.26448759720572523,
+            "c": 0.15665397692260563,
+            "margin": 0.5237549543380737
+          }
+        }
+      },
+      "B": {
+        "hash": "26cf7dc4",
+        "scores": {
+          "step": 640,
+          "main": {
+            "correct": 28,
+            "total": 32,
+            "probability": 0.7571594617636406,
+            "loss": 0.4515040179892071
+          },
+          "other": {
+            "correct": 32,
+            "total": 32,
+            "probability": 0.8847368168563485,
+            "loss": 0.1254907240707104
+          }
+        },
+        "edits": {
+          "view": {
+            "top": 1,
+            "a": 0.8418295094429059,
+            "c": 0.05732876029013337,
+            "margin": 2.6867750883102417
+          },
+          "mute": {
+            "top": 3,
+            "a": 0.048712058541807546,
+            "c": 0.23366479088853226,
+            "margin": -1.56796096265316
+          },
+          "swap": {
+            "top": 3,
+            "a": 0.00818146006251231,
+            "c": 0.9049142596593402,
+            "margin": -4.705969572067261
+          },
+          "control": {
+            "top": 1,
+            "a": 0.8520746971919517,
+            "c": 0.051982764210833594,
+            "margin": 2.796761989593506
+          }
+        }
+      }
+    },
+    "check": {
+      "checked": 1155,
+      "mismatch": null
+    },
+    "forkStep": 642,
+    "continuation": "4695a8cc",
+    "inspections": 0,
+    "matchesReleaseBytes": true,
+    "timingsMs": {
+      "trainToEnd": 333150.141959,
+      "testsDuringTraining": 0,
+      "inspectionsDuringTraining": 0,
+      "exports": 9795.740916000039,
+      "readAndRecover": 356993.617917,
+      "verifyAndInspect": 11124.17724999995,
+      "replay": 213195.49429199996,
+      "resumeControl": 1124.517833000049,
+      "total": 925383.690167
+    }
+  },
+  "repeatMethod": "New Laboratory(copying()), calling advance() until done, sampling elapsed wall, process and main-thread CPU clocks every 64 steps. Compared the resulting file to the published recording outside the timing interval.",
+  "repeat": {
+    "version": "v24.14.0",
+    "samples": [
+      {
+        "step": 64,
+        "elapsedMs": 18334.11,
+        "processMs": 665,
+        "mainThreadMs": 516
+      },
+      {
+        "step": 128,
+        "elapsedMs": 32883.44,
+        "processMs": 1086,
+        "mainThreadMs": 935
+      },
+      {
+        "step": 192,
+        "elapsedMs": 62969.35,
+        "processMs": 1892,
+        "mainThreadMs": 1738
+      },
+      {
+        "step": 256,
+        "elapsedMs": 88965.32,
+        "processMs": 2713,
+        "mainThreadMs": 2533
+      },
+      {
+        "step": 320,
+        "elapsedMs": 114222.81,
+        "processMs": 3509,
+        "mainThreadMs": 3305
+      },
+      {
+        "step": 384,
+        "elapsedMs": 143653.32,
+        "processMs": 4295,
+        "mainThreadMs": 4083
+      },
+      {
+        "step": 448,
+        "elapsedMs": 176195.06,
+        "processMs": 5116,
+        "mainThreadMs": 4876
+      },
+      {
+        "step": 512,
+        "elapsedMs": 199778.4,
+        "processMs": 5913,
+        "mainThreadMs": 5668
+      },
+      {
+        "step": 576,
+        "elapsedMs": 225350.72,
+        "processMs": 6713,
+        "mainThreadMs": 6464
+      },
+      {
+        "step": 640,
+        "elapsedMs": 251455.41,
+        "processMs": 7523,
+        "mainThreadMs": 7267
+      }
+    ],
+    "digest": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731",
+    "result": {
+      "n": 512,
+      "first": 9,
+      "done": true,
+      "winner": "B",
+      "meanA": 1.9874855062862482,
+      "meanB": 1.708861171505836
+    }
+  }
+}

@@ -20,6 +20,7 @@ const archive = 'work/copy.fw.json'
 const device = { model:os.cpus()[0]?.model, arch:os.arch(), os:os.platform(), release:os.release(),
   GiB:Math.round(os.totalmem()/2**30), node:process.version }
 const instrumented = process.argv.includes('--instrumented')
+const cpuStart = process.cpuUsage()
 const start = now()
 const exp = new Laboratory(copying())
 if (instrumented) measureCurrent(exp)
@@ -42,6 +43,7 @@ while (!exp.done) {
   interventionMs += now() - middle
 }
 const trained = now()
+const cpuTime = process.cpuUsage(cpuStart)
 const matched = comparison(exp.pair)
 assert.equal(matched.first,9)
 assert.equal(matched.winner,'B')
@@ -91,6 +93,7 @@ assert.equal(fingerprint(lastState(fresh.pairs[0].B)),ends.B.hash)
 const finished = now()
 const receipt = { device,instrumented,digest,bytes:Buffer.byteLength(text),matched,log,ends,check,
   forkStep:reference.step,continuation:fingerprint(reference),inspections,matchesReleaseBytes:true,
+  trainingProcessMs:(cpuTime.user + cpuTime.system)/1000,
   timingsMs:{trainToEnd:trained-start, testsDuringTraining:testsMs, inspectionsDuringTraining:interventionMs,
     exports:written-trained, readAndRecover:recovered-written, verifyAndInspect:inspected-recovered,
     replay:replayed-inspected, resumeControl:finished-replayed, total:finished-start} }

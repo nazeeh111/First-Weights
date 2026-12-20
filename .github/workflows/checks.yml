@@ -71,6 +71,11 @@ jobs:
       - name: Exercise the browser UI in a temporary profile
         if: ${{ !cancelled() }}
         run: node scripts/workflow.mjs
+      - name: Verify the local site and its content types
+        run: node scripts/check-pages.mjs --local
+      - name: Compare the published files with the tested checkout
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: node scripts/check-pages.mjs
       - name: Repeat seven studies and compare raw observations on manual verification
         if: github.event_name == 'workflow_dispatch'
         run: |

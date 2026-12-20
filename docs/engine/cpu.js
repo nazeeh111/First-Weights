@@ -1,5 +1,51 @@
 import { ignoredLabel } from './data.js'
 
+// Four independent output channels reuse one input. Every dot product still
+// accumulates from left to right in JS numbers and rounds only on publication.
+// The two transposed products add to existing gradients. No copy of a
+// transposed matrix is allocated. Strides are measured in elements.
+function product(left, right, dst, x, w, z, rows, channels, inner, transpose = '') {
+  const leftRow = transpose === 'left' ? 1 : inner
+  const leftStep = transpose === 'left' ? rows : 1
+  const rightCol = transpose === 'right' ? inner : 1
+  const rightStep = transpose === 'right' ? 1 : channels
+  for (let r = 0; r < rows; r++) {
+    const a = x + r * leftRow, base = z + r * channels
+    let j = 0
+    for (; j + 3 < channels; j += 4) {
+      let s0 = 0, s1 = 0, s2 = 0, s3 = 0
+      let i = a, q = w + j * rightCol
+      for (let k = 0; k < inner; k++, i += leftStep, q += rightStep) {
+        const v = left[i]
+        s0 += v * right[q]
+        s1 += v * right[q + rightCol]
+        s2 += v * right[q + 2 * rightCol]
+        s3 += v * right[q + 3 * rightCol]
+      }
+      const b = base + j
+      if (transpose) {
+        dst[b] += s0
+        dst[b + 1] += s1
+        dst[b + 2] += s2
+        dst[b + 3] += s3
+      } else {
+        dst[b] = s0
+        dst[b + 1] = s1
+        dst[b + 2] = s2
+        dst[b + 3] = s3
+      }
+    }
+    // The vocabulary and hidden widths need not be divisible by four.
+    for (; j < channels; j++) {
+      let sum = 0
+      const b = w + j * rightCol
+      for (let i = 0; i < inner; i++) sum += left[a + i * leftStep] * right[b + i * rightStep]
+      if (transpose) dst[base + j] += sum
+      else dst[base + j] = sum
+    }
+  }
+}
+
 // Reverse-mode derivatives for each tape instruction. Accumulate every incoming path
 // (in particular the identity path of a residual). Only the workspace is mutated.
 function run(op, a, g, intervention) {
@@ -24,35 +70,19 @@ function run(op, a, g, intervention) {
     }
     case 'matmul': {
       const [x, w, z, k, m, n] = args
-      for (let r = 0; r < n; r++) {
-        for (let j = 0; j < m; j++) {
-          let sum = 0
-          for (let i = 0; i < k; i++) sum += a[x + r * k + i] * a[w + i * m + j]
-          a[z + r * m + j] = sum
-        }
-      }
+      product(a, a, a, x, w, z, n, m, k)
       break
     }
     case 'leftBack': {
       const [x, w, z, k, m, n] = args
-      for (let r = 0; r < n; r++) {
-        for (let i = 0; i < k; i++) {
-          let sum = 0
-          for (let j = 0; j < m; j++) sum += g[z + r * m + j] * a[w + i * m + j]
-          g[x + r * k + i] += sum
-        }
-      }
+      // dX += dZ Wᵀ
+      product(g, a, g, z, w, x, n, k, m, 'right')
       break
     }
     case 'rightBack': {
       const [x, w, z, k, m, n] = args
-      for (let i = 0; i < k; i++) {
-        for (let j = 0; j < m; j++) {
-          let sum = 0
-          for (let r = 0; r < n; r++) sum += g[z + r * m + j] * a[x + r * k + i]
-          g[w + i * m + j] += sum
-        }
-      }
+      // dW += Xᵀ dZ
+      product(a, g, g, x, z, w, k, m, n, 'left')
       break
     }
     case 'rms':

@@ -2,22 +2,19 @@
 import { checkProjection } from './verify-numbers.mjs'
 import assert from 'node:assert/strict'
 import { readFile,writeFile } from 'node:fs/promises'
-import { createHash } from 'node:crypto'
+import { checkedObservations } from './provenance.mjs'
 import { alphabet,copyBanks,copying,expectedFor } from '../docs/lab/lessons.js'
 import { stream,sampleBatch } from '../docs/engine/data.js'
 import { Engine } from '../docs/engine/model.js'
 
-const hash=x=>createHash('sha256').update(x).digest('hex')
 const read=async p=>JSON.parse(await readFile(p,'utf8'))
 const local=process.argv.includes('--local')
 const raw=await read(local?'work/transfer/trials.json':'results/transfer.json')
-const { bank,sources }=raw
+const { bank }=raw
 assert.equal(raw.protocol,'a36943c0f07a9e4f26b0675e31a0466ea3a289f3')
-assert.equal(raw.key,hash(JSON.stringify({bank,sources})))
-for(const file of ['research/transfer-plan.md','research/transfer.mjs','results/controls.json','docs/lab/lessons.js',
-  ...['cpu','data','experiment','graph','model'].map(k=>'docs/engine/'+k+'.js')]) {
-  assert.equal(hash(await readFile(file)),sources[file])
-}
+const inputs=['research/transfer-plan.md','research/transfer.mjs','results/controls.json','docs/lab/lessons.js',
+  ...['cpu','data','experiment','graph','model'].map(k=>'docs/engine/'+k+'.js')]
+await checkedObservations('transfer', inputs, raw, !local)
 assert.deepEqual(raw.rows.map(t=>t.seed),Array.from({length:12},(_,i)=>71001+i))
 const exclude=new Set(['BEACHBE','BECAHBE','BEAHCBE'])
 for(const {prompt,alternate} of Object.values(copyBanks()).flat()) [prompt,alternate].forEach(s=>exclude.add(s))
@@ -133,6 +130,7 @@ if(process.argv.includes('--compare')){
       discrete++
     }
   }
-  compare(previous,fresh)
+  compare(await checkedObservations('transfer', inputs, previous, true),
+    await checkedObservations('transfer', inputs, fresh, false))
   console.log('::notice::Transfer comparison '+JSON.stringify({numeric,discrete,worst}))
 }

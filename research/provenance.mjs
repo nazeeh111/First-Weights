@@ -16,3 +16,30 @@ export async function verifySource(file, expected, historical=true) {
   const hash = createHash('sha256').update(await readFile(file)).digest('hex')
   verifyHashes(file,hash,expected,historical)
 }
+
+// Return only the observations for the cross-version comparison. Validate
+// each provenance field against its own release first, including the keys
+// derived from the question bank. No other source changes are allowed.
+export async function checkedObservations(study, inputs, raw, published) {
+  const { sources, key, ...observations } = raw
+  const { protocol, bank } = observations
+  assert.ok(['routing', 'transfer', 'omission'].includes(study))
+  assert.equal(typeof published, 'boolean')
+  assert.deepEqual(Object.keys(sources), inputs)
+  assert.equal(pins.v3.measuredCommit, '546e35d08a59b460d236eb713152fcb68843b171')
+  for (const file of inputs) {
+    const actual = createHash('sha256').update(await readFile(file)).digest('hex')
+    if (file === 'docs/engine/cpu.js') {
+      assert.equal(actual, pins.files[file].current, 'Current CPU source drift')
+      assert.equal(sources[file], published ? pins.v3.cpu : actual, file)
+    } else {
+      assert.equal(sources[file], actual, file)
+    }
+  }
+  if (study === 'omission') assert.equal(Object.hasOwn(raw,'key'), false)
+  else {
+    const value = study === 'routing' ? {protocol, sources, bank} : {bank, sources}
+    assert.equal(key, createHash('sha256').update(JSON.stringify(value)).digest('hex'), study + ' provenance key')
+  }
+  return observations
+}

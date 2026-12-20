@@ -15,7 +15,7 @@
     },
     "docs/engine/cpu.js": {
       "measured": "e93e56219d4bcac9f88ff5327d4535fc02466b0fd4672f65ad61999d5e8f78f4",
-      "current": "daa90fc68d84dd95fd47742f7e05b1ecaa41b077e813eeb11dd976db89bc5e1c"
+      "current": "eca05236f4635ff19ad097f20ff48d36e90eaf31121dc745240a542d0559772f"
     },
     "docs/engine/gpu.js": {
       "measured": "42d21138524c457cb94b3b72211a01a5b0708be5fe372efc2144d3d173e480d9",
@@ -37,5 +37,9 @@
       "measured": "dd0dd54c32e8d5940d078c0c784d180839f94c6b88d420c75935202dd36b98d3",
       "current": "da2be0471384bd29348cab97b5772c87a92216bf30db234d958aafe8c7b36562"
     }
+  },
+  "v3": {
+    "measuredCommit": "546e35d08a59b460d236eb713152fcb68843b171",
+    "cpu": "daa90fc68d84dd95fd47742f7e05b1ecaa41b077e813eeb11dd976db89bc5e1c"
   }
 }

@@ -1,7 +1,7 @@
 // Recompute the prespecified contrast from the per-prompt observations.
 // The uncertainty unit is one entire model seed, never one question.
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { checkedObservations } from './provenance.mjs'
 import { readFile,writeFile } from 'node:fs/promises'
 import { stream } from '../docs/engine/data.js'
 import { Engine } from '../docs/engine/model.js'
@@ -11,16 +11,13 @@ import { checkProjection } from './verify-numbers.mjs'
 const local=process.argv.includes('--local')
 const record=process.argv.includes('--record')
 const data=async path=>JSON.parse(await readFile(path,'utf8'))
-const hash=raw=>createHash('sha256').update(raw).digest('hex')
 const raw=await data((local||record)?'work/routing/trials.json':'results/routing.json')
-const {protocol,sources,bank,runs}=raw
+const {protocol,bank,runs}=raw
 assert.equal(protocol,'c65ed0479d93e222cf30a7ac77e52b997169cdf1')
 const inputs=['research/routing-plan.md','research/routing.mjs','docs/lab/lessons.js',
   'results/controls.json','results/transfer.json',
   ...['cpu','data','experiment','graph','model','microscope','routing'].map(n=>'docs/engine/'+n+'.js')]
-assert.deepEqual(Object.keys(sources),inputs)
-for(const file of inputs)assert.equal(hash(await readFile(file)),sources[file],file)
-assert.equal(raw.key,hash(JSON.stringify({protocol,sources,bank})))
+await checkedObservations('routing', inputs, raw, !local && !record)
 assert.deepEqual(runs.map(r=>r.seed),Array.from({length:12},(_,i)=>72001+i))
 
 const {spec,texts}=copying()
@@ -158,7 +155,8 @@ if(process.argv.includes('--compare')){
       discrete++
     }
   }
-  compare(released,raw)
+  compare(await checkedObservations('routing', inputs, released, true),
+    await checkedObservations('routing', inputs, raw, false))
   console.log('::notice::Routing comparison '+JSON.stringify({numeric,discrete,worst}))
 }
 console.log(JSON.stringify({primary,costs,early:report.early,late:report.late},null,2))

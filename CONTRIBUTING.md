@@ -9,6 +9,7 @@ Use Node 22.14 or later. Run `npm start` at the repository root and open [the lo
 | Area | Start here | Check |
 | --- | --- | --- |
 | Model and derivatives | [Shared tape](docs/engine/graph.js), [CPU](docs/engine/cpu.js), [GPU](docs/engine/gpu.js) | `node --test tests/math.test.mjs` and `python3 scripts/reference.py` |
+| CPU performance and numerical parity | [Matrix products](docs/engine/cpu.js), [benchmark and clocks](research/cpu.md) | `node --test tests/products.test.mjs tests/provenance.test.mjs` |
 | Checkpoints, interventions and restoration | [Branches](docs/engine/branches.js), [verification](docs/engine/verification.js), [archive](docs/engine/archive.js) | `npm run demo` |
 | Lesson and visual measurements | [Lessons](docs/lab/lessons.js), [telemetry](docs/lab/telemetry.js), [trajectory](docs/lab/trajectory.js) | `node --test tests/history.test.mjs tests/telemetry.test.mjs` |
 | Head interventions and routing | [Time samples](docs/lab/head-effects.js), [two-factor test](docs/engine/routing.js), [paired replay](docs/lab/repeat-path.js) | `node --test tests/head-effects.test.mjs tests/routing.test.mjs` and `python3 -B scripts/routing_reference.py` |

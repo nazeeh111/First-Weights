@@ -1,7 +1,7 @@
 // Rebuild the summary from every omission and compare a fresh run if asked.
 import { checkProjection } from './verify-numbers.mjs'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { checkedObservations } from './provenance.mjs'
 import { readFile,writeFile } from 'node:fs/promises'
 import { sampleBatch,stream } from '../docs/engine/data.js'
 import { Engine } from '../docs/engine/model.js'
@@ -12,10 +12,9 @@ const record=process.argv.includes('--record')
 const data=async path=>JSON.parse(await readFile(path,'utf8'))
 const raw=await data(local?'work/omission/trials.json':'results/omission.json')
 assert.equal(raw.protocol,'810e96cf54a6bc89e03a5db96e85ea4fdda66047')
-for(const file of ['research/omission-plan.md','research/omission.mjs','docs/lab/lessons.js',
-  ...['experiment','model','graph','cpu','data','branches','microscope','teaching'].map(n=>'docs/engine/'+n+'.js')]) {
-  assert.equal(createHash('sha256').update(await readFile(file)).digest('hex'),raw.sources[file],file)
-}
+const inputs=['research/omission-plan.md','research/omission.mjs','docs/lab/lessons.js',
+  ...['experiment','model','graph','cpu','data','branches','microscope','teaching'].map(n=>'docs/engine/'+n+'.js')]
+await checkedObservations('omission', inputs, raw, !local)
 assert.deepEqual(raw.trials.map(x=>x.seed),Array.from({length:16},(_,i)=>70001+i))
 const mean=xs=>xs.reduce((a,b)=>a+b,0)/xs.length
 const positive=x=>assert.ok(Number.isFinite(x) && x>=0)
@@ -121,6 +120,7 @@ if (process.argv.includes('--compare')){
       discrete++
     }
   }
-  compare(previous,fresh)
+  compare(await checkedObservations('omission', inputs, previous, true),
+    await checkedObservations('omission', inputs, fresh, false))
   console.log('::notice::Omission comparison '+JSON.stringify({numeric,discrete,worst}))
 }

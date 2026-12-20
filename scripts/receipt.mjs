@@ -17,6 +17,13 @@ assert.equal(job.conclusion,'success')
 const text = api('check-runs/' + job.id + '/annotations?per_page=100').map(a=>a.message)
 const from = prefix => text.filter(s => s.startsWith(prefix)).map(s => JSON.parse(s.slice(prefix.length)))
 const [report] = from('Browser report ')
+const [published] = from('Published lab ')
+if (published) {
+  assert.equal(published.site,'https://nazeeh111.github.io/First-Weights/')
+  assert.equal(published.commit,run.head_sha)
+  assert.ok(published.files>0 && published.requests===published.files+1)
+  for (const digest of [published.manifest,published.cpu,published.copy]) assert.match(digest,/^[0-9a-f]{64}$/)
+}
 const [routingReference]=from('Routing reference ')
 if (routingReference) {
   assert.equal(routingReference.forwardPasses,120)
@@ -44,7 +51,7 @@ if (run.event === 'workflow_dispatch') {
   assert.ok(studies?.exact && studies?.floats)
   if (offline.routing) assert.ok(routing?.numeric && routing?.discrete && routingReference)
 }
-const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing }
+const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing,published }
 const path = 'work/verification-' + runId + '.json'
 await mkdir('work',{recursive:true})
 await writeFile(path,JSON.stringify(result,null,2)+'\n')

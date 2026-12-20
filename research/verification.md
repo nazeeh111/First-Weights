@@ -2,6 +2,10 @@
 
 These are individual runs on identified machines. A browser run, a command-line rebuild, restoration from storage and full replay are different operations. The five-minute target applies to training both branches of the default browser demo from random weights.
 
+## Version 3.0.1
+
+The [CPU comparison](cpu.md) gives the paired measurements, the repeatability checks and the slower command-line trial. The two clocks have different scopes. The demo reports training wall time as `timingsMs.trainToEnd` and training process time as `trainingProcessMs`. The latter sums user and system CPU time, including other threads in the process.
+
 ## Version 3
 
 [Measured build e9895fd](https://github.com/nazeeh111/First-Weights/commit/e9895fdc006b27220023675843a2fd52ba7c97e5) added every-step target probabilities and the single-answer experiments. The [full verification run](https://github.com/nazeeh111/First-Weights/actions/runs/50557879334) used a clean GitHub Actions checkout. The [browser receipt](../results/suite-v3.json) names all 204 workflow checks, hardware, timing endpoints and maximum discrepancies. Times below are single observations.
@@ -29,7 +33,7 @@ The earlier manual run rebuilt six studies. Across the four earlier studies, 90,
 
 The [omission report](omission.md) gives the prespecified outcomes, failures, denominators and timings. The [native experiments](../native/README.md) use a separate CPU process. The strongest inspection check compares both adapters and the Adam tensors with and without additional probe scoring, on the same machine at steps 12 and 24. The independent browser session uses real local files in a temporary profile. One test supplies a stand-in file handle to check polling as a real trace grows. Browser file-picker permissions and behavior across all operating systems are unverified.
 
-The verification JSON attached to each release records the final tested commit, a fresh clone, browser tests, local recovery, and live deployment measurements. The tables in the repository retain the exact earlier builds that produced them.
+The verification JSON linked from each release records the final tested commit, a fresh clone, browser tests, local recovery, and live deployment measurements. The tables in the repository retain the exact earlier builds that produced them.
 
 ### Seven-study replication
 
