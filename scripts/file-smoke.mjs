@@ -107,7 +107,12 @@ try {
   phase = 'reading the research data'
   await click('researchResults')
   await wait('.seed-card','The other head moved the margin more')
-  const report = { chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
+  await wait('#answer-study','Seed 70004')
+  phase='opening the offline pretrained recording'
+  await click('lora')
+  await wait('.native-questions','B 1/4')
+  await wait('.adapter-spec','1,711,376,384')
+  const report = { pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
     openAndUndoMs:ready-started, liveMs:reproduced-ready }
   console.log('::notice::Offline file passed ' + JSON.stringify(report))
 } catch (error) {

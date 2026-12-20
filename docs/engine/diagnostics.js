@@ -1,7 +1,41 @@
+import { Laboratory } from './branches.js'
+import { save, recover } from './archive.js'
+import { lastState } from './experiment.js'
 import { Engine, optimize } from './model.js'
 import { webgpu } from './gpu.js'
 import { ignoredLabel, sampleBatch, requireThat } from './data.js'
 import { example } from '../lab/example.js'
+
+// A GPU archive holds all intermediate checkpoints. Use the real paired
+// path, verify each step on CPU, then check both model and optimizer buffers.
+export async function deviceRoundTrip(open = webgpu) {
+  const input=example()
+  const spec={...input.spec,width:32,heads:4,layers:4,batch:2,context:12,
+    tuning:{ramp:2,clip:.7,decay:.01,cosine:true,end:4}}
+  const run=new Laboratory({...input,spec,warmup:1,rateA:.005,rateB:.005,updates:3,
+    treatment:{kind:'omit',index:1,position:4}})
+  const started=performance.now()
+  try{
+    requireThat(await run.runtime.use('webgpu',open)==='webgpu','The GPU could not start the archive check.')
+    while(!run.done) {
+      const rows=await run.advance()
+      requireThat(rows.every(r=>r.backend==='webgpu'),'Device lost during the GPU archive check.')
+    }
+    const trained=performance.now()
+    const raw=await save(run)
+    const {exp}=await recover(raw)
+    for(const side of ['A','B']){
+      const a=lastState(run.pair[side]),b=lastState(exp.pair[side])
+      requireThat(a.step===b.step && a.rng===b.rng &&
+        ['w','m','v'].every(field=>a[field].every((x,i)=>Object.is(x,b[field][i]))),
+        'Restored device tensors differ.')
+    }
+    requireThat(raw===await save(exp),'Re-export changed the GPU history.')
+    return {layers:spec.layers,params:run.engine.plan.weights.count,
+      bytes:new TextEncoder().encode(raw).length,updates:7,
+      trainMs:trained-started,restoreAndExportMs:performance.now()-trained,matched:true}
+  } finally {run.runtime.close()}
+}
 
 // Diagnostic runs always use the public example, never the user's text.
 // Compare updates from the same input state at every step. Tiny differences
@@ -40,5 +74,7 @@ export async function checkDevice() {
     } finally { gpu.close() }
   }
   requireThat(samples.length === 2, 'Device check incomplete.')
-  return { passed: samples.every(r => r.passed), samples }
+  let archive
+  try {archive=await deviceRoundTrip()} catch(err) {archive={matched:false,error:err.message}}
+  return { passed: samples.every(r => r.passed) && archive.matched, samples, archive }
 }

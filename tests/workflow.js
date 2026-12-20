@@ -75,7 +75,7 @@ async function testGpu() {
     return
   }
   const result = await checkDevice()
-  report.webgpu = { status: result.passed ? 'passed' : 'failed', cases: result.samples }
+  report.webgpu = { status: result.passed ? 'passed' : 'failed', cases: result.samples, archive:result.archive }
   check(result.passed, 'WebGPU numerical parity')
 }
 
@@ -199,6 +199,15 @@ async function studyReplay() {
   click('quickBack')
   await until(()=>ready() && find('#step').textContent==='137','step back on phone')
   check(find('#quick-scrub').value==='137','mobile controls step both ways')
+  find('.pick-row-history.A [data-step="136"]').click()
+  await until(()=>ready() && find('#step').textContent==='136','seek branch A from history')
+  check(find('#spotlight .signal').classList.contains('A'),'history tiles select their own branch')
+  const old=doc()
+  frame.src='/?direct#answers'
+  await until(()=>doc()!==old && !!find('#answer-study'),'open study without a run')
+  click('study')
+  await until(()=>!!find('#study-form'),'open local search with the built-in copying run')
+  check(find('#alert').hidden,'direct study link can start local search')
 }
 
 async function teachingWalk() {
@@ -552,12 +561,22 @@ async function adapterWalk() {
         'local trace polling follows real observations and stops on completion via a stand-in file handle')
     } finally { win.showOpenFilePicker=previous }
   }
+  press('setup')
+  find('.native-probe-file').open=true
+  press('add')
+  set('.q-prompt','in-memory only')
+  set('.q-answer',' test')
+  choose('rank',7)
   click('new')
   await until(()=>find('#new-form'),'return to builder')
   set('#source','private')
   set('#corpus','private draft for the new run '.repeat(7))
   click('lora')
   await until(()=>action('play'),'visit adapter from draft')
+  press('setup')
+  check(find('#native-recipe [name=rank]').value==='7' && find('.q-prompt').value==='in-memory only' &&
+    find('.q-answer').value===' test' && !frame.contentWindow.location.href.includes('memory'),
+    'LoRA draft and private questions survive switching views without entering the address')
   click('new')
   check(find('#corpus').value.startsWith('private draft') && find('#source').value==='private',
     'model builder draft survives switching tools within the tab')

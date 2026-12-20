@@ -1105,3 +1105,20 @@ button.pick-tile:hover { background:#34444f; outline:1px solid var(--series); ou
   .stage-title:has(+ #spotlight) .stage-intro,.stage-title:has(+ #movie .watching) .stage-intro {
     display:block; width:1px; height:1px; margin:-1px; position:absolute; clip-path:inset(50%); overflow:hidden }
 }
+
+/* Keep dismiss and the name of a long inspector in reach on touch screens. */
+dialog>.spread:first-child { position:sticky; top:-25px; z-index:8; background:#1d1d21; padding:7px 0; margin-top:-6px }
+#dialog:has(#teaching)>.spread:first-child { top:-21px; background:#11161b }
+dialog>.spread:first-child h2 { margin:0 }
+@media(max-width:720px) {
+  dialog>.spread:first-child { top:-17px }
+  #dialog:has(#teaching)>.spread:first-child { top:-15px }
+  .deck .model-tools .inside-note { padding-right:5px }
+  .deck .model-tools .link { min-height:35px }
+  .deck .model-tools .secondary { padding-inline:6px }
+  .deck .model-tools .actions { gap:5px }
+  .model-tools .inside-note + .link { margin-right:auto }
+  .pick-row-history>div { gap:2px }
+  .stage-title:has(+ #spotlight) .actions { justify-content:space-between }
+  .native-questions .badge-row .choice { text-align:center; overflow-wrap:anywhere }
+}

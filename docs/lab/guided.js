@@ -57,7 +57,7 @@ export function design(key, active = null) {
     <p>Seed ${c.spec.seed} initializes weights and minibatch order. After ${c.warmup} shared steps, each branch takes ${c.updates} updates with matched offsets. The branch rates are ${c.rateA} and ${c.rateB}. Each update predicts the next character at every position.</p>
     <p>The winner has the lower mean loss on fixed validation windows over all paired steps. Probe accuracy is tracked separately.</p>
     ${active ? '<p>This is the active run. Its settings can differ from the published recording.</p>' :
-      '<p>Reproduce live starts both branches from random weights on this device. The recording contains the original checkpoints for immediate inspection.</p>'}
+      '<p>Train live starts both branches from random weights on this device. The recording contains the original checkpoints for immediate inspection.</p>'}
     <a class="link" href="https://github.com/nazeeh111/First-Weights/blob/main/research/mechanism-plan.md" target="_blank" rel="noopener">Read the study design ${icon('external')}</a>`
 }
 

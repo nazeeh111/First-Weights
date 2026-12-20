@@ -162,6 +162,9 @@ export function guide() {
     <p>Look at the last agreement and first disagreement. In Next token, mute a head or revert the largest single weight change. The displayed effect compares probabilities on the same prompt with all other weights held fixed. Undo returns to the saved state.</p>
     <p>Attention, component scores and update sizes describe associations. A controlled intervention establishes a local effect on this model and prompt. Several mechanisms can interact. One fork does not establish a universal best learning rate.</p>
     <p>Fork at any selected step. Set equal rates to check the match, or change one rate. Every fork retains the original run. On a CPU step after the fork, try exchanging the learning rates for that update alone. It reuses the exact batch and optimizer from the previous step. Use Run details to check replay from the seed.</p>
+    <h2>What about larger models?</h2>
+    <p>In LoRA, open the pretrained 1.7B example and compare the sun badge at steps 12 and 16. The adapter’s overall validation loss falls while this answer gets worse. Each chart point is an actual measurement. Between them the change could have happened at any step.</p>
+    <p>Configure a run produces settings for a local Python trainer. A trace plays back measurements. The numbered checkpoint directory, model and source data are needed to resume. No pretrained weights are downloaded by this site.</p>
     <h2>Privacy and recovery</h2>
     <p>Private text stays on this device during training. Use a trusted local checkout on its own origin for sensitive inputs. Saved experiments and exports are unencrypted. Refreshing or stopping a worker can lose unsaved work. Save before starting over.</p>
     <p>CPU runs target exact replay on the same runtime. GPU arithmetic can vary. The archive retains every GPU checkpoint and distinguishes restoration from retraining.</p>

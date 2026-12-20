@@ -41,7 +41,7 @@ export function recentPicks(trail,vocab,step,fork,canSeek) {
       const changed=at>0 && id!==trail[side][at-1][0]
       const cls='pick-tile'+(hit?' hit':'')+(changed?' switched':'')
       return canSeek?button('historyStep',token(vocab[id]),null,cls,
-        `data-step="${at}" title="${title}" aria-label="${title}"`):
+        `data-step="${at}" data-side="${side}" title="${title}" aria-label="${title}"`):
         `<span class="${cls}" title="${title}">${token(vocab[id])}</span>`
     })
     return `<div class="pick-row-history ${step<=fork?'shared':side}">

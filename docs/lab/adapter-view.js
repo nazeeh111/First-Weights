@@ -6,6 +6,9 @@ import { render } from './render.js'
 
 const help='https://github.com/nazeeh111/First-Weights/blob/main/native/README.md'
 const sides=['A','B']
+// Values live only in this tab. Never retain a file handle, user-provided
+// configuration blob, trace or checkpoint in a recipe draft.
+let recipeDraft
 const names={badges:'SmolLM2 · 1.7B',adapters:'Color lesson',scale:'1B stress test'}
 const act=(key,label,style='secondary',extra='')=>`<button type="button" data-adapter="${key}" class="${style}" ${extra}>${label}</button>`
 const label=(trace,id)=>Object.hasOwn(trace.tokens,id)?esc(trace.tokens[id]):'ID '+id
@@ -210,7 +213,7 @@ function setup() {
       <p>Add up to eight prompts. Each answer must extend the prompt by one token under your model’s tokenizer. Include the leading space when needed.</p>
       <div id="question-list"></div>
       <div class="actions">${act('add','Add a question','secondary')}${act('saveQuestions',icon('export')+' Download probes.json','secondary')}</div>
-      <p>This separate file contains the literal prompts and answers. Keep it private. Append <code>--probes ./probes.json</code> to the command below.</p>
+      <p>The draft lasts until reload. This separate file contains the literal prompts and answers. Keep it private. Append <code>--probes ./probes.json</code> to the command below.</p>
     </details>
     <h2>4. Run on your machine</h2>
     <p>From the repository, install the <a class="link" href="${help}" target="_blank" rel="noopener">native dependencies ${icon('external')}</a> in a Python environment. Save the recipe beside your model directory and text file. Use a fresh output directory.</p>
@@ -280,6 +283,29 @@ export function mountAdapters(parent) {
       render(viewerRoot,viewer(state))
       $('#adapter-cursor').value=String(state.index)
     }
+  }
+  const questions=()=>[...form.querySelectorAll('.question-line')].map(r=>({
+    prompt:r.querySelector('.q-prompt').value,answer:r.querySelector('.q-answer').value
+  }))
+  function addQuestion({prompt='',answer=''}={},focus=false){
+    const list=$('#question-list')
+    if(list.childElementCount>=8) return say('Use up to eight questions.',true)
+    list.insertAdjacentHTML('beforeend',`<div class="question-line">
+      <label>Prompt<input class="q-prompt" maxlength="512" autocapitalize="off" spellcheck="false"></label>
+      <label>Answer<input class="q-answer" maxlength="48" autocapitalize="off" spellcheck="false"></label>
+      ${act('removeQuestion',icon('close'),'icon-only','aria-label="Remove question"')}</div>`)
+    const row=list.lastElementChild
+    row.querySelector('.q-prompt').value=prompt
+    row.querySelector('.q-answer').value=answer
+    if(focus) row.querySelector('input').focus()
+    say('')
+  }
+  if(recipeDraft) {
+    for(const [key,value] of recipeDraft.values) form.elements.namedItem(key).value=value
+    for(const row of recipeDraft.questions) addQuestion(row)
+    shapeFile=recipeDraft.shapeFile
+    form.querySelector('.native-probe-file').open=recipeDraft.open
+    recipeDraft=null
   }
   function estimate() {
     try {
@@ -379,22 +405,10 @@ export function mountAdapters(parent) {
       return
     }
     const k=el.dataset.adapter
-    if(k==='add') {
-      const list=$('#question-list')
-      if(list.childElementCount>=8) return say('Use up to eight questions.',true)
-      list.insertAdjacentHTML('beforeend',`<div class="question-line">
-       <label>Prompt<input class="q-prompt" maxlength="512" autocapitalize="off" spellcheck="false"></label>
-       <label>Answer<input class="q-answer" maxlength="48" autocapitalize="off" spellcheck="false"></label>
-       ${act('removeQuestion',icon('close'),'icon-only','aria-label="Remove question"')}</div>`)
-      list.lastElementChild.querySelector('input').focus()
-      say('')
-      return
-    }
+    if(k==='add') return addQuestion({},true)
     if(k==='removeQuestion'){ el.closest('.question-line').remove();return }
     if(k==='saveQuestions'){
-      const rows=[...root.querySelectorAll('.question-line')].map(r=>({
-        prompt:r.querySelector('.q-prompt').value,answer:r.querySelector('.q-answer').value
-      }))
+      const rows=questions()
       if(!rows.length || rows.some(r=>!r.prompt || !r.answer))return say('Supply both a prompt and an answer for each question.',true)
       download('probes.json',JSON.stringify(rows,null,2)+'\n')
       say('Downloaded probes.json with the question text. The training recipe stays separate.')
@@ -470,7 +484,9 @@ export function mountAdapters(parent) {
         const value=JSON.parse(await file.text())
         readShapeFile(value)
         if(ticket!==id || !root.isConnected)return
-        shapeFile=value
+        shapeFile=Object.fromEntries([...Object.keys(exampleShape),'head_dim']
+          .filter(k=>Object.hasOwn(value,k) && ['number','boolean','string'].includes(typeof value[k]))
+          .map(k=>[k,value[k]]))
         estimate()
         say('Read the model dimensions. The recipe contains no file paths.')
       }
@@ -483,5 +499,10 @@ export function mountAdapters(parent) {
     say('Recipe ready. Use it with the local Python trainer below.')
   })
   builtIn(location.hash==='#scale'?'scale':location.hash==='#lora'?'adapters':'badges')
-  return ()=>{halt();closeWatch()}
+  return ()=>{
+    halt()
+    closeWatch()
+    recipeDraft={values:[...new FormData(form)].filter(([k])=>Object.hasOwn(defaults,k)),
+      shapeFile,questions:questions(),open:form.querySelector('.native-probe-file').open}
+  }
 }

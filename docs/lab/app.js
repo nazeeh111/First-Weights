@@ -231,6 +231,7 @@ async function load(read, recorded = false) {
       loading = false
       dialog.close()
       chrome()
+      if(ticket.openStudy && data && !busy && ticket.worker===client && page==='lab') navigate('study').catch(handle)
     }
   }
 }
@@ -288,7 +289,7 @@ async function openRecording(key = 'copy', link) {
   try {
     await load(async signal => {
       const response = await asset('./runs/' + key + '.json', { signal })
-      if (!response.ok) throw Error('Recording unavailable. Reproduce live to build it here.')
+      if (!response.ok) throw Error('Recording unavailable. Choose Train live to build it here.')
       return response.text()
     }, key)
   } catch (err) {
@@ -343,7 +344,7 @@ function finishMovie(step) {
     movie.stopStep = step
     if (movie.error) {
       movie.waiting = false
-      error('Open the recording again or use Reproduce live for full inspection.')
+      error('Open the recording again or use Train live for full inspection.')
     }
     paintMovie()
     return
@@ -680,7 +681,10 @@ async function drawResults(focus) {
 async function navigate(next) {
   if (movie && next === 'lab') return
   if (movie && loading) {
-    if (next === 'study') return notice('The research workspace will be ready when the recording opens.')
+    if (next === 'study') {
+      importing.openStudy=true
+      return notice('Opening local research when the recording is ready…')
+    }
     cancelImport(true)
   }
   if (busy || loading || study.busy || selecting) return
@@ -714,7 +718,11 @@ async function navigate(next) {
   if (id) returnMovie = id
   if (selecting) return
   if (next === 'lab' && !data) return openRecording()
-  if (!data && next === 'study') return error('Open an experiment to use it for research.')
+  if (!data && next === 'study') {
+    const opening=openRecording('copy')
+    if (importing) importing.openStudy=true
+    return opening
+  }
   stopPlayback()
   readId++
   resize.disconnect()
@@ -1051,7 +1059,7 @@ const actions = {
     stopPlayback()
     prompt=fixed()
     intervention=null
-    Object.assign(lens,{position:null,example:null,cell:null,focus:null})
+    Object.assign(lens,{side:el.dataset.side,position:null,example:null,cell:null,focus:null})
     go(Number(el.dataset.step)-data.timeline.base)
   },
   toggleScore: () => {
@@ -1199,17 +1207,19 @@ const actions = {
   settings: () => show('Run details', settings(data)),
   device: async el => {
     const target = $('#parity')
-    target.textContent = 'Comparing four CPU and GPU updates on each of two public models…'
+    target.textContent = 'Checking GPU updates and restoring a four-layer comparison…'
     el.disabled = true
     try {
-      const { passed, samples } = await client.send('device')
+      const { passed, samples, archive } = await client.send('device')
       const number = x => x.toExponential(3)
-      target.innerHTML = '<p>' + (passed ? 'WebGPU parity passed.' : 'WebGPU differs beyond tolerance.') +
+      target.innerHTML = '<p>' + (passed ? 'WebGPU parity passed.' : 'WebGPU check incomplete or outside tolerance.') +
         ' Maximum absolute errors over four matched steps per shape, including one ignored target.</p>' +
         '<table><thead><tr><th>Layers</th><th>Loss</th><th>Gradient</th><th>Weight</th><th>Probability</th></tr></thead><tbody>' +
         samples.map(s => '<tr><td>' + s.spec.layers + '</td>' +
           [s.lossError, s.gradientError, s.weightError, s.probabilityError].map(v => '<td>' + number(v) + '</td>').join('') +
-        '</tr>').join('') + '</tbody></table>'
+        '</tr>').join('') + '</tbody></table>' +
+        (archive.matched ? `<p>Four-layer GPU test · ${num(archive.params)} parameters · ${archive.updates} updates. Both branches, optimizer states and full archive matched after recovery.</p>` :
+          '<p>Archive check failed. '+esc(archive.error)+'</p>')
     } catch (err) { target.textContent = 'Device test incomplete. ' + err.message + ' CPU remains available.' }
     finally { el.disabled = false }
   },
