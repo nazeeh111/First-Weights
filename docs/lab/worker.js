@@ -1,3 +1,4 @@
+import { repeatPath } from './repeat-path.js'
 import { routingTest } from '../engine/routing.js'
 import { headTask, measureHeads } from './head-effects.js'
 import { remember, measurePrediction, trajectory, attachTrajectory } from './trajectory.js'
@@ -163,6 +164,7 @@ async function handle(type, options) {
     if (demo || options.train) return fit(options.single ? 1 : Infinity)
     return summary()
   }
+  if(type==='repeatPath')return repeatPath(options,stats=>postMessage({type:'measured',...stats}))
   if (!exp) throw Error('Open a recording or start a run first.')
   switch (type) {
     case 'routing': {

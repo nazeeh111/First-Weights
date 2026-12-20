@@ -1,4 +1,5 @@
 
+import { shortcuts } from './shortcuts.js'
 import { render } from './render.js'
 import { drawMaps } from './network.js'
 import { change, publicMode } from './donor.js'
@@ -74,7 +75,7 @@ export const arcsHelp = `<p>The last character is the query. Follow its arcs bac
   <p>Attention is an observation. After the replay, mute the head and see whether the predicted letter changes. Swap signal takes one head’s final output from BECAHBE and inserts it into the BEACHBE computation.</p>`
 
 export function filmLayout(key) {
-  return stageTitle(key, button('design', 'Experiment design', 'guide', 'link')) + '<div id="movie"></div>'
+  return stageTitle(key, button('design', 'Experiment design', 'guide', 'link')) + '<div id="movie"></div>' + (key==='copy'?shortcuts():'')
 }
 
 export function freshMovie(key) {

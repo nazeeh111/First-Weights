@@ -175,7 +175,7 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
   const pinned = position != null && ids[selected] != null
   const view = before.flow ? (lens.view || 'network') : 'arcs'
   const enabled = !(film || busy)
-  const who = shared ? 'Shared' : 'Branch ' + side
+  const who = step===0 ? 'Random weights' : shared ? 'Shared' : 'Branch ' + side
   const selectedName = 'L' + (layer+1)+'H'+(head+1)
   const strength = pinned || view === 'arcs' ?
     `${selectedName} gives ${pct(weights[selected])} of its final attention to ${fullPrompt(vocab[ids[selected]] || 'UNK')} at position ${selected+1}.` :

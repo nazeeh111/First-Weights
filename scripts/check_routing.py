@@ -20,6 +20,7 @@ def check():
     data=read("results/routing.json")
     summary=read("docs/runs/routing.json")
     table=list(csv.DictReader((base/"results/routing.csv").read_text().splitlines()))
+    assert summary["bank"]==data["bank"]
     assert len(data["runs"])==12 and len(table)==24 and len(data["bank"])==32
     rng=random(760033)
     def near(x,y):

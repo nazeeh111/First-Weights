@@ -41,6 +41,7 @@ jobs:
           node scripts/record.mjs
           node scripts/impacts.mjs
           node scripts/first-difference.mjs
+          node scripts/previews.mjs
       - name: Check published study
         run: node scripts/check-results.mjs
       - name: Validate histories, decisions, budgets and uncertainty on the disjoint splits

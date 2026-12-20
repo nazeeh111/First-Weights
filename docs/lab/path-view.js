@@ -1,3 +1,4 @@
+import { Client } from './client.js'
 import { asset } from './source.js'
 import { esc, icon, pct, fmt, signed, token } from './ui.js'
 import { render } from './render.js'
@@ -10,6 +11,30 @@ function output(p,vocab,target,label,cls) {
   return `<div class="repair-output ${cls}"><span>${label}</span><strong>${pct(p.p)}</strong>
     <i><b style="width:${100*p.p}%"></b></i>
     <small>Top pick · <bdi>${token(vocab[p.top])}</bdi>${p.top===target?' ✓':''}</small></div>`
+}
+
+function reproduction(state,seed) {
+  if(state.progress){
+    const {step,correct}=state.progress
+    return `<div class="rerun-progress">
+      <progress value="${step}" max="640" aria-label="Training the selected seed"></progress>
+      <span role="status">Step ${step} / 640 · ${step<128?'Shared':'B'} ${correct==null?'':correct+'/32 correct'}</span>
+      ${action('stop','Stop rerun','','secondary')}</div>`
+  }
+  if(state.outcome?.seed===seed){
+    const {proof}=state.outcome
+    const note=proof.matched ? 'Matched both B checkpoints, head choices, all 16 probability means and correct counts.' :
+      'Could not reproduce '+proof.differences.join(', ')+'.'
+    return `<div class="rerun-complete">
+      <p role="status">${esc(note)}</p>
+      ${action('archive',icon('export')+'Paired experiment','','secondary')}
+      ${action('audit',icon('export')+'Comparison JSON','','link')}
+      <small>Open the experiment in Files to inspect the checkpoints or fork either branch.</small>
+    </div>`
+  }
+  return `<div class="rerun-seed">${action('repeat',icon('play')+'Train seed '+seed,'','primary')}
+    <small>640 steps on this CPU. The study tests B. You also get a fresh A for comparison.</small>
+    ${state.warning?'<span role="status">'+esc(state.warning)+'</span>':''}</div>`
 }
 
 function seedReport(state) {
@@ -41,6 +66,7 @@ function seedReport(state) {
       <span>Restore attention ${pct(test.attention)} · values ${pct(test.values)} · both ${pct(test.both)}</span>
       <span>Selected head gap ${signed(test.contrast*100,2)} pp · other head ${signed(test.otherContrast*100,2)} pp</span>
     </div>
+    ${reproduction(state,test.seed)}
     <p>Each bar is a model average. The comparison covers this copying task and training schedule. It tests changes in probability, regardless of which token wins.
       <a href="https://github.com/nazeeh111/First-Weights/blob/main/research/routing.md" target="_blank" rel="noopener noreferrer">Methods and raw results</a></p>`
 }
@@ -124,6 +150,53 @@ export async function openPath({dialog,show,client,options,vocab,address,initial
     redraw()
     root.querySelectorAll('details').forEach((d,i)=>{d.open=expanded[i]})
   }
+  let worker=null,watchdog
+  function stop(message) {
+    const current=worker
+    worker=null
+    clearTimeout(watchdog)
+    current?.close('Rerun stopped.')
+    state.progress=null
+    state.warning=message
+  }
+  dialog.addEventListener('close',()=>{
+    stop()
+    state.outcome=null
+  },{once:true})
+
+  async function trainAgain(){
+    if(worker || !state.study) return
+    const seed=72001+state.sample
+    const {bank,perSeed}=state.study
+    const reference=perSeed.filter(row=>row.seed===seed)
+    const touch=()=>{
+      clearTimeout(watchdog)
+      watchdog=setTimeout(()=>{stop('No response from the CPU worker. Try another run.');update()},90000)
+    }
+    state.warning=''
+    state.progress={step:0}
+    update()
+    let current
+    try {
+      current=worker=new Client('./worker.js',event=>{
+        if(worker!==current || event.type!=='measured')return
+        touch()
+        state.progress=event
+        update()
+      })
+      touch()
+      const result=await current.send('repeatPath',{seed,bank,reference})
+      if(current===worker)state.outcome=result
+    } catch(err){
+      if(!current || current===worker)state.warning='Rerun incomplete. '+err.message
+    } finally {
+      if(!current || current===worker){
+        stop(state.warning)
+        if(root.isConnected && dialog.open)update()
+      }
+    }
+  }
+
   root.addEventListener('toggle',async event=>{
     if(!event.target.matches('.routing-study') || !event.target.open || state.loading || state.study || state.error)return
     state.loading=true
@@ -140,6 +213,17 @@ export async function openPath({dialog,show,client,options,vocab,address,initial
     const item=event.target.closest('[data-path]')
     if(!item)return
     const key=item.dataset.path
+    if(key==='repeat')return trainAgain()
+    if(key==='stop'){stop('Stopped. Your original model is unchanged.');return update()}
+    if(key==='archive' || key==='audit'){
+      const {archive,...proof}=state.outcome
+      if(key==='archive')return download('routing-'+proof.seed+'.fw.json',archive)
+      return download('routing-'+proof.seed+'.json',JSON.stringify({...proof,protocol:state.study.protocol},null,2)+'\n')
+    }
+    if(key==='seed' && Number(item.dataset.n)!==state.sample){
+      stop('')
+      state.outcome=null
+    }
     if (key==='return') return dialog.close()
     if (key==='export') {
       const payload={format:'first-weights/attention-test-1',report,vocab,view:{

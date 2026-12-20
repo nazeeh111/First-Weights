@@ -128,10 +128,14 @@ const test=perSeed.filter(r=>r.step===640)
 const samples=Array.from({length:10000},()=>
   mean(test.map(()=>test[Math.floor(rng.next()*test.length)].contrast))).sort((a,b)=>a-b)
 const primary={...describe(test.map(r=>r.contrast)),lower:samples[249],upper:samples[9749]}
-const report={protocol,calibration:48,questions:bank.length,seeds:test.length,early:collect(160),late:collect(640),primary,perSeed}
+const report={protocol,bank,calibration:48,questions:bank.length,seeds:test.length,early:collect(160),late:collect(640),primary,perSeed}
 const header=Object.keys(perSeed[0])
 const csv=[header.join(','),...perSeed.map(row=>header.map(k=>row[k]).join(','))].join('\n')+'\n'
-if(record){
+if(process.argv.includes('--project')){
+  assert.ok(!record && !local)
+  await writeFile('docs/runs/routing.json',JSON.stringify(report)+'\n')
+  await writeFile('results/routing.csv',csv)
+} else if(record){
   await writeFile('results/routing.json',JSON.stringify(raw)+'\n',{flag:'wx'})
   await writeFile('docs/runs/routing.json',JSON.stringify(report)+'\n',{flag:'wx'})
   await writeFile('results/routing.csv',csv,{flag:'wx'})

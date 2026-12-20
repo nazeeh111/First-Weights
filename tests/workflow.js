@@ -601,6 +601,29 @@ async function adapterWalk() {
     'model builder draft survives switching tools within the tab')
 }
 
+async function firstVisit() {
+  for (const [i,fragment] of ['#path','#sky/76/B/1/1/answer/6','#badges'].entries()){
+    const old=doc()
+    frame.style.width=[1366,390,320][i]+'px'
+    frame.src='/?visit='+i
+    await until(()=>doc()!==old && find('.experiments a'),'first-time experiment shortcuts')
+    check(doc().querySelectorAll('.experiments a').length===3 && !find('main').textContent.includes('learned faster') &&
+      doc().documentElement.scrollWidth<=parseInt(frame.style.width)+1,'questions fit before playback at '+frame.style.width)
+    find('.experiments a[href="'+fragment+'"]').click()
+    if(i===0){
+      await until(()=>find('#repair .restored strong')?.textContent==='45.9%','start signal test on first visit')
+      check(!!find('#repair') && find('#step').textContent==='640','the opening link reaches a measured patch')
+    } else if(i===1){
+      await until(()=>find('#teaching .impact-result.B'),'start omission on first visit')
+      check(find('.impact-result.B bdi').textContent==='a','the opening link skips the specified answer')
+    } else {
+      await until(()=>find('.native-questions'),'open the recorded language model from a phone')
+      check(!!find('.adapter-spec') && find('.adapter-spec').textContent.includes('1,711,376,384'),'the quick link opens the frozen pretrained checkpoint')
+    }
+  }
+  frame.style.width='1366px'
+}
+
 async function signature() {
   const timing = report.timings.copy = {}
   const before = doc(), started = now()
@@ -771,6 +794,24 @@ async function signature() {
   check(find('#dialog').scrollWidth<=find('#dialog').clientWidth+1,'all paired results fit a narrow phone')
   frame.style.width='1366px'
   await paint()
+  pathControl('repeat').click()
+  await until(()=>Number(find('.rerun-progress progress')?.value)>0,'retraining a seed updates its own progress')
+  pathControl('stop').click()
+  check(!!pathControl('repeat') && !pathControl('archive') && selectedP()==='76.5%',
+    'stopping a verification does not replace the current experiment')
+  find('[data-path="seed"][data-n="9"]').click()
+  const repeatTime=now()
+  pathControl('repeat').click()
+  await until(()=>pathControl('archive') || find('.rerun-seed [role=status]'),'reproduce the strongest negative seed',300000)
+  report.timings.routeReplication=now()-repeatTime
+  check(find('.rerun-complete')?.textContent.includes('Matched both B checkpoints') && selectedP()==='76.5%',
+    'recovered seed 72010 with its head choices and all 16 means')
+  const replica=await download(()=>pathControl('archive').click())
+  const audit=JSON.parse((await download(()=>pathControl('audit').click())).text)
+  const {exp:replicaExp}=await recover(replica.text)
+  check(replicaExp.config.spec.seed===72010 && replicaExp.config.tests.length===32 && replicaExp.done &&
+    replicaExp.pair.B.rows.at(-1).hash===audit.measurements[1].hash && audit.proof.matched,
+    'rerun download restores both arms, the same test questions and the verified checkpoint')
   pathControl('return').click()
   await until(()=>ready() && strip().includes('45.9%'),'the primary intervention remains reversible')
   click('share')
@@ -1235,6 +1276,7 @@ async function run() {
 
 try {
   await run()
+  await firstVisit()
   report.status = 'passed'
 } catch (error) {
   report.status = 'failed'
