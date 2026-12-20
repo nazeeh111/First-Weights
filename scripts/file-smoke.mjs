@@ -127,7 +127,11 @@ try {
   await wait('.selection-intro','81.5%')
   await wait('.date-focus','DBAHEDB')
   await tap('.selection-intro [data-action=lab]')
+  // The time cursor is available before the worker finishes reconstructing
+  // this checkpoint. The findings button lives in the completed inspector.
   await wait('#step','137')
+  await wait('#causality','Does this head carry')
+  await wait('[data-action="researchResults"]','Check other seeds')
   phase = 'reading the research data'
   await click('researchResults')
   await wait('.seed-card','The other head moved the margin more')
