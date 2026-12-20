@@ -71,12 +71,20 @@ jobs:
       - name: Exercise the browser UI and check accessibility in a temporary profile
         if: ${{ !cancelled() }}
         run: node scripts/workflow.mjs --axe
+      - name: Check the fixed and selected dates using both languages
+        run: |
+          node research/analyze-decision.mjs
+          python3 -B scripts/check_decision.py
+      - name: Recompute the last nine updates with scalar reverse-mode differentiation
+        run: |
+          python3 -B scripts/decision_reference.py > work/decision-reference.json
+          node -e 'console.log("::notice::Decision reference "+JSON.stringify(require("./work/decision-reference.json")))'
       - name: Verify the local site and its content types
         run: node scripts/check-pages.mjs --local
       - name: Compare the published files with the tested checkout
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: node scripts/check-pages.mjs
-      - name: Repeat seven studies and compare raw observations on manual verification
+      - name: Repeat eight studies and compare raw observations on manual verification
         if: github.event_name == 'workflow_dispatch'
         run: |
           node research/clock.mjs
@@ -90,6 +98,8 @@ jobs:
           node research/analyze-transfer.mjs --local --compare
           node research/routing.mjs --fresh
           node research/analyze-routing.mjs --local --compare
+          node research/decision.mjs --fresh
+          node research/analyze-decision.mjs --local --compare
       - name: Preserve browser measurements
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

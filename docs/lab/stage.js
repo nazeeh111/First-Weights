@@ -74,7 +74,7 @@ export function stageTitle(key, actions, disabled = false) {
 export function headButtons(spec, lens) {
   return `<div class="head-buttons" ${spec.heads*spec.layers>2?'role="toolbar" data-roving':'role="group"'} aria-label="Attention head">${Array.from({ length: spec.layers }, (_, layer) =>
     Array.from({ length: spec.heads }, (_, head) => button('head', 'L' + (layer + 1) + 'H' + (head + 1), null, '',
-      'data-layer="' + layer + '" data-head="' + head + '" aria-label="Layer ' + (layer + 1) + ', head ' + (head + 1) +
+      'data-layer="' + layer + '" data-head="' + head + '" aria-label="L'+(layer+1)+'H'+(head+1)+', layer ' + (layer + 1) + ', head ' + (head + 1) +
       '" aria-pressed="' + (lens.layer === layer && lens.head === head) + '"' +
       (spec.heads*spec.layers>2 ? ' tabindex="'+(lens.layer===layer && lens.head===head?0:-1)+'"':'') )).join('')).join('')}</div>`
 }

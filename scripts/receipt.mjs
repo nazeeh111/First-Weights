@@ -17,6 +17,12 @@ assert.equal(job.conclusion,'success')
 const text = api('check-runs/' + job.id + '/annotations?per_page=100').map(a=>a.message)
 const from = prefix => text.filter(s => s.startsWith(prefix)).map(s => JSON.parse(s.slice(prefix.length)))
 const [report] = from('Browser report ')
+const [accessibility]=from('Accessibility report ')
+if(report.axe){
+  assert.ok(accessibility?.length>=8)
+  for(const state of accessibility)assert.ok(state.passed>0 && !state.violations.length)
+  report.accessibility=accessibility
+}
 const [published] = from('Published lab ')
 if (published) {
   assert.equal(published.site,'https://nazeeh111.github.io/First-Weights/')
@@ -30,12 +36,20 @@ if (routingReference) {
   assert.equal(routingReference.probabilities,240)
   assert.ok(routingReference.allWinnersAgree && routingReference.maximumProbabilityError<1e-5)
 }
+const [decisionReference]=from('Decision reference ')
+if(decisionReference){
+  assert.equal(decisionReference.optimizerUpdates,54)
+  assert.equal(decisionReference.probabilities,100)
+  assert.deepEqual(decisionReference.flips,[136,137])
+  assert.ok(decisionReference.allWinnersAgree && decisionReference.maximumProbabilityError<1e-5)
+}
 const [offline] = from('Offline file passed ')
 const [studies] = from('Independent training comparison ')
 const projections=from('Summary parity ').flat()
 const [omission] = from('Omission comparison ')
 const [transfer] = from('Transfer comparison ')
 const [routing] = from('Routing comparison ')
+const [decision]=from('Decision comparison ')
 assert.equal(report.status,'passed')
 assert.equal(report.commit,run.head_sha)
 assert.ok(report.timings.copy.liveThroughPaintMs < 300000)
@@ -49,9 +63,10 @@ assert.equal(checks.length,report.checkCount)
 assert.ok(checks.includes('restored seed-to-copy run after reload'))
 if (run.event === 'workflow_dispatch') {
   assert.ok(studies?.exact && studies?.floats)
+  if(decisionReference)assert.ok(decision?.seeds===16 && decision.verifiedForks===144)
   if (offline.routing) assert.ok(routing?.numeric && routing?.discrete && routingReference)
 }
-const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing,published }
+const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing,decisionReference,decision,published }
 const path = 'work/verification-' + runId + '.json'
 await mkdir('work',{recursive:true})
 await writeFile(path,JSON.stringify(result,null,2)+'\n')

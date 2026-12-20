@@ -36,12 +36,13 @@ try {
   if (process.env.GITHUB_ACTIONS) {
     const annotation = (s) => String(s).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')
     if (report.error) console.log('::error::' + annotation([report.error, report.stack, report.checks.slice(-2)].join(' ')))
-    const { checks, ...metrics } = report
+    const { checks,accessibility,error,stack,...metrics } = report
+    if(accessibility)console.log('::notice::Accessibility report '+annotation(JSON.stringify(accessibility)))
     console.log('::notice::Browser report ' + annotation(JSON.stringify({ ...metrics, checkCount: checks.length, commit:process.env.GITHUB_SHA })))
     // Keep each readable receipt below the annotation size limit.
     // Leave space for the summary in the ten annotations retained per step.
     // Keep every name available as the number of workflow checks grows.
-    const chunk = Math.max(25,Math.ceil(checks.length/8))
+    const chunk = Math.max(25,Math.ceil(checks.length/7))
     for (let i = 0; i < checks.length; i += chunk) {
       console.log('::notice::Workflow checks ' + annotation(JSON.stringify({ at:i, names:checks.slice(i,i+chunk) })))
     }
