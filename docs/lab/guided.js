@@ -1,4 +1,5 @@
 
+import { decisionAddress } from './decision-view.js'
 import { shortcuts } from './shortcuts.js'
 import { render } from './render.js'
 import { drawMaps } from './network.js'
@@ -10,6 +11,8 @@ import { movieFor, filmView, stageTitle, lens } from './stage.js'
 // A URL describes only an allowlisted public recording at a bounded step.
 // It cannot supply data, prompts, executable expressions or arbitrary edits.
 export function route(hash, fallback = { key: 'copy' }) {
+  const decision=decisionAddress(hash,recipe)
+  if(decision) return decision
   if (hash==='#path') hash='#copy/640/B/1/2/mute/3/path/1/neither'
   const path=/^#copy\/(\d{1,3})\/([AB])\/1\/([12])\/mute\/([1-6])\/path\/([12])\/(neither|row|value|both)$/.exec(hash)
   if (path && Number(path[1])<=640) {
@@ -93,11 +96,12 @@ export function stepMovie(m, lens, field, scrub = false) {
     // Preserve the original input and its pointer capture for a continuous drag.
     const template = document.createElement('template')
     template.innerHTML = next
-    for (const selector of ['.deck', '.stream-stats', '.spark', '.reel-head', '.preview-readout', '.pick-history', '.quick-time']) {
+    for (const selector of ['.deck', '.stream-stats', '.spark', '.reel-head', '.preview-readout', '.pick-history', '.winner-lanes', '.quick-time']) {
       box.querySelector(selector)?.replaceWith(template.content.querySelector(selector))
     }
     drawMaps(box)
     const input = box.querySelector('#film-scrub')
+    input.setAttribute('aria-valuetext',template.content.querySelector('#film-scrub').getAttribute('aria-valuetext'))
     input.style.setProperty('--amount', (100 * input.value / input.max) + '%')
   }
 }

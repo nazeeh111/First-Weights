@@ -23,7 +23,7 @@
     },
     "docs/engine/branches.js": {
       "measured": "d1da70ca0d79c9dfa3dec9d3bba15bfae048560f961c3ae254b2b7a92f3d90a2",
-      "current": "22b8f227bfe14b64cf0c1dd9f9913ce7cb006f027021b69f11dadc093e827f44"
+      "current": "4112fa3f9cef7b89efb3694dad6f0c05e0ceb56941a0ab7208c31f2bce9c4239"
     },
     "docs/engine/meters.js": {
       "measured": "2f0273021eb6a4132ee82cc4edbeec39a7ec546d673a9b27cbee13236fba49fc",
@@ -35,11 +35,15 @@
     },
     "docs/engine/microscope.js": {
       "measured": "dd0dd54c32e8d5940d078c0c784d180839f94c6b88d420c75935202dd36b98d3",
-      "current": "da2be0471384bd29348cab97b5772c87a92216bf30db234d958aafe8c7b36562"
+      "current": "ca8bf4baf23fb63c4b9a5eeba855e852adaac45242c06c612d684ebbfa42a040"
     }
   },
   "v3": {
     "measuredCommit": "546e35d08a59b460d236eb713152fcb68843b171",
-    "cpu": "daa90fc68d84dd95fd47742f7e05b1ecaa41b077e813eeb11dd976db89bc5e1c"
+    "cpu": "daa90fc68d84dd95fd47742f7e05b1ecaa41b077e813eeb11dd976db89bc5e1c",
+    "replay": {
+      "docs/engine/branches.js": "22b8f227bfe14b64cf0c1dd9f9913ce7cb006f027021b69f11dadc093e827f44",
+      "docs/engine/microscope.js": "da2be0471384bd29348cab97b5772c87a92216bf30db234d958aafe8c7b36562"
+    }
   }
 }

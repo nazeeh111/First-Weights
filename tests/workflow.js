@@ -624,6 +624,171 @@ async function firstVisit() {
   frame.style.width='1366px'
 }
 
+
+// Run the published UI first. Inject the version-pinned checker only into
+// these disposable documents, after their real controls and data are ready.
+const auditRequested=new URLSearchParams(location.search).has('axe')
+const issues=[]
+async function audit(state) {
+  if(!auditRequested)return
+  const win=frame.contentWindow
+  if(!win.axe){
+    const script=doc().createElement('script')
+    const load=new Promise((ok,fail)=>{script.onload=ok;script.onerror=()=>fail(Error('Cannot load accessibility checker'))})
+    script.src='/workflow-axe.js'
+    doc().head.append(script)
+    await load
+  }
+  await doc().fonts.ready
+  await paint()
+  const results=await win.axe.run(doc(),{
+    runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22a','wcag22aa']},
+    resultTypes:['violations']
+  })
+  report.axe=win.axe.version
+  report.accessibility??=[]
+  report.accessibility.push({state,passed:results.passes.length,manual:results.incomplete.map(r=>r.id),
+    violations:results.violations.map(r=>r.id)})
+  for(const v of results.violations)issues.push(state+' '+v.id+' '+v.nodes.length+' × '+
+    v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')+' '+v.nodes[0].failureSummary.slice(0,180))
+}
+
+async function decisionWalk() {
+  const timing=report.timings.decision={}
+  const old=doc()
+  frame.style.width='1366px'
+  frame.style.height='850px'
+  frame.src='/?decision'
+  await until(()=>doc()!==old && control('inspectSplit'),'first disagreement shortcut')
+  const all=s=>[...doc().querySelectorAll(s)]
+  const key=(el,k)=>el.dispatchEvent(new frame.contentWindow.KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}))
+  const sheet=()=>find('#dialog[open] #decision')
+  const btn=k=>sheet()?.querySelector('[data-decision="'+k+'"]')
+  const current=()=>sheet()?.querySelector('.trial-column[aria-pressed=true]')
+  const press=k=>btn(k).click()
+  const focus=()=>doc().activeElement
+  const viewport=async width=>{
+    frame.style.width=width+'px'
+    await paint()
+    const d=find('#dialog')
+    return doc().documentElement.scrollWidth<=width+1 && (!d?.open || d.scrollWidth<=d.clientWidth+1)
+  }
+  check(find('#wager-rule').textContent.includes('loss') && !find('#step').textContent.includes('137') &&
+    !control('decide') && !find('.winner-lanes'),'scoring rule is visible before revealing a result')
+  await audit('opening')
+  const tabs=all('.lens-tabs button')
+  tabs[0].focus()
+  key(tabs[0],'ArrowRight')
+  check(focus()===tabs[1] && tabs.filter(b=>b.tabIndex===0).length===1,'model toolbar uses a single tab stop and arrow navigation')
+  key(tabs[1],'End')
+  check(focus()===tabs.at(-1),'model toolbar supports End')
+  control('numbers').focus()
+  click('numbers')
+  check(find('#numbers').textContent.includes('17.6%') && all('#numbers table')[1].rows.length===8 &&
+    all('#numbers table')[2].rows.length===4,'numerical view exposes seven positions and all three readouts')
+  await audit('numbers')
+  click('close')
+  check(focus()===control('numbers'),'close returns to the control that opened the numeric table')
+  check(await viewport(390),'new opening on a phone')
+  await audit('phone opening')
+  control('inspectSplit').focus()
+  click('inspectSplit')
+  await until(()=>ready() && control('decide') && find('#step').textContent==='137','go straight to the first difference')
+  await until(()=>find('#checkpoint-status').textContent.includes('Branch B predicts'),'announce both winners')
+  check(focus()===control('decide') && find('#checkpoint-status').textContent.includes('First disagreement') &&
+    find('#checkpoint-status').textContent.includes('“H”'),'focus and status land at the split')
+  check(control('decide').getBoundingClientRect().bottom < find('#rail').getBoundingClientRect().top &&
+    !!find('.time-note') && find('.time-note').getBoundingClientRect().bottom<find('.deck').getBoundingClientRect().top+1,
+    'the first phone screen explains the disagreement and offers an intervention')
+  check(find('.winner-row.B bdi').textContent==='H' && find('#scrub').getAttribute('aria-valuetext').includes('predicts H'),
+    'winner bands and slider describe the same exact checkpoint')
+  await audit('phone split')
+  await viewport(1366)
+  await audit('split')
+  click('changeStep')
+  await until(()=>ready() && find('#step').textContent==='136','go to prior winner')
+  check(find('.winner-row.B bdi').textContent==='B','last different answer was B at 136')
+  find('.winner-guide button:last-child').click()
+  await until(()=>ready() && find('#step').textContent==='137','go to next winner')
+  click('numbers')
+  check(all('#numbers table')[0].rows[0].textContent.includes('Step 136') &&
+    find('#numbers').textContent.includes('17.917%'),'numeric table distinguishes the two histories and previous step')
+  click('close')
+  const start=now()
+  control('decide').focus()
+  click('decide')
+  await until(()=>current(),'first replay of individual rate changes')
+  await paint()
+  timing.scanThroughPaintMs=now()-start
+  check(current().textContent.includes('136') && all('.trial-column').length===9 && all('.trial-column.flipped').length===2,
+    'only changes to 136 and 137 reverse the recorded endpoint')
+  check(focus()===current() && all('.trial-column[tabindex="0"]').length===1,'intervention plot has one selected keyboard target')
+  key(current(),'Home')
+  check(current().textContent.includes('129') && find('.impact-readout h3').textContent.includes('stays H'),
+    'keyboard rewind to a negative intervention')
+  key(current(),'End')
+  key(current(),'ArrowLeft')
+  check(current().textContent.includes('136') && find('.impact-readout h3').textContent.includes('H to B') &&
+    find('.trial-url').value.endsWith('#copy/137/B/decision/136'),'choice, prediction and shared address stay synchronized')
+  await audit('replay')
+  for(const width of [1440,1024,768,390,320])check(await viewport(width),'replay sheet fits '+width)
+  await audit('narrow replay')
+  await viewport(1366)
+  const detail=JSON.parse((await download(()=>press('download'))).text)
+  check(detail.change===136 && detail.result.hash==='62f4c033' && detail.rows[7].end.hash==='fc76f58f',
+    'exported replay report contains the checked control and alternative')
+  press('side')
+  await until(()=>sheet()?.querySelector('.A[aria-pressed=true]') && current(),'scan the other side')
+  check(!find('.trial-column.flipped'),'negative result on the smaller-rate branch')
+  click('close')
+  await paint()
+  check(focus()===control('decide') && find('.prediction-line bdi').textContent==='H','closing a comparison leaves the model and keyboard focus intact')
+  frame.contentWindow.location.hash='#copy/137/B/decision/136'
+  await until(()=>current()?.textContent.includes('136'),'recover selected intervention from a public link')
+  const keeping=now()
+  press('keep')
+  await until(()=>ready() && !!find('#new-history') && find('#pair')?.value==='1','materialize a one-rate child')
+  await paint()
+  timing.keepThroughPaintMs=now()-keeping
+  check(find('#step').textContent==='137' && find('.prediction-line bdi').textContent==='B' &&
+    find('#new-history').textContent.includes('step 136'),'kept fork shows the edited branch at the requested endpoint')
+  await audit('saved fork')
+  const file=await download(()=>{click('export');click('download')})
+  const child=JSON.parse(file.text).body.pairs[1]
+  check(child.treatment.kind==='once' && child.A.rows.at(-1).hash==='62f4c033' && child.B.rows.at(-1).hash==='fc76f58f',
+    'saved fork includes both full optimizer histories')
+  click('parentPair')
+  await until(()=>ready() && find('#pair')?.value==='0' && find('#step').textContent==='137','return to parent at the same step')
+  check(find('.prediction-line bdi').textContent==='H' && control('decide'),'parent prediction is intact')
+  const at=now()
+  click('files')
+  await until(()=>find('#import'),'import after new comparison')
+  upload('#import',file.name,file.text)
+  await until(()=>control('replace') || !!find('#verification'),'select saved experiment')
+  if(control('replace'))click('replace')
+  await until(()=>ready() && find('#bar').textContent.includes('Restored') && find('#new-history'),'recover the exported intervention',150000)
+  await paint()
+  timing.restoreThroughPaintMs=now()-at
+  check(find('#step').textContent==='137' && find('#pair').value==='1' &&
+    find('.prediction-line bdi').textContent==='B','restored child reproduces H to B')
+  frame.contentWindow.location.hash='#conflict/128/B/decision/126'
+  await until(()=>sheet() && current()?.textContent.includes('126'),'alternative batch on a public recording')
+  check(find('.impact-readout').textContent.includes('labels') && all('.trial-column').length===16 &&
+    all('.trial-column.flipped').length===6,'six single-batch changes reverse the contradictory-evidence example')
+  await viewport(390)
+  check(current().getBoundingClientRect().right<=find('.trial-viewport').getBoundingClientRect().right+1 ||
+    find('.trial-viewport').scrollWidth>find('.trial-viewport').clientWidth,'a wide replay has a scrollable comparison strip')
+  click('close')
+  await viewport(1366)
+  click('new')
+  await until(()=>find('#new-form'),'new experiment for accessibility check')
+  await audit('setup')
+  if(auditRequested) {
+    if(issues.length)throw Error('Accessibility audit. '+issues.join(' | ').slice(0,3450))
+    check(report.accessibility.length>=8,'axe-core found no automated WCAG violations on the tested states')
+  }
+}
+
 async function signature() {
   const timing = report.timings.copy = {}
   const before = doc(), started = now()
@@ -1277,6 +1442,7 @@ async function run() {
 try {
   await run()
   await firstVisit()
+  await decisionWalk()
   report.status = 'passed'
 } catch (error) {
   report.status = 'failed'

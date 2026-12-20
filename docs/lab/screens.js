@@ -116,6 +116,11 @@ export function settings(data) {
     ['Probe', fullPrompt(pair?.prompt ?? c.prompt)], ['Training backend', data.backend.toUpperCase()]
   ].map(([a, b]) => `<div class="spread line"><span>${a}</span><strong>${b}</strong></div>`).join('')}</div>
   <details><summary>Training text</summary><pre>${esc(c.texts.train)}</pre></details>
+  ${data.treatment?.kind==='once' ? '<p>Branch B borrowed '+
+    (data.treatment.rate!=null?'a peak rate of '+data.treatment.rate:'the other training batch')+
+    ' for update '+(pair.base+1)+'. Both use the original recipe after that step.</p>':''}
+  ${data.treatment?.kind === 'once' && data.treatment.A!=null?['A','B'].map(s=>
+    '<details><summary>'+(s==='A'?'Continuing stream':'B’s first batch comes from this stream')+'</summary><pre>'+esc(data.treatment[s])+'</pre></details>').join(''):''}
   ${data.treatment?.kind === 'corpus' ? ['A','B'].map(s =>
     '<details><summary>Active comparison after fork · ' + s + '</summary><pre>' + esc(data.treatment[s]) + '</pre></details>').join('') : ''}
   ${data.treatment?.kind === 'omit' ? '<p>B ignored target '+(data.treatment.position+1)+' of row '+(data.treatment.index+1)+' on the first update. The denominator and all inputs stayed fixed.</p>' : ''}

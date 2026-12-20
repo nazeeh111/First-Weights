@@ -65,10 +65,6 @@ caption, .caption { font:12px/1.45 var(--mono); letter-spacing:.09em; text-trans
 .signal { --beam:var(--series); position:relative; isolation:isolate; min-height:386px; padding:24px 30px 0;
   display:flex; flex-direction:column; overflow:hidden; background:#101416 }
 .signal.shared, .read-point.shared, .spark .shared { --series:var(--mint) }
-.signal::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
-  background:radial-gradient(circle,#ffffff19 .8px,transparent .95px) center center/17px 17px,
-    radial-gradient(ellipse at 50% 80%,color-mix(in srgb,var(--beam) 7%,transparent),transparent 70%);
-  mask-image:linear-gradient(transparent 2%,#000 24%,#000 65%,transparent 81%) }
 .signal-head .caption { color:var(--beam); font-size:11px; white-space:nowrap }
 .signal-head .caption i { margin-right:8px; vertical-align:2px; background:var(--beam) }
 .head-buttons,.side-buttons { display:inline-flex; flex-wrap:wrap; gap:3px; padding:3px; background:#090c0f85; border:1px solid var(--border); border-radius:8px }
@@ -83,7 +79,7 @@ caption, .caption { font:12px/1.45 var(--mono); letter-spacing:.09em; text-trans
 .arc-map { padding-inline:4px; overflow:visible }
 .arches { width:100%; height:clamp(90px,8.6vw,124px); overflow:visible; display:block; stroke:var(--beam); fill:none; stroke-linecap:round }
 .arches path { transition:stroke-width .2s }
-.arches .focus-arc { filter:drop-shadow(0 0 6px color-mix(in srgb,var(--beam) 35%,transparent)) }
+.arches .focus-arc { stroke:var(--beam) }
 .arches .pulse { stroke:#fff; stroke-dasharray:1 99; animation:read 3s linear infinite; opacity:.94 }
 @keyframes read { 0% { stroke-dashoffset:0;opacity:0 } 8%,76% {opacity:.95} 86%,100% {stroke-dashoffset:-100;opacity:0} }
 .letters { display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)) }
@@ -164,14 +160,14 @@ button.score[aria-pressed=true],button.score:hover { border-color:var(--series);
 .read-point { position:absolute; width:10px; height:10px; border-radius:50%; background:var(--series); border:2px solid var(--surface);
   top:0; transform:translate(-50%,-50%); z-index:2 }
 .unknown { position:absolute; inset:-2px 0 -2px auto; display:grid; place-content:center; padding-inline:8px;
-  background:repeating-linear-gradient(120deg,transparent,transparent 5px,#a0b9cc10 5px,#a0b9cc10 6px),#13161b }
+  background:#13161b }
 .unknown span { padding:6px 12px; background:#13161b; font:13px "Public Sans",sans-serif; color:var(--muted); text-align:center }
 .timeline-box::after { content:""; position:absolute; left:0; right:0; height:3px; bottom:8px; background:#383e46; pointer-events:none }
 .timeline-box input[type=range] { display:block; position:absolute; bottom:-3px; z-index:1; left:0; appearance:none; height:25px;
   width:100%; padding:0; margin:0; background:none; cursor:ew-resize; border:none; accent-color:var(--mint); overflow:visible }
 .timeline-box input::-webkit-slider-runnable-track { height:3px; background:linear-gradient(to right,#b9dacf var(--amount),transparent var(--amount)) }
 .timeline-box input::-webkit-slider-thumb { appearance:none; width:14px; height:14px; margin-top:-5.5px; border:2px solid #e1f5ed;
-  background:var(--ground); box-shadow:0 0 0 2px #15191d; border-radius:50% }
+  background:var(--ground); outline:2px solid #15191d; border-radius:50% }
 .timeline-box input::-moz-range-track { height:3px; background:transparent }
 .timeline-box input::-moz-range-progress { background:#b9dacf }
 .tick-left,.tick-right { position:absolute; bottom:-18px; color:var(--muted); font:11px var(--mono) }
@@ -423,8 +419,8 @@ button.score[aria-pressed=true],button.score:hover { border-color:var(--series);
 #rail button .icon { color:currentColor }
 button.letter { grid-template-columns:minmax(0,1fr); justify-content:stretch; justify-self:center;
   width:min(100%,92px); padding:0 4% }
-button.letter bdi { transition:border-color .18s,background-color .18s,box-shadow .18s }
-button.letter[aria-pressed=true]:not(.query) bdi { box-shadow:0 0 22px color-mix(in srgb,var(--beam) 10%,transparent);
+button.letter bdi { transition:border-color .18s,background-color .18s }
+button.letter[aria-pressed=true]:not(.query) bdi { border-color:var(--beam);
   background:color-mix(in srgb,var(--beam) 16%,#10161a) }
 button.letter.query bdi { background:var(--beam); color:#0d1413; border-color:transparent }
 button.letter:disabled { opacity:1 }

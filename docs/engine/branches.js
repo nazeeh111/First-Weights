@@ -3,7 +3,7 @@
 // the user explicitly chooses another edited stream.
 import { Experiment, Runtime, fingerprint, sides } from './experiment.js'
 import { copyState, optimize } from './model.js'
-import { ignoredLabel, integer, limits, requireThat, sampleBatch } from './data.js'
+import { ignoredLabel, integer, limits, rate, requireThat, sampleBatch } from './data.js'
 
 const recipes = new WeakMap()
 const indexed = new WeakMap()
@@ -22,6 +22,19 @@ function validate(engine, patch, rateA, rateB) {
   if (patch === undefined) return
   requireThat(patch && rateA === rateB, 'Change the evidence with equal learning rates.')
   const { context, batch } = engine.spec
+  // Branch A repeats the source. B borrows a single update from the
+  // other recipe, then uses A's peak rate and training stream thereafter.
+  if (patch.kind === 'once') {
+    if (Object.hasOwn(patch, 'rate')) {
+      requireThat(patch.A === undefined && patch.B === undefined && patch.rate !== rateA,
+        'Change either the rate or the batch on one step.')
+      return { kind: 'once', rate: rate(patch.rate) }
+    }
+    const rule = { kind:'once', A:patch.A, B:patch.B }
+    const size = engine.data.training.length
+    indexed.set(rule, { A:known(engine,patch.A,size), B:known(engine,patch.B,size) })
+    return rule
+  }
   if (patch.kind === 'omit') {
     return { kind: 'omit', index: integer(patch.index, 0, batch - 1, 'Example'),
       position: integer(patch.position, 0, context - 1, 'Target position') }
@@ -66,6 +79,20 @@ export function restoreRule(exp, pair, patch, index) {
   return register(pair, rule)
 }
 
+export function peakFor(track, i, normal) {
+  const choice = recipes.get(track)
+  return i === 1 && choice?.side === 'B' && choice.rule.kind === 'once'
+    ? choice.rule.rate ?? normal : normal
+}
+
+function streamFor(engine, recipe, i) {
+  if (recipe?.rule.kind === 'corpus') return indexed.get(recipe.rule)[recipe.side]
+  if (recipe?.rule.kind === 'once' && recipe.rule.rate === undefined) {
+    return indexed.get(recipe.rule)[i === 1 ? recipe.side : 'A']
+  }
+  return engine.data.training
+}
+
 // Recover one example from the recorded offsets on the actual stream,
 // including one-time replacements. Inspection never consumes the sampler.
 export function trainingExample(engine, track, i, index = 0) {
@@ -74,7 +101,7 @@ export function trainingExample(engine, track, i, index = 0) {
   const changed = recipe && indexed.get(recipe.rule)?.[recipe.side]
   if (changed && recipe.rule.kind === 'example' && i === 1 && recipe.rule.index === index)
     return Array.from(changed)
-  const ids = recipe?.rule.kind === 'corpus' ? changed : engine.data.training
+  const ids = streamFor(engine, recipe, i)
   const start = track.rows[i].update.offsets[index]
   return Array.from(ids.subarray(start, start + engine.spec.context + 1))
 }
@@ -82,7 +109,7 @@ export function trainingExample(engine, track, i, index = 0) {
 export function batchFor(engine, rng, track, i) {
   const recipe = recipes.get(track)
   const changed = recipe && indexed.get(recipe.rule)?.[recipe.side]
-  const ids = recipe?.rule.kind === 'corpus' ? changed : engine.data.training
+  const ids = streamFor(engine, recipe, i)
   const batch = sampleBatch(engine.spec, ids, rng)
   if (recipe?.side === 'B' && recipe.rule.kind === 'omit' && i === 1) {
     batch.omit = recipe.rule.index * engine.spec.context + recipe.rule.position
@@ -111,7 +138,7 @@ export async function stepFor(engine, state, rate, track, i, device = null) {
   const result = device
     ? await device.gradient(state.w, batch.x, labels)
     : engine.cpu(state.w, batch.x, labels, true)
-  return optimize(state, result, batch, rate, engine.plan.weights.tensors, engine.spec.tuning)
+  return optimize(state, result, batch, peakFor(track,i,rate), engine.plan.weights.tensors, engine.spec.tuning)
 }
 
 class PairedRuntime extends Runtime {
@@ -152,7 +179,7 @@ export class Laboratory extends Experiment {
 
   openPair(parent, state, options) {
     const rule = validate(this.engine, options.treatment, options.rateA, options.rateB)
-    if (rule?.kind === 'corpus') {
+    if (rule?.kind === 'corpus' || (rule?.kind === 'once' && rule.A !== undefined)) {
       const bytes = new TextEncoder().encode(JSON.stringify([rule, this.config,
         ...this.pairs.map(p => p.treatment ?? null)])).length
       requireThat(bytes < 2 * 1024 * 1024, 'Too much edited text in this file. Save it and begin a new one.')

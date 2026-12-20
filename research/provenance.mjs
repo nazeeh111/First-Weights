@@ -19,7 +19,7 @@ export async function verifySource(file, expected, historical=true) {
 
 // Return only the observations for the cross-version comparison. Validate
 // each provenance field against its own release first, including the keys
-// derived from the question bank. No other source changes are allowed.
+// derived from the question bank. Only explicitly pinned revisions are allowed.
 export async function checkedObservations(study, inputs, raw, published) {
   const { sources, key, ...observations } = raw
   const { protocol, bank } = observations
@@ -29,9 +29,10 @@ export async function checkedObservations(study, inputs, raw, published) {
   assert.equal(pins.v3.measuredCommit, '546e35d08a59b460d236eb713152fcb68843b171')
   for (const file of inputs) {
     const actual = createHash('sha256').update(await readFile(file)).digest('hex')
-    if (file === 'docs/engine/cpu.js') {
-      assert.equal(actual, pins.files[file].current, 'Current CPU source drift')
-      assert.equal(sources[file], published ? pins.v3.cpu : actual, file)
+    const previous = file === 'docs/engine/cpu.js' ? pins.v3.cpu : pins.v3.replay?.[file]
+    if (previous) {
+      assert.equal(actual, pins.files[file].current, 'Current source drift in '+file)
+      assert.equal(sources[file], published ? previous : actual, file)
     } else {
       assert.equal(sources[file], actual, file)
     }

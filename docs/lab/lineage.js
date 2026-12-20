@@ -8,6 +8,8 @@ export function dataEdits(exp) {
     if (!pair) return false
     const rule = pair.treatment
     if (at >= 1 && rule) {
+      if (rule.kind === 'once' && rule.rate === undefined &&
+        ((side === 'B' && rule.B !== exp.config.texts.train) || ((side === 'A' || at > 1) && rule.A !== exp.config.texts.train))) return true
       if (rule.kind === 'example' && side === 'B') return true
       if (rule.kind === 'corpus' && rule[side] !== exp.config.texts.train) return true
     }

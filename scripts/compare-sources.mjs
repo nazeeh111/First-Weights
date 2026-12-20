@@ -26,9 +26,10 @@ for (const file of ['trials','novel/trials','clock','mechanism','controls']) {
   }
 }
 // Three later experiments used the v3.0.0 kernel. Validate their own
-// measurements independently before recording that one changed dependency.
+// measurements independently before recording each changed dependency.
 const v3 = { measuredCommit: '546e35d08a59b460d236eb713152fcb68843b171' }
 const kernel = 'docs/engine/cpu.js'
+const replayInputs = new Set(['docs/engine/branches.js', 'docs/engine/microscope.js'])
 const verified = new Map()
 for (const name of ['omission', 'transfer', 'routing']) {
   const raw = JSON.parse(await readFile('results/' + name + '.json', 'utf8'))
@@ -38,7 +39,11 @@ for (const name of ['omission', 'transfer', 'routing']) {
       const original = execFileSync('git', ['show', v3.measuredCommit + ':' + path], { maxBuffer: 32*1024*1024 })
       verified.set(path, sha(original))
       if (path === kernel) v3.cpu = sha(original)
-      else assert.equal(sha(await readFile(path)), sha(original), path)
+      else if (replayInputs.has(path)) {
+        assert.equal(sha(await readFile(path)), files[path].current, path)
+        v3.replay ??= {}
+        v3.replay[path] = sha(original)
+      } else assert.equal(sha(await readFile(path)), sha(original), path)
     }
     assert.equal(verified.get(path), measured, path)
   }

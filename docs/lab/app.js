@@ -1,3 +1,5 @@
+import { checkpointText, numericView, keyGuide, focusIdentity, recoverFocus, toolbarMove } from './access.js'
+import { openDecision, available } from './decision-view.js'
 import { openPath } from './path-view.js'
 import { measuredIndex, effectMode } from './head-chart.js'
 import { publicMode } from './donor.js'
@@ -35,7 +37,7 @@ let chartAt, playback, noticeTimer, readId = 0, reading = false, queued = null, 
 const results = { answers:{seed:70004,checkpoint:160}, answersFirst:false, group: 'heads', seed: 29, comparator: 'fresh', full: false }
 let selectedStudyHead = null, leaveAdapters, draftForm, draftScroll = 0
 let selecting = false, traceRequest = null
-let pendingPath = null
+let pendingPath = null, pendingDecision = null
 let movie, returnMovie, lens, fieldShown = 'prompt', playTimer, jumpOnLoad, returnTo
 let studyClient, importing, revision = 0, saving = false
 const study = { local: [], extra: [], prior: [], busy: false, kept: false, options: null, imported: false }
@@ -45,6 +47,65 @@ const attrNum = (form, key) => Number(form.get(key))
 const parentStep = () => data.timeline.base + pos
 const clamp = n => Math.max(-data.timeline.base, Math.min(data.timeline.end, n))
 const quiet = () => { $('#alert').hidden = true }
+
+// Announce a settled checkpoint. Streaming every frame would drown out
+// navigation, especially on the live CPU training path.
+function snapshot() {
+  if(!lens || busy || page!=='lab')return
+  const {side}=lens
+  if(movie) {
+    const {a,b,step}=movie.frames[movie.index]
+    return {step,side,shared:step<=movie.config.warmup,lens,vocab:movie.vocab,
+      spec:movie.config.spec,prompt:movie.config.prompt,source:'Recording',
+      probe:side==='B'&&b?b:a,other:side==='B'?a:b}
+  }
+  if(!data || !items || hidden)return
+  const step=parentStep()
+  const shared=pos<=0
+  return {step,side,shared,lens,vocab:data.vocab,spec:data.config.spec,prompt,
+    source:({recorded:'Recording',restored:'Recovered experiment',live:'Live run'})[data.source],
+    first:!shared && pos===p()?.first && prompt===fixed(),
+    probe:items[side].before,other:items[side==='B'?'A':'B'].before}
+}
+
+let settleTimer, afterDraw=false
+function settled() {
+  clearTimeout(settleTimer)
+  if(busy || playing || movie?.running || movie?.waiting || dialog.open)return
+  settleTimer=setTimeout(()=>{
+    if(busy || playing || movie?.running || movie?.waiting || dialog.open || reading)return
+    const frame=snapshot()
+    if(!frame?.probe)return
+    const line=$('#checkpoint-status')
+    let summary=checkpointText(frame)
+    const edited=!movie && intervention && items?.[frame.side].after
+    if(edited)summary+=' After edit, '+checkpointText({...frame,first:false,source:null,probe:edited})
+    if(line.textContent!==summary)line.textContent=summary
+    const slider=$('#quick-scrub')
+    if(slider)slider.setAttribute('aria-valuetext',summary)
+  },150)
+}
+
+function focusFirst(...targets) {
+  for(const key of targets) {
+    const target=$(key)
+    if(target && target.getClientRects().length && !target.disabled){
+      target.focus({preventScroll:true})
+      if(target.matches(':focus-visible'))target.scrollIntoView({block:'nearest',inline:'nearest'})
+      return
+    }
+  }
+}
+
+function visitControls() {
+  focusFirst('.quick-time button:not(:disabled)','#film-scrub','#scrub','#top')
+}
+
+function focusAfterDraw() {
+  if(afterDraw && !dialog.open && document.activeElement===document.body)
+    focusFirst('.time-note [data-action=decide]', '#new-history', '[data-action=numbers]', '#scrub')
+  afterDraw=false
+}
 
 function notice(text) {
   clearTimeout(noticeTimer)
@@ -78,6 +139,11 @@ function show(title, html) {
 }
 
 function progress(event) {
+  if(event.type==='decision-progress'){
+    const bar=document.getElementById('decision-progress-'+event.key)
+    if(bar){bar.max=event.total;bar.value=event.updates}
+    return
+  }
   if (event.type==='scan') {
     const count=$('#scan-'+event.key)
     if(count) count.textContent=event.count
@@ -127,7 +193,7 @@ function chrome() {
 }
 
 function clearLens() {
-  pendingPath=null
+  pendingPath=pendingDecision=null
   lens = makeLens(data.config.spec)
   fieldShown = 'prompt'
   intervention = null
@@ -235,7 +301,7 @@ async function load(read, recorded = false) {
     if (importing === ticket) {
       importing = null
       loading = false
-      dialog.close()
+      if(!ticket.recorded && $('#verification'))dialog.close()
       chrome()
       if(ticket.openStudy && data && !busy && ticket.worker===client && page==='lab') navigate('study').catch(handle)
     }
@@ -255,7 +321,12 @@ function cancelImport(silent = false) {
 }
 
 function paintMovie(scrub = false) {
-  if (movie) stepMovie(movie, lens, fieldShown, scrub)
+  if (movie) {
+    const identity=focusIdentity(pageRoot)
+    stepMovie(movie, lens, fieldShown, scrub)
+    recoverFocus(pageRoot,identity)
+    settled()
+  }
 }
 
 async function openRecording(key = 'copy', link) {
@@ -334,12 +405,14 @@ function enterStep(step, guess) {
     if (jump.effect?.startsWith('mute/')) lens.position=intervention.position
   }
   pendingPath=jump?.path??null
+  pendingDecision=jump?.change??null
   pos = clamp(step - data.timeline.base)
   if (jump?.step!=null) { fieldShown='prompt'; showHeadTest() }
   if(jump?.slot!=null) {
     lens.view='training'
     traceRequest={slot:jump.slot,step}
   }
+  afterDraw=keepLens || !!jump
   display()
 }
 
@@ -395,7 +468,7 @@ window.addEventListener('hashchange', event => {
   if(!destination && !link)return
   // Read-only result sheets may yield to a link. Leave a form in progress
   // intact and keep the address consistent with the open document.
-  if(dialog.open && dialog.querySelector('#repair')) dialog.close()
+  if(dialog.open && dialog.querySelector('#repair, #decision .trial-result')) dialog.close()
   if(dialog.open && dialog.querySelector('#teaching') && !dialog.querySelector('.omit-form'))dialog.close()
   const setAddress = url => {
     if (location.protocol !== 'file:') window.history.replaceState(null, '', url)
@@ -463,6 +536,7 @@ async function train(type, options = {}) {
   readId++
   quiet()
   chrome()
+  $('#bar [data-action=pause]')?.focus({preventScroll:true})
   pageRoot.innerHTML = '<h1>Preparing training</h1><p role="status">Checking the model and backend…</p>' +
     button('pause', 'Pause', 'pause', 'secondary')
   try {
@@ -475,6 +549,7 @@ async function train(type, options = {}) {
       traceRequest={step,slot,hash}
       lens.side='B'
     }
+    afterDraw=true
     resetView(value, 'trained', type === 'step' || options.single ? value.timeline.end : null)
     if (value.match !== undefined) {
       const line = value.match ? 'CPU reproduction matches every recorded state.' + (value.exact ? '' : ' Compare the numbers in Run details.') : 'Reproduction differs from the recording. Check replay on the original runtime.'
@@ -532,6 +607,7 @@ function openSample(side,index,column,focus=false) {
 
 function refreshTop() {
   if (!$('#top') || hidden) return
+  const identity=focusIdentity($('#top'))
   lens.playing=playing
   const quick=$('[data-action="quickPlay"]')
   if(quick) {
@@ -548,6 +624,7 @@ function refreshTop() {
   chrome()
   preparePlot()
   updateMap()
+  recoverFocus($('#top'),identity,'#scrub')
 }
 
 function display() {
@@ -570,6 +647,7 @@ function temperatureCheck() {
 
 function paint() {
   if (items && $('#inspector')) {
+    const identity=focusIdentity(pageRoot)
     lens.playing=playing
     if ($('#labScope')) {
       render($('#labScope'),customStage(data,pos,lens,items,prompt,intervention,false))
@@ -589,6 +667,14 @@ function paint() {
       returnTo = null
     }
     $('#inspector').removeAttribute('aria-busy')
+    recoverFocus(pageRoot,identity,'.analysis')
+    focusAfterDraw()
+    settled()
+    if (pendingDecision!=null) {
+      const step=pendingDecision
+      pendingDecision=null
+      if (!dialog.open) testUpdate(step).catch(handle)
+    }
     if (pendingPath) {
       const initial=pendingPath
       pendingPath=null
@@ -652,10 +738,11 @@ function go(index, scrub = false) {
     if (guided(data)) {
       const spare = document.createElement('div')
       spare.innerHTML = playbackBar(data, pos, false, false, fieldShown,lens,intervention)
-      for (const key of ['.spark', '.jumps', '.reel-head', '.pick-history']) {
+      for (const key of ['.spark', '.jumps', '.reel-head', '.pick-history', '.winner-lanes']) {
         $('#top ' + key)?.replaceWith(spare.querySelector(key))
       }
       const slider = $('#scrub')
+      slider.setAttribute('aria-valuetext',spare.querySelector('#scrub').getAttribute('aria-valuetext'))
       slider.style.setProperty('--amount', (100 * slider.value / Math.max(1, slider.max)) + '%')
     }
     const legend = $('#legend')
@@ -680,14 +767,14 @@ function stopPlayback() {
   playing = false
 }
 function togglePlayback() {
-  if (playing) { stopPlayback(); refreshTop(); return }
+  if (playing) { stopPlayback(); refreshTop(); settled(); return }
   if (pos === data.timeline.end) pos = -data.timeline.base
   playing = true
   refreshTop()
   read()
   playback = setInterval(() => {
     if (reading) return
-    if (pos >= data.timeline.end) { stopPlayback(); refreshTop() }
+    if (pos >= data.timeline.end) { stopPlayback(); refreshTop(); settled() }
     else go(pos + 1)
   }, 230)
 }
@@ -1078,7 +1165,58 @@ async function followSignal(initial=null) {
   await openPath({dialog,show,client,options,address,initial,vocab:data.vocab})
 }
 
+async function testUpdate(change=null) {
+  if(movie || busy || !items || !available(data,parentStep()))return notice('Choose a completed CPU update after the fork.')
+  const sourceUrl=(data.source==='recorded'||data.match) && !data.active && data.lesson && prompt===fixed() ?
+    publicBase():null
+  stopPlayback()
+  if(intervention) {
+    intervention=null
+    showHeadTest()
+    refreshTop()
+    await read()
+  }
+  await openDecision({dialog,show,client,data,sourceUrl,change,notify:notice,onError:handle,
+    options:{side:lens.side,step:parentStep(),prompt},
+    onKeep:next=>{
+      revision++
+      dirty=true
+      lens.side='B'
+      if(location.protocol!=='file:' && location.hash)window.history.replaceState(null,'',location.pathname+location.search)
+      resetView(next,'trained',next.timeline.end)
+      window.scrollTo(0,0)
+      $('#new-history')?.focus({preventScroll:true})
+    }})
+}
+
 const actions = {
+  toHistory: visitControls,
+  toInspector: () => focusFirst('.analysis','#inspector'),
+  keys: () => show('Keyboard controls',keyGuide),
+  numbers: () => {
+    const frame=snapshot()
+    if(frame?.probe)show('Numbers at step '+frame.step,numericView(frame))
+  },
+  parentPair: () => {
+    const parent=p()?.parent
+    if(parent)return selectPair(parent.pair,{step:parentStep(),side:parent.side})
+  },
+  changeStep: el => {
+    stopPlayback()
+    prompt=fixed()
+    lens.cell=lens.example=lens.position=null
+    actions.jump(el)
+  },
+  decide: () => testUpdate(),
+  inspectSplit: () => {
+    if(!movie)return
+    const step=movie.config.warmup+movie.score.first
+    movie.hidden=false
+    fieldShown='prompt'
+    lens.side='B'
+    finishMovie(step)
+    window.scrollTo(0,0)
+  },
   routing: () => followSignal(),
   teach: () => inspectTeaching(),
   single: () => train('reproduce',{lesson:movie?.key ?? data.lesson,guess:movie?movie.guess:data.guess,single:true}),
@@ -1391,8 +1529,11 @@ function reveal(guess) {
     Object.assign(movie, { guess, hidden: false, index: 0 })
     fieldShown='prompt'
     lens.side = 'B'
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finishMovie(movie.frames.at(-1).step)
-    return toggleMovie()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return finishMovie(pace.stop && movie.score.first ? movie.config.warmup+movie.score.first : movie.frames.at(-1).step)
+    toggleMovie()
+    focusFirst('.quick-time [data-action=quickPlay]','[data-action=filmPlay]')
+    return
   }
   data.guess = guess
   hidden = false
@@ -1405,8 +1546,17 @@ dialog.addEventListener('cancel', event => {
   if (loading) { event.preventDefault(); cancelImport() }
 })
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || !['ArrowLeft','ArrowRight'].includes(event.key) ||
+  if(event.defaultPrevented||toolbarMove(event))return
+  if (event.altKey || event.metaKey || event.ctrlKey || !['ArrowLeft','ArrowRight',' '].includes(event.key) ||
       event.target.closest('input,button,textarea,select,dialog,summary,a,[contenteditable]') || dialog.open || page !== 'lab' || busy || selecting) return
+  if(event.key===' '){
+    if(event.repeat || event.shiftKey || movie?.waiting)return
+    if(movie || (data && !hidden && !loading && data.timeline.A.length>1)) {
+      event.preventDefault()
+      movie?toggleMovie():togglePlayback()
+    }
+    return
+  }
   const dir = event.key === 'ArrowRight' ? 1 : -1
   if (movie && !movie.waiting) {
     event.preventDefault()
@@ -1466,6 +1616,13 @@ document.addEventListener('click', event => {
     return openHeadPoint(Number(strip.dataset.id),column,!event.detail)
   }
   if(event.target.closest('.head-grid')) return
+  const lane=event.target.closest('.winner-lanes:not(.progressive) .winner-strip')
+  if(lane && !movie && !busy) {
+    const box=lane.getBoundingClientRect()
+    const step=Math.min(Number(lane.dataset.extent), Math.max(0,Math.floor((Number(lane.dataset.extent)+1)*(event.clientX-box.left)/box.width)))
+    actions.historyStep({dataset:{side:lane.dataset.side,step}})
+    return
+  }
   const chart = event.target.closest('.spark')
   if (chart && !busy && !movie?.waiting) {
     const bounds = chart.getBoundingClientRect()
@@ -1488,7 +1645,7 @@ document.addEventListener('click', event => {
       return
     }
     if (['lab', 'new', 'study', 'files', 'guide','lora'].includes(key)) return navigate(key)
-    if (busy && !['pause','teach','confirmStop','stop','dismiss','close','aboutHeads','perspective','readModel','head','side','point','tempo','breakpoint','toggleScore','chartField'].includes(key)) return
+    if (busy && !['pause','teach','confirmStop','stop','dismiss','close','aboutHeads','perspective','readModel','toHistory','keys','head','side','point','tempo','breakpoint','toggleScore','chartField'].includes(key)) return
     if (el.closest('#inspector[aria-busy], #spotlight[aria-busy], #labScope[aria-busy]')) return
     if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
       stopPlayback()
@@ -1589,6 +1746,37 @@ document.addEventListener('input', ({ target }) => {
   if (target.closest('#new-form') && target.id!=='corpus') estimate()
 })
 
+async function selectPair(next,origin=null) {
+  if (selecting) return
+  stopPlayback()
+  selecting = true
+  pageRoot.inert = true
+  chrome()
+  const stamp = ++revision
+  const progress = document.createElement('div')
+  progress.className = 'switch-progress'
+  progress.innerHTML = '<span role="status">Checking the inherited steps…</span>' + button('cancelSwitch','Cancel switch','close','secondary')
+  pageRoot.before(progress)
+  try {
+    const value = await client.send('select', { pair: next })
+    if (stamp === revision && page === 'lab') {
+      const anchor=origin?origin.step-value.timeline.base:null
+      if(origin)lens.side=origin.side
+      resetView(value,origin?'trained':'selected',anchor)
+    }
+  } finally {
+    selecting = false
+    pageRoot.inert = false
+    progress.remove()
+    if (data && $('#pair')) $('#pair').value = String(data.active)
+    if(origin) {
+      window.scrollTo(0,0)
+      afterDraw=true
+    } else focusFirst('#pair')
+    chrome()
+  }
+}
+
 document.addEventListener('change', ({ target }) => {
   const changed = async () => {
     if (target.id==='replication-step') {
@@ -1615,29 +1803,7 @@ document.addEventListener('change', ({ target }) => {
       $('#patch-channel').replaceChildren(...channels(data.config.spec, target.value).map(([v, name]) => new Option(name, v)))
     }
     if (target.id === 'source') privateMode(true)
-    if (target.id === 'pair') {
-      if (selecting) return
-      stopPlayback()
-      selecting = true
-      pageRoot.inert = true
-      chrome()
-      const next = Number(target.value)
-      const stamp = ++revision
-      const progress = document.createElement('div')
-      progress.className = 'switch-progress'
-      progress.innerHTML = '<span role="status">Checking the inherited steps…</span>' + button('cancelSwitch','Cancel switch','close','secondary')
-      pageRoot.before(progress)
-      try {
-        const value = await client.send('select', { pair: next })
-        if (stamp === revision && page === 'lab') resetView(value, 'selected')
-      } finally {
-        selecting = false
-        pageRoot.inert = false
-        progress.remove()
-        if (data) target.value = String(data.active)
-        chrome()
-      }
-    }
+    if (target.id === 'pair') return selectPair(Number(target.value))
     if (target.id === 'contrast') {
       $('#comparison-evidence').innerHTML = contrast(report, target.value)
       $('#contrast').focus({ preventScroll: true })

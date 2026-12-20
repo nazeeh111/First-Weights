@@ -1,5 +1,5 @@
 import { bookmark } from './bookmark.js'
-import { Laboratory, newFormat, restoreRule } from './branches.js'
+import { Laboratory, newFormat, restoreRule, peakFor } from './branches.js'
 import { checkOrder, fingerprint, lastState, observe, sides, stride, validPrompt } from './experiment.js'
 import { engineVersion } from './model.js'
 import { effectiveRate, integer, limits, rate, requireThat } from './data.js'
@@ -8,6 +8,8 @@ import { sameRow, verifyTrack } from './verification.js'
 
 const format = 'first-weights/1'
 const studioFormat = 'first-weights/3'
+const replayFormat = 'first-weights/4'
+const once = body => body.config.treatment?.kind === 'once' || body.pairs.some(p => p.treatment?.kind === 'once')
 const studio = ({ config: { spec, treatment }, pairs }) =>
   spec.tuning !== undefined || spec.width > 32 || spec.layers > 2 || spec.context > 32 ||
   treatment?.kind === 'omit' || pairs.some(p => p.treatment?.kind === 'omit')
@@ -51,7 +53,7 @@ export async function save(exp, guess = null, view = null) {
   if (view) body.view = bookmark(exp, view)
   const digest = await sha256(JSON.stringify(body))
   const extended = body.view || exp.config.tests || exp.config.treatment || exp.pairs.some(p => p.treatment)
-  const text = JSON.stringify({ format: studio(body) ? studioFormat : extended ? newFormat : format, digest, body })
+  const text = JSON.stringify({ format: once(body) ? replayFormat : studio(body) ? studioFormat : extended ? newFormat : format, digest, body })
   requireThat(new TextEncoder().encode(text).length <= limits.archive, 'Archive size limit exceeded.')
   return text
 }
@@ -107,16 +109,16 @@ export async function recover(text, warn, { pinned, progress, onState } = {}) {
   requireThat(typeof text === 'string' && text.length <= limits.archive &&
     new TextEncoder().encode(text).length <= limits.archive, 'Use an experiment file up to 32 MiB.')
   const { format: type, body, digest } = JSON.parse(text)
-  requireThat([format, newFormat, studioFormat].includes(type) && body?.version === engineVersion, 'Unsupported experiment version.')
+  requireThat([format, newFormat, studioFormat, replayFormat].includes(type) && body?.version === engineVersion, 'Unsupported experiment version.')
   requireThat(await sha256(JSON.stringify(body)) === digest, 'Experiment checksum mismatch.')
   if (pinned) requireThat(digest === pinned, 'The recording differs from the released version.')
-  requireThat((type===studioFormat)===studio(body),'Experiment version and optimizer settings or interventions disagree.')
+  requireThat(Array.isArray(body.pairs) && body.pairs.length <= limits.pairs, 'Too many branches.')
+  requireThat((type===replayFormat)===once(body) && (type===replayFormat || (type===studioFormat)===studio(body)),'Experiment version and optimizer settings or interventions disagree.')
   requireThat(type !== format || (!body.view && !body.config.tests && !body.config.treatment && !body.pairs.some(p => p.treatment)),
     'A legacy file cannot specify additional training evidence.')
   const exp = new Laboratory(body.config, warn)
   const { engine, config } = exp
   requireThat(JSON.stringify(body.vocab) === JSON.stringify(engine.vocab), 'Vocabulary mismatch.')
-  requireThat(Array.isArray(body.pairs) && body.pairs.length <= limits.pairs, 'Too many branches.')
   requireThat([null, 'A', 'B', 'tie'].includes(body.guess), 'Invalid prediction.')
   exp.stem = readTrack(body.stem, engine, engine.start(), config.warmup, config.prompt)
   requireThat((exp.stem.rows.length === config.warmup + 1) === !!body.pairs.length, 'Bad shared prefix.')
@@ -188,12 +190,16 @@ export function metricsCSV(exp) {
     'validation_nats', 'correct', 'total', 'top_id', 'confidence', 'gradient_norm',
     'clip_scale', 'update_norm', 'offsets', 'state_hash']]
   const masked = exp.pairs.some(p => p.treatment?.kind === 'omit')
+  const changed = exp.pairs.some(p => p.treatment?.kind === 'once')
+  if (changed) rows[0].push('changed_update')
   if (masked) rows[0].push('omitted_example_1based','omitted_target_1based')
   function write(track, id, parent, side, rate, rule) {
-    for (const r of track.rows) {
+    for (const [i,r] of track.rows.entries()) {
       const u = r.update
-      rows.push([id, parent, side, r.step, u ? effectiveRate(rate,r.step,exp.engine.spec.tuning) : rate, r.backend, u?.loss, r.valid, r.correct, r.total, r.top,
+      rows.push([id, parent, side, r.step, u ? effectiveRate(peakFor(track,i,rate),r.step,exp.engine.spec.tuning) : rate, r.backend, u?.loss, r.valid, r.correct, r.total, r.top,
         r.confidence, u?.norm, u?.clip, u?.change, u?.offsets.join(' '), r.hash])
+      if (changed) rows.at(-1).push(rule?.kind === 'once' && side === 'B' && i === 1 ?
+        (rule.rate === undefined ? 'batch' : 'rate') : '')
       if (masked) {
         const omit = rule?.kind === 'omit' && side === 'B' && r === track.rows[1]
         rows.at(-1).push(omit ? rule.index+1 : '', omit ? rule.position+1 : '')

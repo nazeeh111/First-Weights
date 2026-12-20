@@ -1,6 +1,7 @@
 
+import { available } from './decision-view.js'
 import { headChart } from './head-chart.js'
-import { probabilityCurve, recentPicks, metrics } from './history.js'
+import { probabilityCurve, recentPicks, metrics, winners, stepLabel } from './history.js'
 import { trainingView } from './teaching.js'
 import { testStrip } from './learning-map.js'
 import { controls, quickTime } from './transport.js'
@@ -17,7 +18,7 @@ const copy = {
   title: 'Can it learn to copy?',
   lead: 'A transformer practices repeating patterns. Watch it learn what comes after BEACHBE.',
   wager: 'Which branch learns faster?',
-  why: 'After 128 steps, two copies train on the same letters at different learning rates.',
+  why: 'At step 128, we copy the model. Same letters, different learning rates.',
   judge: 'Lower average loss on unseen text wins.',
   labels: ['Smaller updates', 'Larger updates'],
   short: ['Rate 0.001', 'Rate 0.005']
@@ -67,14 +68,15 @@ export function stageTitle(key, actions, disabled = false) {
   const lesson = scenarios[key]
   return `<div class="stage-title">
     <div class="spread">${catalogue(key, disabled)}<div class="actions">${actions}</div></div>
-    <div class="stage-intro"><h1>${lesson.title}</h1><p>${key==='copy' ? 'The loop is <b>BEACH</b>. After <b>BEACHBE</b> comes <strong>A</strong>. Can a transformer work that out?' : lesson.lead}</p></div></div>`
+    <div class="stage-intro"><h1>${lesson.title}</h1><p>${key==='copy' ? 'The loop is <b>BEACH</b>. After <b>BEACHBE</b>, the next letter should be <strong>A</strong>.' : lesson.lead}</p></div></div>`
 }
 
 export function headButtons(spec, lens) {
-  return `<div class="head-buttons" role="group" aria-label="Attention head">${Array.from({ length: spec.layers }, (_, layer) =>
+  return `<div class="head-buttons" ${spec.heads*spec.layers>2?'role="toolbar" data-roving':'role="group"'} aria-label="Attention head">${Array.from({ length: spec.layers }, (_, layer) =>
     Array.from({ length: spec.heads }, (_, head) => button('head', 'L' + (layer + 1) + 'H' + (head + 1), null, '',
       'data-layer="' + layer + '" data-head="' + head + '" aria-label="Layer ' + (layer + 1) + ', head ' + (head + 1) +
-      '" aria-pressed="' + (lens.layer === layer && lens.head === head) + '"')).join('')).join('')}</div>`
+      '" aria-pressed="' + (lens.layer === layer && lens.head === head) + '"' +
+      (spec.heads*spec.layers>2 ? ' tabindex="'+(lens.layer===layer && lens.head===head?0:-1)+'"':'') )).join('')).join('')}</div>`
 }
 
 export function sideButtons(selected) {
@@ -104,12 +106,12 @@ function arcs(weights, ids, vocab, selected, enabled) {
   const label = weights.map((w, j) => (j + 1) + ' ' + token(vocab[ids[j]]) + ' ' + pct(w)).join(', ')
   return `<div class="arc-map" style="--n:${n};--compact:${Math.max(1, n / 7)}">
     <svg class="arches" viewBox="0 0 ${span} 120" preserveAspectRatio="none" role="img" aria-label="Attention at the last token. ${label}">${curves}</svg>
-    <div class="letters">${ids.map((id, j) => {
+    <div class="letters" ${n>=3?'role="toolbar" data-roving aria-label="Pin an attention input"':''}>${ids.map((id, j) => {
       const p = weights[j]
       const title = 'Position ' + (j + 1) + ' · ' + token(vocab[id]) + ' · ' + pct(p)
       const glyph = token(vocab[id])
       return `<button type="button" data-action="point" data-at="${j}" title="${title}" aria-label="${title}"
-       aria-pressed="${j === selected}" style="--mass:${Math.sqrt(p)}" class="letter ${j === strongest ? 'strongest' : ''} ${j === n - 1 ? 'query' : ''}" ${enabled ? '' : 'disabled'}>
+       aria-pressed="${j === selected}" ${n>=3?'tabindex="'+(j===selected?0:-1)+'"':''} style="--mass:${Math.sqrt(p)}" class="letter ${j === strongest ? 'strongest' : ''} ${j === n - 1 ? 'query' : ''}" ${enabled ? '' : 'disabled'}>
         <bdi class="${glyph.length > 1 ? 'long' : ''}">${glyph}</bdi><small>${p > 0 && p < .005 ? '&lt;1' : Math.round(100 * p)}%</small>
       </button>`
     }).join('')}</div></div>`
@@ -146,8 +148,8 @@ function topReadout(probe, vocab, old, target, test) {
 }
 
 function lensTabs(lens) {
-  return `<div class="lens-tabs" role="group" aria-label="Model view">${[['network','Network'],['arcs','Attention'],['atlas','Weights'],['training','Update']].map(([v,label]) =>
-    button('perspective',label,null,'',`data-view="${v}" aria-pressed="${v===(lens.view || 'network')}"`)).join('')}</div>`
+  return `<div class="lens-tabs" role="toolbar" data-roving aria-label="Model view">${[['network','Network'],['arcs','Attention'],['atlas','Weights'],['training','Update']].map(([v,label]) =>
+    button('perspective',label,null,'',`data-view="${v}" tabindex="${v===(lens.view || 'network')?0:-1}" aria-pressed="${v===(lens.view || 'network')}"`)).join('')}</div>`
 }
 
 function changedNetwork(before,after,edit,lens,vocab,ids) {
@@ -171,7 +173,7 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
   const { layer, head, side, position } = lens
   const ids = before.ids ?? [...prompt].slice(-spec.context).map(c => Math.max(0, vocab.indexOf(c)))
   const weights = Array.isArray(before.attention[0][0]) ? before.attention[layer][head] : before.attention[layer * spec.heads + head]
-  const selected = position ?? weights.indexOf(Math.max(...weights))
+  const selected = position != null && ids[position] != null ? position : weights.indexOf(Math.max(...weights))
   const pinned = position != null && ids[selected] != null
   const view = before.flow ? (lens.view || 'network') : 'arcs'
   const enabled = !(film || busy)
@@ -198,10 +200,11 @@ function signal({ key, spec, vocab, prompt, before, after, lens, step, shared, e
     view==='atlas'?'Select a matrix after pausing to inspect individual weights.':compare?changedNetwork(before,after,edit,lens,vocab,ids):strength
   const action=single && !teaching ? button('single','One live step','next','link') :
     before.stats.signal && (!film || teaching) ? button('teach',busy?'Pause & trace':'Trace update','target','link') : ''
-  return `<section class="signal ${shared?'shared':side}" data-panel="${view}">
+  return `<section class="signal ${shared?'shared':side}${busy||lens.playing?' moving':''}" aria-label="Inside the transformer" data-panel="${view}">
     <div class="signal-head">
       ${lensTabs(lens)}
       <span class="caption"><i></i>${after ? useEdit?'After edit':'Before edit' : busy ? 'Step '+step : who}</span>
+      ${!busy?button('numbers','Numbers','table','link read-numbers','aria-label="Numbers for this checkpoint"'):''}
       ${button('readModel', icon('info'),null,'icon-only','aria-label="How to read the network" title="How to read the network"')}
     </div>
     ${peek}
@@ -251,7 +254,7 @@ export function customStage(data, pos, lens, items, prompt, edit, busy) {
     <div class="manual-picks">${tracks.map((side,i)=>{
       const probe=i?b:a
       return button('side',chip(side)+'<bdi>'+token(vocab[probe.top])+'</bdi><code>'+pct(probe.probs[probe.top])+'</code>',null,'score '+side,
-        `data-side="${side}" aria-label="Inspect branch ${side}" aria-pressed="${side===lens.side}"`)
+        `data-side="${side}" aria-label="Inspect branch ${side}" aria-description="Predicts ${token(vocab[probe.top])} at ${pct(probe.probs[probe.top])}" aria-pressed="${side===lens.side}"`)
     }).join('')}</div>
     ${liveStats(before,vocab,step)}
   </section>`
@@ -276,12 +279,13 @@ export function describeEdit(e) {
 function wager(key, config) {
   const lesson = scenarios[key]
   return `<section class="wager-panel">
-    <div><h2>${lesson.wager}</h2><p>${lesson.why}</p></div>
+    <div><h2>${lesson.wager}</h2><p id="wager-rule">${lesson.why} ${lesson.judge}</p></div>
     <div class="guess-options">${tracks.map((s,i)=>button('guess'+s,chip(s)+
       '<span><b>'+lesson.labels[i]+'</b>'+(key==='copy'?'<code>'+config['rate'+s]+'</code>':'')+'</span>'+
-      icon('arrow'),null,'guess '+s,'aria-label="Pick '+s+', '+lesson.labels[i]+' and play recording"')).join('')}</div>
-    <div class="wager-bottom"><span class="small">Pick to replay</span>
-      ${button('reveal','Play recording','play','link')}</div>
+      icon('arrow'),null,'guess '+s,'aria-describedby="wager-rule" aria-label="Pick '+s+', '+lesson.labels[i]+(key==='copy'?', rate '+config['rate'+s]:'')+', and play recording"')).join('')}</div>
+    <div class="wager-bottom">
+      ${button('reveal','Play recording','play','link')}
+      ${button('inspectSplit','First disagreement','fork','link','aria-label="Jump to first disagreement"')}</div>
   </section>`
 }
 
@@ -289,7 +293,7 @@ export function scoreAt(readings, side, step) {
   return readings[side].points.findLast(p => p.step <= step)
 }
 
-function scorePanel({ key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed, observedTokens, canFollow }) {
+function scorePanel({ key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed, observedTokens, canFollow, canReplay }) {
   const shared = step <= config.warmup
   const line = scenarios[key]
   const chosen = lens.side
@@ -308,12 +312,16 @@ function scorePanel({ key, config, step, readings, lens, score, guess, end, busy
         const point = scoreAt(readings,s,step)
         const probe = j && b ? b : a
         const value = field => !point?.[field] ? '—' : point[field].correct+'<small>/'+point[field].total+'</small>'
+        const answer=field=>point?.[field]?point[field].correct+' of '+point[field].total:'unmeasured'
+        const details='Predicts '+token(vocab[probe.top])+' at '+pct(probe.probs[probe.top])+'. At step '+(point?.step??0)+', '+readings.label+' '+answer('main')+', '+readings.other+' '+answer('other')+'.'
         return button('side','<span>'+chip(s)+'<small>'+(key==='copy'?config['rate'+s]:line.short[j])+'</small></span><bdi>'+
           token(vocab[probe.top])+'</bdi><span>'+value('main')+'</span><span>'+value('other')+'</span>'+testStrip(point),
-          null,'score '+s,`data-side="${s}" aria-label="Inspect branch ${s}" aria-pressed="${s===chosen}"`)
+          null,'score '+s,`data-side="${s}" aria-label="Inspect branch ${s}" aria-description="${details}" aria-pressed="${s===chosen}"`)
       }).join('')}
     </div>
-    <div class="score-foot small">${canFollow?button('routing','Follow one signal','target','link'):((edited?'Original scores':'Answers')+' · step '+(selected?.step??0))}
+    <div class="score-foot small">
+      ${canReplay?button('decide','Replay one change','undo','link'):''}
+      ${canFollow?button('routing','Follow one signal','target','link'):canReplay?'':((edited?'Original scores':'Answers')+' · step '+(selected?.step??0))}
       ${film||busy ? '' :button('tests','See tests','target','link')}</div>
   </section>`
 }
@@ -388,7 +396,7 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
     <div class="preview-plot">
     <div class="timeline-box">
       ${timeline}
-      <input type="range" id="${film ? 'film-scrub' : 'scrub'}" aria-label="Training step" min="0" max="${limit}"
+      <input type="range" id="${film ? 'film-scrub' : 'scrub'}" aria-label="Training step" aria-valuetext="${showTrail?stepLabel(trail,vocab,step,config.warmup):'Step '+step+(hidden?', shared model':'')}" min="0" max="${limit}"
         step="${film ? readings.interval : 1}" value="${step}" style="--amount:${step * 100 / Math.max(1, limit)}%;width:${limit * 100 / Math.max(1, max)}%" ${busy ? 'disabled' : ''}>
       <span class="tick-left">0 <span>· Random weights</span></span><span class="tick-right">${hidden ? 'Fork · ' : ''}${max}</span>
     </div>
@@ -400,6 +408,7 @@ function reel({ config, trail, vocab, step, end, playing, readings, score, hidde
       <div class="fragments" aria-hidden="true">${Array.from({length:preview?.total ?? 0}, (_,i) => '<i' + (i < preview.correct ? ' class="filled"' : '') + '></i>').join('')}</div>
     </div>` : ''}
     </div>
+    ${byPrompt?winners(trail,vocab,step,config.warmup,max,lens.side,!!film||!!busy):''}
     ${headTest?.sites ?? ''}
     ${jumps.length ? '<div class="jumps">' + jumps.map(([n, label, action]) =>
       button(action || 'jump', label + ' <code>' + n + '</code>', null, '', 'data-step="' + n + '" aria-pressed="' + (step === n) + '"')).join('') + '</div>' : ''}
@@ -414,6 +423,7 @@ export function metadata({ config, params, elapsed, pairs, active, match, exact 
     <span>${num(params)} parameters</span><span>${s.layers} layers × ${s.heads} heads</span><span>Seed ${s.seed}</span>
     ${elapsed ? '<span>' + seconds(elapsed) + '</span>' : ''}
     ${match ? '<span class="pass">' + icon('check') + (exact ? ' Exact reproduction' : ' Training states match') + '</span>' : ''}
+    ${button('keys','Keyboard','keys','link')}
     ${film ? button('design', 'Experiment design', 'guide', 'link') : button('settings', 'Run details', 'controls', 'link')}
   </div>`
 }
@@ -426,7 +436,7 @@ export function filmView(movie, lens, field) {
   const before = lens.side==='B' && b ? b : a
   const panel = hidden ? wager(key,config) : scorePanel(args)
   return (hidden?'':quickTime({step,end,finish:end,playing:running,film:true,interval:readings.interval}))+`<div class="deck ${hidden?'opening':'watching'}">
-    ${signal({ ...args, spec: config.spec, prompt: config.prompt, before, shared: !b,
+    ${signal({ ...args, spec: config.spec, prompt: config.prompt, before, shared: !b, lens:{...lens,playing:running},
       target:expectedFor(key,config.prompt),panel })}
   </div>${!hidden?liveStats(before,vocab,step):''}${reel(args)}${metadata(movie,true)}`
 }
@@ -443,21 +453,24 @@ function checkpointStory(data, step, prompt, edit, items) {
   const { timeline, lesson, vocab, config, readings } = data
   if (prompt !== config.prompt) return ''
   const first = timeline.verdict?.first
-  const heading = (label, message, action = '') => `<div class="time-note">
+  const heading = (label, message, action = '') => `<div class="time-note" tabindex="-1">
     <span class="caption">${label}</span><p>${message}</p><div class="actions">${action}</div></div>`
   if (first && timeline.base + first === step) {
     const from = token(vocab[timeline.A[step-1].top])
     const a = token(vocab[items.A.before.top]), b = token(vocab[items.B.before.top])
-    const same = `One step ago both chose <bdi>${from}</bdi>. Now A picks <bdi>“${a}”</bdi> and B picks <bdi>“${b}”</bdi>.`
+    const same = `Both picked <bdi>“${from}”</bdi> at ${step-1}. Now A picks <bdi>“${a}”</bdi> and B picks <bdi>“${b}”</bdi>.`
+    const replay=available(data,step)?button('decide','Replay one change','undo','primary'):''
     if (lesson === 'copy' && items.A.row.backend === 'cpu' && config.rateA !== config.rateB) {
       const effect = edit?.kind === 'rate'
       const description = effect ? ` With this update’s rates exchanged, A picks <bdi>“${token(vocab[items.A.after.top])}”</bdi> and B picks <bdi>“${token(vocab[items.B.after.top])}”</bdi>.` :
-        ' Try exchanging the rates for this update alone.'
-      return heading('First disagreement', same + description,
-        button(effect ? 'undo' : 'exchange', effect ? 'Restore rates' : 'Exchange rates', 'undo', 'secondary') +
+        ' Both miss the target.'
+      const correct=expectedFor(lesson,prompt)?.answer
+      const misses=correct && ![items.A.before.top,items.B.before.top].some(id=>vocab[id]===correct)
+      return heading('First disagreement', same + (misses||effect?description:''),
+        (effect?'':replay) + button(effect ? 'undo' : 'exchange', effect ? 'Restore rates' : 'Exchange rates', 'undo', 'secondary') +
         button('isolate', 'Explain B’s update', 'arrow', 'link'))
     }
-    return heading('First disagreement',same,button('prev','Last agreement','prev','link'))
+    return heading('First disagreement',same,replay+button('prev','Last agreement','prev','link'))
   }
   const onset = readings.B.onset
   if (lesson === 'copy' && step === firstHit(data)) {
@@ -485,11 +498,13 @@ export function stageBody(data, pos, lens, items, prompt, edit, busy) {
   if (!a) return '<div class="deck placeholder"><p role="status">Reading this checkpoint…</p></div>'
   const after = items?.[lens.side].after
   const canFollow = !busy && data.canTestHeads && prompt==='BEACHBE' && (!edit || (edit.layer===0 && edit.position<6 && edit.value===0 && edit.stage==='head' && edit.channel==null))
-  const args = { key, config, readings, lens, step, a, b, vocab, guess, elapsed, busy, canFollow, observedTokens:data.observedTokens, edited: !!edit, score: timeline.verdict,
+  const story=busy?'':checkpointStory(data,step,prompt,edit,items)
+  const canReplay=!busy && available(data,step) && !story.includes('data-action="decide"')
+  const args = { key, config, readings, lens, step, a, b, vocab, guess, elapsed, busy, canFollow,canReplay, observedTokens:data.observedTokens, edited: !!edit, score: timeline.verdict,
     end: config.warmup + config.updates }
   const before = lens.side === 'A' || !b ? a : b
   return quickTime({step,end:timeline.base+timeline.end,finish:args.end,playing:!!lens.playing,busy})+
-    `<div class="deck">${signal({ ...args, spec: config.spec, prompt, before, after, shared: pos <= 0, edit,
+    `<div class="checkpoint-line">${story}</div><div class="deck">${signal({ ...args, spec: config.spec, prompt, before, after, shared: pos <= 0, edit,
     target:expectedFor(key,prompt),panel:scorePanel(args) })}
-    </div>${busy ? liveStats(before,vocab,step) : checkpointStory(data,step,prompt,edit,items)}`
+    </div>${busy ? liveStats(before,vocab,step) : ''}`
 }

@@ -41,12 +41,12 @@ export function recentPicks(trail,vocab,step,fork,canSeek) {
       const changed=at>0 && id!==trail[side][at-1][0]
       const cls='pick-tile'+(hit?' hit':'')+(changed?' switched':'')
       return canSeek?button('historyStep',token(vocab[id]),null,cls,
-        `data-step="${at}" data-side="${side}" title="${title}" aria-label="${title}"`):
+        `tabindex="${at===step || step-from<2?0:-1}" data-step="${at}" data-side="${side}" title="${title}" aria-label="${title}"`):
         `<span class="${cls}" title="${title}">${token(vocab[id])}</span>`
     })
     return `<div class="pick-row-history ${step<=fork?'shared':side}">
       <span>${label}</span><code>${pct(trail[side][step][1])}</code>
-      <div>${'<i></i>'.repeat(n-cards.length)}${cards.join('')}</div></div>`
+      <div ${canSeek && cards.length>=3?'role="toolbar" data-roving aria-label="Recent predictions on '+label+'"':''}>${'<i></i>'.repeat(n-cards.length)}${cards.join('')}</div></div>`
   }).join('')
   return `<div class="pick-history">
     <div class="spread"><span>After ${fullPrompt(trail.prompt)} · P(${answer})</span><span>Last picks · ${from}–${step}</span></div>
@@ -57,6 +57,67 @@ export function recentPicks(trail,vocab,step,fork,canSeek) {
 export function metrics(readings,active,answer,canTestHeads = false) {
   const fields=[['prompt','P('+answer+')'],['main',readings.label],['other',readings.other]]
   if (canTestHeads) fields.push(['heads','Head test'])
-  return `<div class="curve-switch" role="group" aria-label="Training chart">${fields.map(([id,label])=>
-    button('chartField',esc(label),null,'',`data-field="${id}" aria-pressed="${id===active}" title="${id==='heads'?'Test one head at a time on saved checkpoints':id==='prompt'?'Target probability at every step':'Accuracy on sampled tests'}"`)).join('')}</div>`
+  return `<div class="curve-switch" role="toolbar" data-roving aria-label="Training chart">${fields.map(([id,label])=>
+    button('chartField',esc(label),null,'',`data-field="${id}" tabindex="${id===active?0:-1}" aria-pressed="${id===active}" title="${id==='heads'?'Test one head at a time on saved checkpoints':id==='prompt'?'Target probability at every step':'Accuracy on sampled tests'}"`)).join('')}</div>`
+}
+
+// Collapse runs of the same winner without subsampling. Intervals are
+// inclusive. A one-update reversal must survive a full-width rendering.
+export function winnerRuns(series, end, fork) {
+  const runs=[]
+  for(let i=0;i<=end;i++) {
+    const id=series[i][0]
+    const last=runs.at(-1)
+    if(i===fork+1 || last?.id!==id) runs.push({id,from:i,to:i})
+    else last.to=i
+  }
+  return runs
+}
+
+export function changedAt(series,step,direction) {
+  const id=series[step][0]
+  for(let i=step+direction;i>=0 && i<series.length;i+=direction) {
+    if(series[i][0]!==id)return i
+  }
+  return null
+}
+
+export function stepLabel(trail,vocab,step,fork) {
+  const answer=token(vocab[trail.target])
+  const prediction=s=>{
+    const [id,p]=trail[s][step]
+    return 'predicts '+token(vocab[id])+', P('+answer+') '+pct(p)
+  }
+  return 'Step '+step+'. '+(step<=fork?'Shared model '+prediction('A'):
+    'Branch A '+prediction('A')+'. Branch B '+prediction('B'))
+}
+
+export function winners(trail,vocab,step,fork,max,side,limited) {
+  const limit=limited ? step : Math.min(max,trail.B.length-1)
+  const lanes=limit<=fork?['A']:colors
+  const series=trail[side]
+  const next=limited?null:changedAt(series,step,1)
+  const prev=limited?null:changedAt(series,step,-1)
+  const row=s=>{
+    const name=limit<=fork?'Shared':s
+    const marks=winnerRuns(trail[s],limit,fork).map(({id,from,to})=>{
+      const length=to-from+1
+      const share=100*length/(max+1)
+      const correct=id===trail.target
+      const symbol=token(vocab[id])
+      const title=name+' · '+(from===to?'step '+from:'steps '+from+'–'+to)+' · '+symbol+(correct?' · on target':'')
+      return `<i class="${from<=fork?'stem ':''}${correct?'hit':''}" style="width:${share}%" title="${title}">${share>=3?symbol:''}</i>`
+    }).join('')
+    return `<div class="winner-row ${s}">
+      <span>${name}</span>
+      <div class="winner-strip" data-side="${s}" data-extent="${max}" aria-hidden="true">${marks}
+        <em style="left:${100*(step+.5)/(max+1)}%"></em></div>
+      <bdi>${token(vocab[trail[s][step][0]])}</bdi></div>`
+  }
+  const skip=(to,dir,label)=>button('changeStep',label,dir,'link','data-step="'+to+'" aria-label="'+label+' on branch '+side+'" '+(to==null?'disabled':''))
+  return `<section class="winner-lanes${limited?' progressive':''}" aria-label="Top prediction at every update">
+    <div class="winner-guide"><span>Top picks · <bdi>${token(vocab[trail.target])}</bdi> is the target</span>
+      ${limited?'':'<div>'+skip(prev,'prev','Previous change')+skip(next,'next','Next change')+'</div>'}</div>
+    ${lanes.map(row).join('')}
+    <span class="sr-only">${stepLabel(trail,vocab,step,fork)}</span></section>`
 }

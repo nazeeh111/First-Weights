@@ -10,7 +10,7 @@ const condition=({row,value})=>row?(value?'both':'row'):(value?'value':'neither'
 function output(p,vocab,target,label,cls) {
   return `<div class="repair-output ${cls}"><span>${label}</span><strong>${pct(p.p)}</strong>
     <i><b style="width:${100*p.p}%"></b></i>
-    <small>Top pick · <bdi>${token(vocab[p.top])}</bdi>${p.top===target?' ✓':''}</small></div>`
+    <small>Top pick · <bdi>${token(vocab[p.top])}</bdi>${p.top===target?icon('check')+'<span class="sr-only"> Correct</span>':''}</small></div>`
 }
 
 function reproduction(state,seed) {

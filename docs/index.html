@@ -16,11 +16,15 @@
   <link rel="stylesheet" href="lab/style.css">
   <link rel="stylesheet" href="lab/laboratory.css">
   <link rel="stylesheet" href="lab/studio.css">
+  <link rel="stylesheet" href="lab/decisions.css">
   <link rel="preload" href="assets/PublicSans.ttf" as="font" type="font/ttf" crossorigin>
   <title>First Weights · Transformer lab</title>
 </head>
 <body>
   <a class="skip" href="#screen">Skip to experiment</a>
+  <button type="button" class="skip" data-action="toHistory">Skip to training controls</button>
+  <button type="button" class="skip" data-action="toInspector">Skip to the inspector</button>
+  <div id="checkpoint-status" class="sr-only" role="status" aria-atomic="true"></div>
   <div id="shell">
     <header id="bar"><strong>First Weights</strong></header>
     <div id="alert" role="alert" hidden></div>

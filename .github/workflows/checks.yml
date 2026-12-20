@@ -68,9 +68,9 @@ jobs:
         run: |
           python3 scripts/bundle.py
           cmp work/first-weights.html work/release-v*/first-weights-*.html
-      - name: Exercise the browser UI in a temporary profile
+      - name: Exercise the browser UI and check accessibility in a temporary profile
         if: ${{ !cancelled() }}
-        run: node scripts/workflow.mjs
+        run: node scripts/workflow.mjs --axe
       - name: Verify the local site and its content types
         run: node scripts/check-pages.mjs --local
       - name: Compare the published files with the tested checkout

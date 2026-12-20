@@ -1,3 +1,4 @@
+import { available } from './decision-view.js'
 import { controls } from './transport.js'
 import { button, iconButton, icon, fmt, num, signed, pct, seconds, esc, chip, fullPrompt,
   choices, token, select, number, field } from './ui.js'
@@ -92,6 +93,7 @@ export function livePanel(data, busy, pos, metric, playing) {
   const { base, end, verdict: v, A, B } = data.timeline
   const p = data.pairs[data.active], at = base + pos
   const [title, message] = verdict(data, busy)
+  const changed=p?.treatment==='once'
   const done = data.done
   const probes = data.readings
   const challenge = probes && ['main','other'].includes(metric)
@@ -108,9 +110,14 @@ export function livePanel(data, busy, pos, metric, playing) {
     }
     return metric === 'confidence' ? pct(s[at].confidence) : fmt(s[at].valid)
   }
-  return `<div class="intro spread">
+  return `${changed?`<div id="new-history" role="region" aria-label="Alternative history" tabindex="-1">
+    <strong>Changed one ${data.treatment?.rate==null?'batch':'learning rate'} at step ${p.base+1}</strong>
+    <p>A repeats the original branch ${p.parent?.side??'history'}. B changes only the first update. Both use the same recipe after it.</p>
+    ${p.parent&&!busy?button('parentPair','Return to parent','undo','secondary'):''}</div>`:''}
+    <div class="intro spread">
     <div><span class="phone-source">${data.source === 'recorded' ? 'Recorded' : data.source === 'restored' ? 'Restored' : 'Live run'} · ${data.backend === 'cpu' ? 'CPU' : 'WebGPU'}</span><h1>${title}</h1><p>${message}</p></div>
     <div class="actions">
+      ${!busy && available(data,at)?button('decide','Replay one change','undo','secondary'):''}
       ${busy ? controls(false,true,true,v?.first) :
         !done ? button('step', 'One step', 'next', 'secondary') + (p?button('fork','Fork here','fork','secondary'):'') :
           data.source === 'recorded' ? button('fork', 'Fork here', 'fork', 'secondary') : ''}
@@ -143,14 +150,14 @@ export function livePanel(data, busy, pos, metric, playing) {
 export function viewer(data, hidden, pos, metric, playing, busy, lens, field, edit) {
   if (guided(data)) return `${stageTitle(data.lesson, busy ? '' : stageActions(data), busy)}
     <div id="spotlight">${stageBody(data, pos, lens, null, data.config.prompt, null, busy)}</div>
-    <div id="top">${playbackBar(data, pos, playing, busy, field, lens, edit)}</div>
+    <div id="top" tabindex="-1">${playbackBar(data, pos, playing, busy, field, lens, edit)}</div>
     <div id="compare-meta">${busy ? '' : metadata(data)}</div>
     <div id="map-area"></div>
-    <div id="inspector">${busy ? '<p>Pause to inspect weights or save the run.</p>' : '<p role="status">Restoring this step…</p>'}</div>`
+    <div id="inspector" tabindex="-1">${busy ? '<p>Pause to inspect weights or save the run.</p>' : '<p role="status">Restoring this step…</p>'}</div>`
 
   const p = data.pairs[data.active]
   return `<div class="legacy-top spread">${data.source === 'recorded' ? catalogue(data.lesson, busy) :
-    '<h2>' + esc(data.config.title) + '</h2>' + button('lessons','Recordings','lab','link', busy ? 'disabled' : '')}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div>${hidden?'':'<div id="labScope">'+customStage(data,pos,lens,null,p?.prompt ?? data.config.prompt,null,busy)+'</div>'}<div id="top">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
+    '<h2>' + esc(data.config.title) + '</h2>' + button('lessons','Recordings','lab','link', busy ? 'disabled' : '')}${!hidden && data.source === 'recorded' ? button('share', 'Share', 'share', 'link') : ''}</div>${hidden?'':'<div id="labScope">'+customStage(data,pos,lens,null,p?.prompt ?? data.config.prompt,null,busy)+'</div>'}<div id="top" tabindex="-1">${hidden ? wager(data) : livePanel(data, busy, pos, metric, playing)}</div>
     ${data.edits?.length ? `<p class="edit-warning">Branch${data.edits.length === 1 ? '' : 'es'} ${data.edits.join(' and ')} inherited edited training data. Test and validation prompts may now have appeared in training.</p>` : ''}
     ${data.readings?.id === 'clock' ? `<p class="task-line">Add on a five-hour clock. Compare the 15 practiced sums with the 10 ${data.edits?.length ? 'probe' : 'held-out'} sums. A lower loss over the whole text can still hide wrong answers. ${button('tests','Inspect sums','target','link',busy ? 'disabled' : '')}</p>` : ''}
     <div id="comparison" class="meta">
@@ -162,10 +169,10 @@ export function viewer(data, hidden, pos, metric, playing, busy, lens, field, ed
       ${stat('Data', data.builtIn ? 'Color sentences' : data.readings?.id === 'clock' ? 'Clock sums' : data.lesson === 'copy' ? 'Loops' : 'Local text')}
       ${p && !hidden ? stat('Fork', 'Step ' + p.base) : ''}
       ${!hidden && data.elapsed ? stat('Training', seconds(data.elapsed)) : ''}
-      ${button('settings', 'Run details', 'controls', 'link')}
+      ${button('settings', 'Run details', 'controls', 'link')}${button('keys','Keyboard','keys','link')}
     </div>
     ${hidden ? '' : '<div id="map-area"></div>'}
-    <div id="inspector">${busy ? '<p>Training continues in a worker. Pause to inspect a checkpoint.</p>' :
+    <div id="inspector" tabindex="-1">${busy ? '<p>Training continues in a worker. Pause to inspect a checkpoint.</p>' :
       '<p role="status">Reading the selected weights…</p>'}</div>`
 }
 
@@ -247,7 +254,8 @@ export function inspector(data, items, options) {
   const sides = ['A', 'B']
   const focus = items[lens.side]
   const lesson = guided(data)
-  const comparison = pair?.treatment === 'omit' ? 'B ignored one target on the first update. Both branches saw the same text.' :
+  const comparison = pair?.treatment === 'once' ? 'B changed one '+(data.treatment?.rate==null?'batch':'rate')+' at step '+(pair.base+1)+'. The remaining recipe matched A.' :
+    pair?.treatment === 'omit' ? 'B ignored one target on the first update. Both branches saw the same text.' :
     pair?.treatment === 'example' ? 'One training example changed on B at the first update.' :
     pair?.treatment ? 'Only the training text changed between branches.' :
       pair?.rateA === pair?.rateB ? 'Both learning rates are equal.' : 'Only the learning rate changed between branches.'
@@ -287,7 +295,7 @@ export function inspector(data, items, options) {
     <button class="primary">Generate both</button>${button('compare', 'Find first difference', 'target', 'secondary')}</form>
     <div id="generated" role="status"></div>`
   const previous = atFirst && pos > 0 ? data.vocab[timeline.A[step - 1].top] : null
-  return `${lesson ? causalPanel(data, items, lens, step, intervention) : ''}<section class="analysis">
+  return `${lesson ? causalPanel(data, items, lens, step, intervention) : ''}<section class="analysis" tabindex="-1" aria-label="Inspect this checkpoint">
       <div class="spread"><h2>${status} · step ${step}</h2>
       ${atFirst ? button('prev', 'Last agreement', 'prev', 'link') : ''}</div>
       <div class="readout">

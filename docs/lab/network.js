@@ -7,17 +7,20 @@ import { layout } from '../engine/graph.js'
 function links(matrix, n, selected) {
   const x = i => (i + 0.5)*100
   const paths = []
+  const pinned = selected != null && selected >= 0 && selected < n
   for (let q = 0; q < n; q++) {
     for (let k = 0; k <= q; k++) {
       const p = matrix[q*(q+1)/2+k]
       const focus = q === n-1
       const marked = selected === k
       const path = `M${x(k)},0 C${x(k)},56 ${x(q)},44 ${x(q)},100`
-      const opacity = (marked ? .52 : focus ? .27 : .095) + Math.sqrt(p)*(marked ? .48 : focus ? .73 : .53)
-      const line = .45 + (focus ? 7.7 : 3.9)*Math.pow(p,.8)
+      // Focus the readout, retaining quieter context paths until one input
+      // is pinned. Width is linear in attention, with a hairline floor.
+      const opacity = marked ? .6+.4*p : pinned ? (focus ? .16 : .04) : focus ? .28+.72*Math.sqrt(p) : .035+.12*Math.sqrt(p)
+      const line = .5 + (focus || marked ? 9 : 3)*p
       paths.push(`<g opacity="${fmt(opacity)}" class="${focus ? 'query-path' : ''} ${marked ? 'pinned-path' : ''}">
         <path d="${path}" stroke-width="${fmt(line,2)}"/>
-        ${(focus || marked) && p > .025 ? `<path d="${path}" class="carrier" pathLength="100" stroke-width="${fmt(Math.min(2.5,line),2)}"
+        ${(pinned ? marked : focus) && p > .075 ? `<path d="${path}" class="carrier" pathLength="100" stroke-width="${fmt(Math.min(2.5,line),2)}"
           style="--delay:${fmt(-(1+k*.163+q*.337),2)}s"/>` : ''}
       </g>`)
     }
@@ -26,17 +29,35 @@ function links(matrix, n, selected) {
 }
 
 // Each colored cell is a signed, quantized value, never a random texture.
-function canvas(raster, label, offset = null) {
+function canvas(raster, label, offset = null, bars = false) {
   const { w, h, pixels } = raster
-  return `<canvas data-map="${pixels}" data-row="${offset ?? -1}" width="${w}" height="${offset == null ? h : 1}"
-    role="img" aria-label="${esc(label)}"></canvas>`
+  return `<canvas data-map="${pixels}" data-row="${offset ?? -1}" width="${bars?w*5:w}" height="${bars?49:offset == null ? h : 1}"
+    ${bars?'data-bars="'+w+'"':''} ${offset!=null?'aria-hidden="true"':'role="img" aria-label="'+esc(label)+'"'}></canvas>`
 }
 export function drawMaps(root) {
   for (const el of root.querySelectorAll('canvas[data-map]')) {
     const ctx = el.getContext('2d')
     if (!ctx) continue
     const pixels = atob(el.dataset.map)
-    const start = Math.max(0,Number(el.dataset.row))*el.width
+    const channels = Number(el.dataset.bars)
+    const start = Math.max(0,Number(el.dataset.row))*(channels||el.width)
+    if (channels) {
+      // The zero line and sign carry the same information without color.
+      // Scale once to the display encoding, never to each row's maximum.
+      const mid = (el.height-1)/2
+      ctx.fillStyle = '#11191f'
+      ctx.fillRect(0,0,el.width,el.height)
+      ctx.fillStyle = '#56646e'
+      ctx.fillRect(0,mid,el.width,1)
+      for (let j=0;j<channels;j++) {
+        const v=pixels.charCodeAt(start+j)-128
+        if(!v)continue
+        const h=Math.ceil(mid*Math.abs(v)/127)
+        ctx.fillStyle=v>=0?'#85ead2':'#ff9e79'
+        ctx.fillRect(j*5,v>=0?mid-h:mid+1,4,h)
+      }
+      continue
+    }
     const output = ctx.createImageData(el.width,el.height)
     const heat = el.height === 1 ? 1.4 : 1.1
     for (let i=0;i<el.width*el.height;i++) {
@@ -57,14 +78,14 @@ function headSelect(layer, count, lens) {
   const letters = Array.from({length:count}, (_,head) => {
     const label = `Layer ${layer+1}, head ${head+1}`
     return button('head', String(head+1), null, chosen === head ? 'shown' : '',
-      `data-layer="${layer}" data-head="${head}" aria-label="${label}" title="${label}" aria-pressed="${active && lens.head===head}"`)
+      `data-layer="${layer}" data-head="${head}" aria-label="${label}" title="${label}" aria-pressed="${active && lens.head===head}"${count>2?' tabindex="'+(chosen===head?0:-1)+'"':''}`)
   }).join('')
-  return `<div class="layer-name ${active?'current':''}"><span>Layer ${layer+1}</span><div role="group" aria-label="Heads on layer ${layer+1}">${letters}</div></div>`
+  return `<div class="layer-name ${active?'current':''}"><span>Layer ${layer+1}</span><div ${count>2?'role="toolbar" data-roving':'role="group"'} aria-label="Heads on layer ${layer+1}">${letters}</div></div>`
 }
 
 function peek(row, vocab, final) {
   const title = final ? 'Final prediction' : 'Intermediate estimate using the final vocabulary projection'
-  return `<div class="peek${final?' final':''}" title="${title}" aria-label="${title}"><bdi>${token(vocab[row.top])}</bdi><span>${pct(row.confidence)}</span></div>`
+  return `<div class="peek${final?' final':''}" title="${title}"><span class="sr-only">${title} </span><bdi>${token(vocab[row.top])}</bdi><span>${pct(row.confidence)}</span></div>`
 }
 
 export function network(probe, ids, vocab, lens, spec, enabled, edit) {
@@ -82,7 +103,7 @@ export function network(probe, ids, vocab, lens, spec, enabled, edit) {
       const flag = altered ? ' edit-site'+(edit.donor!=null?' swapped':'') : ''
       const name = (altered?'Head output edited here. ':'')+`${key}, position ${1+from+j}. Layer ${layer+1} head ${head+1}, attention ${pct(weight)}`
       return `<span class="strand-end${j===n-1?' last':''}${flag}" title="${name}">
-        ${canvas(row.stripe,'Layer '+(layer+1)+' activity at position '+(from+j+1),j)}
+        ${canvas(row.stripe,'Layer '+(layer+1)+' activity at position '+(from+j+1),j,true)}
       </span>`
     }).join('')
     return `<div class="stream-layer ${active?'focused':''}">
@@ -90,17 +111,30 @@ export function network(probe, ids, vocab, lens, spec, enabled, edit) {
       <div class="layer-mix">${links(weights,n,selected)}<div class="stream-nodes">${render}</div></div>
       ${peek(row,vocab,layer===spec.layers-1)}</div>`
   }).join('')
+  const weights = layers[lens.layer+1].matrices[lens.head].slice((n-1)*n/2)
+  const strongest = weights.indexOf(Math.max(...weights))
+  const head = 'L'+(lens.layer+1)+'H'+(lens.head+1)
+  const shares = Array.from(weights,(p,j)=>{
+    const label = p>0 && p<.005 ? '&lt;1%' : Math.round(100*p)+'%'
+    const strong = j===strongest ? ' peak' : ''
+    return `<span class="share${strong}" title="${head} · Position ${from+j+1} · ${pct(p)}">
+      <span>${label}</span><i style="width:${100*p}%"></i></span>`
+  }).join('')
   const inputs = ids.slice(from).map((id, j) => {
     const text = token(vocab[id])
-    const title = `Position ${from+j+1} · ${text}`
+    const title = `Position ${from+j+1} · ${text}${j+from===last?' · Last input':''} · ${head} attention ${pct(weights[j])}`
     return `<button type="button" data-action="point" class="token-node ${j+from === last?'query':''}" data-at="${j+from}"
-      title="${title}" aria-label="${title}" aria-pressed="${selected===j}" ${enabled?'':'disabled'}>
+      title="${title}" aria-label="${title}" aria-pressed="${selected===j}" ${n>=3?'tabindex="'+(j===(selected>=0 && selected!=null?selected:0)?0:-1)+'"':''} ${enabled?'':'disabled'}>
       <bdi class="${text.length>1?'long':''}">${text}</bdi>${canvas(layers[0].stripe,'Embedding at position '+(from+j+1),j)}</button>`
   }).join('')
   return `<div class="network-scroll">
     <div class="network" style="--n:${n};--depth:${spec.layers}">
       <div class="stream-input"><span class="network-key">Input${from ? ` <small>Last ${n}</small>` : ''}</span>
-        <div class="stream-nodes">${inputs}</div><span class="network-key estimate${edit?' scope-output':''}" title="At each layer, read the last position through the final output weights">Guess</span></div>
+        <div class="stream-nodes" ${n>=3?'role="toolbar" data-roving aria-label="Pin an input to trace its paths"':''}>${inputs}</div><span class="network-key estimate${edit?' scope-output':''}" title="At each layer, read the last position through the final output weights">Guess</span></div>
+      <div class="input-measures" aria-hidden="true">
+        <span title="Share of attention from the last input on the selected head">${head}</span>
+        <div class="stream-nodes">${shares}</div><span>Share</span>
+      </div>
       ${columns}
     </div>
   </div>`
@@ -152,9 +186,9 @@ export function distributionStrip(probe, vocab, target) {
 
 export const modelHelp = `<p>Read the network from top to bottom. Each column is a position in the prompt. A thicker line means the destination reads more from that source. Select an input to follow its paths.</p>
 <h3>One head per layer</h3>
-<p>Choose a head number to focus on it. The other layers show their first head. The brighter lines end at the last position, where the next token is predicted. Only the last 12 inputs are drawn on long prompts. Attention to omitted inputs is still included in the computation.</p>
+<p>Choose a head number to focus on it. The other layers show their first head. The percentages under Input are the selected head’s attention from the final position. They are rounded separately. Brighter lines end at the last position, where the next token is predicted. Only the last 12 inputs are drawn on long prompts. Attention to omitted inputs is still included in the computation.</p>
 <h3>What is the model thinking?</h3>
-<p>The colored strips show the signed activations after embedding and after each transformer block. Mint is positive, coral negative. Wide vectors are averaged into 32 bins. The value colors are compressed with tanh for legibility.</p>
+<p>The narrow strips show the signed embeddings. Each layer’s bars show its output activations. Mint above the center means positive. Coral below means negative. Wide vectors are averaged into 32 bins. The value colors are compressed with tanh for legibility.</p>
 <p>The guess after each layer uses the final normalization and output weights on that layer’s residual stream. Early guesses are estimates known as a logit lens. Only the bottom row is the model’s prediction.</p>
 <h3>Weights</h3>
 <p>Choose Weights to see every parameter matrix, with large ones averaged into at most 32 × 32 cells. The bar under each matrix measures the length of its weight change relative to the largest matrix update on that step. Select one after pausing to inspect its gradients.</p>
@@ -162,4 +196,4 @@ export const modelHelp = `<p>Read the network from top to bottom. Each column is
 <p>Open Update to follow the final target of the first training row. The blue or orange branch label identifies the model. The test prompt remains separate. The bars show the selected answer’s contribution to its output gradient and the weight changes from all answers together. Each row is scaled to its own maximum.</p>
 <p>Trace update lets you choose any target and replay the update with its loss skipped. A shift in the predicted token can reveal a close contest between two wrong answers.</p>
 <p>A white tick on each probability bar marks its value one training step earlier. P tracks the chance of the target on the original test prompt. The tiles show the latest guesses, with filled tiles for correct answers. Select a tile after pausing to inspect that step.</p>
-<p>The network shows the original checkpoint. Interventions change the displayed output separately. Attention alone does not prove why the model chose a token.</p>`
+<p>When an edit changes the network, the label switches to After edit. Show original brings back the untouched activations. Numbers always shows the original checkpoint. Attention alone cannot establish what caused a prediction.</p>`

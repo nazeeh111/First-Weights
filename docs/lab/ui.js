@@ -12,6 +12,8 @@ export const kb = bytes => num(Math.ceil(bytes / 1024)) + ' KiB'
 
 const paths = {
   lora:'M4 7l8-4 8 4-8 4-8-4Zm0 5 8 4 8-4M4 17l8 4 8-4',
+  table: 'M3 4h18v16H3zM3 9h18M3 14h18M10 9v11',
+  keys: 'M2 5h20v14H2zM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
   info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 11v6m0-10v.3',
   share: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 1 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 1 0 7 7l2-2',
   lab: 'M3 18h18M3 6v12m2-5 5-5 4 4 6-8m-6 8 6 3',

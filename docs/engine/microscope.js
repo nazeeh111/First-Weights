@@ -3,7 +3,7 @@ import { workspace } from './cpu.js'
 import { probabilities, argmax, copyState } from './model.js'
 import { effectiveRate, integer, requireThat } from './data.js'
 import { fingerprint } from './experiment.js'
-import { batchFor, labelsFor } from './branches.js'
+import { batchFor, labelsFor, peakFor } from './branches.js'
 
 export const groupNames = ['Embeddings', 'Attention', 'Feed-forward', 'Readout']
 const workspaces = new WeakMap()
@@ -174,7 +174,7 @@ export async function transition(exp, side, at) {
   const row = track.rows[i]
   requireThat(row.update.offsets.every((v, j) => v === batch.offsets[j]) &&
     fingerprint(state) === row.hash && state.rng === batch.rng, 'Checkpoint and batch disagree.')
-  return { old, state, batch, row, rate }
+  return { old, state, batch, row, rate:peakFor(track,i,rate) }
 }
 
 export async function weightTrace(exp, side, at, index) {

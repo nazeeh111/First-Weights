@@ -1,3 +1,4 @@
+import { decisionScan, keepDecision } from '../engine/decision.js'
 import { repeatPath } from './repeat-path.js'
 import { routingTest } from '../engine/routing.js'
 import { headTask, measureHeads } from './head-effects.js'
@@ -167,6 +168,29 @@ async function handle(type, options) {
   if(type==='repeatPath')return repeatPath(options,stats=>postMessage({type:'measured',...stats}))
   if (!exp) throw Error('Open a recording or start a run first.')
   switch (type) {
+    case 'decision':
+    case 'keepDecision': {
+      // Long comparisons yield to the cancel button even on a wide model.
+      let deadline=0
+      const progress=async stats=>{
+        if(performance.now()>=deadline || stats.updates===stats.total){
+          postMessage({type:'decision-progress',key:options.key,...stats})
+          await tick()
+          deadline=performance.now()+45
+        }
+        if(paused) throw Error('Replay cancelled.')
+      }
+      if(type==='decision') return decisionScan(exp,options,progress)
+      await keepDecision(exp,options,{progress,observe:measureChallenge,prepare:next=>preparePrefix(next,()=>progress({updates:0,total:1}))})
+      if(options.prompt!==exp.config.prompt) exp.config.privateText=true
+      expected=null
+      exact=match=undefined
+      source='live'
+      requested='cpu'
+      exp.runtime.close()
+      guess=null
+      return summary()
+    }
     case 'routing': {
       requireThat(headTask(exp,lesson) && sides.includes(options.side),'Choose a copying checkpoint.')
       const state=await exp.seek(options.side,options.at)
