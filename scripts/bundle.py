@@ -76,7 +76,7 @@ def build():
     files = {}
     for path, data in committed_files(sha):
         p = Path(path)
-        allowed = {"docs", "native", "research", "results", "scripts", "tests", ".github",
+        allowed = {"docs", "examples", "native", "research", "results", "scripts", "tests", ".github",
                    "CREDITS.md", "README.md", "CONTRIBUTING.md", "LICENSE", ".gitignore", "package.json"}
         require(p.parts[0] in allowed and ".." not in p.parts and not p.is_absolute(), "Unexpected path " + path)
         require(not any(part.startswith(".env") or part in {"work", "node_modules", "__pycache__"}
