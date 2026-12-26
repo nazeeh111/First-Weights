@@ -73,12 +73,12 @@ console.log(result.label, result.review)</pre>
     <p class="small">Model exports contain label names, feature IDs and weights. They omit the original messages. Learned parameters and vocabulary IDs can still reveal information about your training data.</p>`
 }
 
-export function forkPanel(meta,s,selected){
+export function forkPanel(meta,s,selected,traceStart=null){
   const rate=meta.settings.rate
   const choices=s.available.filter(i=>i<meta.settings.epochs).map(i=>[i,'Epoch '+i])
   return `<form id="model-fork-form">
     <p>Keep the original model. Start the second history from a saved epoch with the same weights, optimizer and data order.</p>
-    ${select('epoch','Start at',choices,selected!=null?0:s.index<meta.settings.epochs?s.index:0)}
+    ${select('epoch','Start at',choices,traceStart??(selected!=null?0:s.index<meta.settings.epochs?s.index:0))}
     ${selected!=null?`<p>Skip the answer for training row ${selected+1} on every remaining pass. Its place in each batch stays fixed.</p>
       <input name="omit" type="hidden" value="${selected}">`:
       `${number('rate','New peak learning rate',Math.max(.00001,rate/2),.00001,.5,'any')}

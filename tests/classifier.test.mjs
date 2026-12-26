@@ -254,3 +254,71 @@ test('message history matches every stored forward pass and jumps only to observ
   assert.deepEqual(session.snapshot({text:''}).probes,[])
   session.close()
 })
+
+test('batch attribution replays Adam, isolates every row and rejects unverifiable comparisons',async()=>{
+  const run=await finish(tiny())
+  const session=new TextSession(run)
+  const original=await saveProject(run)
+  let scan=0,omissions=0
+  const text='bright morning'
+  const {report}=await session.trace({text,epoch:2},p=>{
+    if(p.phase==='scan')scan++
+    if(p.phase==='omit')omissions++
+  })
+  assert.equal(scan,run.recipe.batches)
+  assert.equal(omissions,report.results.length)
+  assert.ok(report.matched)
+  assert.equal(report.history.length,run.recipe.batches+1)
+  assert.equal(report.before.step+1,report.step)
+  assert.equal(report.after.step,report.step)
+  assert.deepEqual(report.after.probabilities,report.history.find(p=>p.step===report.step).probabilities)
+  for(const r of report.results){
+    const changed=run.fork(1,{kind:'omit',row:r.row-1})
+    while(changed.state.step<report.step)await changed.advance()
+    assert.deepEqual(r.probabilities,changed.predict(text,null).probabilities)
+    assert.equal(r.flip,r.top!==report.after.top)
+    assert.equal(r.delta,r.probabilities[report.after.top]-report.after.probabilities[report.after.top])
+  }
+  const last=await session.trace({text,epoch:1,step:run.recipe.batches})
+  assert.equal(last.report.results.length,1,'test every row in a short last batch')
+  await assert.rejects(()=>session.trace({text,epoch:2,step:1}),/Update/)
+  await assert.rejects(()=>session.trace({text:'zyxyq',epoch:1}),/recognized word/)
+  await assert.rejects(()=>session.trace({text,epoch:1},()=>{throw Error('cancel')}),/cancel/)
+  assert.equal(await saveProject(run),original)
+  const v=run.select(1).m[3]
+  run.select(1).m[3]=1+v
+  await assert.rejects(()=>session.trace({text,epoch:1}),/differs/)
+  run.select(1).m[3]=v
+  run.trace[0].backend='webgpu'
+  await assert.rejects(()=>session.trace({text,epoch:1}),/CPU/)
+  run.trace[0].backend='cpu'
+  assert.equal(await saveProject(run),original)
+  await mkdir('work',{recursive:true})
+  const folder=await mkdtemp('work/label-trace-')
+  await writeFile(folder+'/messages.txt',text+'\n')
+  await writeFile(folder+'/original.fwproject.json',original)
+  const proof=await classifyCLI(['trace',folder+'/original.fwproject.json','--in',folder+'/messages.txt','--epoch','2','--out',folder+'/check.json'])
+  assert.equal(proof.step,report.step)
+  const data=await readFile(folder+'/check.json','utf8')
+  assert(!data.includes(text)&&!data.includes('late')&&!data.includes('early'))
+  assert.deepEqual(JSON.parse(data),report)
+  session.close()
+})
+
+test('return from a resumed fork restores the original predictor selection and cursor',async()=>{
+  const run=await finish(tiny())
+  const session=new TextSession(run)
+  session.choose(2,'bayes')
+  await session.fork({epoch:1,treatment:{kind:'rate',rate:.004}})
+  await finish(session.run)
+  session.choose(4,'transformer')
+  const archive=await session.artifact({kind:'project'})
+  const copy=await TextSession.load({project:archive})
+  assert.deepEqual(copy.original().restore,{epoch:2,algorithm:'bayes'})
+  assert.equal(copy.control,null)
+  assert.equal(copy.view.algorithm,'bayes')
+  assert.equal(copy.view.epoch,2)
+  assert.deepEqual(run.state,copy.run.state)
+  copy.close()
+  session.close()
+})

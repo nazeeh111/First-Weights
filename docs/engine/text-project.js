@@ -37,7 +37,7 @@ function archive(run){
     partial:run.batch?encode(run.state):null}
 }
 
-function settingsFor(view,run){
+function settingsFor(view,run,control=null){
   const algorithm=view.algorithm??'transformer'
   requireThat(['bayes','transformer'].includes(algorithm),'Check the chosen classifier.')
   const threshold=view.threshold??.65
@@ -46,7 +46,14 @@ function settingsFor(view,run){
   run.select(epoch)
   const reviewLabel=view.reviewLabel??''
   requireThat(reviewLabel===''||run.labels.includes(reviewLabel),'Choose an existing label for review.')
-  return {algorithm,threshold,epoch,testUsed:view.testUsed===true,...(reviewLabel?{reviewLabel}:{})}
+  const result={algorithm,threshold,epoch,testUsed:view.testUsed===true,...(reviewLabel?{reviewLabel}:{})}
+  if(control&&view.original){
+    const previous=view.original
+    requireThat(Number.isInteger(previous.epoch)&&control.states.has(previous.epoch)&&
+      ['transformer','bayes'].includes(previous.algorithm),'Invalid original model selection.')
+    result.original={epoch:previous.epoch,algorithm:previous.algorithm}
+  }
+  return result
 }
 
 export async function saveProject(run,control=null,view={}){
@@ -54,7 +61,7 @@ export async function saveProject(run,control=null,view={}){
   requireThat(!!control===!!run.treatment,'Include the original run when saving a fork.')
   if(control)requireThat(control.done&&JSON.stringify(control.data.rows)===JSON.stringify(run.data.rows)&&
     JSON.stringify(control.settings)===JSON.stringify(run.settings),'The fork and original need the same data and architecture.')
-  const body={rows:run.data.rows,settings:run.settings,runs:runs.map(archive),view:settingsFor(view,run)}
+  const body={rows:run.data.rows,settings:run.settings,runs:runs.map(archive),view:settingsFor(view,run,control)}
   const text=JSON.stringify({format:projectFormat,digest:await sha256(JSON.stringify(body)),body})
   requireThat(textBytes(text)<=projectLimit,'Project exceeds 64 MiB. Export the selected model instead.')
   return text
@@ -135,5 +142,5 @@ export async function openProject(text){
   const original=restore(body.runs[0],body.rows,body.settings,null)
   const control=body.runs.length===2?original:null
   const run=control?restore(body.runs[1],body.rows,body.settings,control):original
-  return {run,control,view:settingsFor(body.view,run)}
+  return {run,control,view:settingsFor(body.view,run,control)}
 }

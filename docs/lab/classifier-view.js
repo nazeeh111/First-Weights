@@ -68,7 +68,7 @@ export function modelShell(){
         <div id="model-result"></div>
         <div class="spread model-foot">
           <span id="model-caveat" class="small"></span>
-          ${action('why','Why this label?','target','link')}
+          <div class="actions">${action('trace','Trace update','fork','link','hidden')}${action('why','Why this label?','target','link')}</div>
         </div>
       </section>
       <section class="model-history">

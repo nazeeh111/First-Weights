@@ -1,7 +1,7 @@
 import { TextSession } from '../engine/text-session.js'
 import { requireThat } from '../engine/data.js'
 
-let session
+let session,cancelTrace=false
 async function command(type,o){
   if(type==='prepare'){
     const next=await TextSession.load(o)
@@ -26,6 +26,18 @@ async function command(type,o){
     }
     case 'inspect':return session.snapshot(o)
     case 'review':return session.review(o)
+    case 'trace':{
+      cancelTrace=false
+      let last=0
+      return session.trace(o,async info=>{
+        if(performance.now()-last>35||info.value===info.total){
+          last=performance.now()
+          self.postMessage({type:'tracing',...info})
+          await new Promise(resolve=>setTimeout(resolve,0))
+        }
+        requireThat(!cancelTrace,'Stopped the analysis. The original is unchanged.')
+      })
+    }
     case 'rows':return session.trainingRows(o)
     case 'data':return session.run.data.rows
     case 'fork':return session.fork(o)
@@ -37,6 +49,7 @@ async function command(type,o){
 }
 let queue=Promise.resolve()
 self.onmessage=({data:{type,id,options}})=>{
+  if(type==='cancelTrace'){cancelTrace=true;self.postMessage({id,value:true});return}
   queue=queue.then(async()=>{
     try{self.postMessage({id,value:await command(type,options)})}
     catch(e){

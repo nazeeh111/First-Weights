@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { requireThat, integer } from '../docs/engine/data.js'
 import { textBytes, datasetLimit, datasetJSONL, prepareDataset } from '../docs/engine/text-data.js'
+import { traceEpoch } from '../docs/engine/text-trace.js'
 import { TextTrainer } from '../docs/engine/text-trainer.js'
 import { openProject, saveProject, projectLimit } from '../docs/engine/text-project.js'
 import { standaloneClassifier, metricsTable, moduleFile, readModel, writeModel,
@@ -19,6 +20,7 @@ const usage=`First Weights · text classifier (Node 22.14+)
     [--rate R] [--seed N] [--batch N] [--width N] [--heads N] [--layers N] [--context N]
   node scripts/classify.mjs resume PROJECT --out FILE [--stop N]
   node scripts/classify.mjs fork PROJECT --from EPOCH (--rate R | --omit ROW) --out FILE
+  node scripts/classify.mjs trace PROJECT --in MESSAGE_FILE --epoch N [--step UPDATE] --out FILE
   node scripts/classify.mjs evaluate PROJECT [--split validation|test] [--epoch best|last|N]
   node scripts/classify.mjs export PROJECT --format app|module|model|metrics|data --out FILE [--review-label LABEL]
   node scripts/classify.mjs predict MODEL --in LINES --out CSV [--threshold 0.65]
@@ -29,7 +31,7 @@ PROJECT includes private examples. The app, module and model contain weights and
 Output files must be new. The test split is for final scoring only.`
 const options={
   sample:['out'],prepare:['out'],train:['out','epochs','stop','rate','seed','batch','width','heads','layers','context'],
-  resume:['out','stop'],fork:['out','from','rate','omit'],evaluate:['branch','epoch','model','split'],
+  resume:['out','stop'],trace:['in','epoch','step','out'],fork:['out','from','rate','omit'],evaluate:['branch','epoch','model','split'],
   export:['branch','epoch','model','threshold','format','out','review-label'],predict:['in','out','threshold']
 }
 function parse(argv){
@@ -98,6 +100,15 @@ export async function classifyCLI(argv){
     for(const key of options.train.slice(1))if(key!=='stop'&&flags[key]!=null)settings[key]=number(flags[key])
     run=new TextTrainer(data,settings)
   }else({run,control,view}=await openProject(await input(file,projectLimit)))
+  if(command==='trace'){
+    requireThat(flags.epoch&&flags.in,'Use --epoch and --in for one message.')
+    const text=(await input(flags.in,datasetLimit)).trim()
+    requireThat(text&&!/[\r\n]/.test(text),'Supply exactly one nonempty message.')
+    const proof=await traceEpoch(run,{text,epoch:number(flags.epoch),step:flags.step==null?undefined:number(flags.step)})
+    return {...report,step:proof.step,epoch:proof.epoch,first:proof.first,matched:proof.matched,
+      omissions:proof.results.length,flips:proof.results.filter(r=>r.flip).length,
+      bytes:await output(flags.out,JSON.stringify(proof)+'\n')}
+  }
   if(command==='fork'){
     requireThat(!control&&flags.from!=null&&!!flags.omit!==!!flags.rate,'Use --from and either --rate or --omit on a finished original project.')
     control=run

@@ -1,3 +1,4 @@
+import {traceAvailability,traceEpoch} from './text-trace.js'
 import { TextTrainer } from './text-trainer.js'
 import { saveProject, openProject } from './text-project.js'
 import { textRuntime } from './text-runtime.js'
@@ -102,15 +103,21 @@ export class TextSession {
     const reference=control?.states.has(index)?control.predict(text,index):null
     const latest=run.history.at(-1)
     const probes=words.length&&!bayes?this.trajectory(text):[]
-    return {index,live,algorithm,answer,prefixes,probes,best:run.best,available:[...run.states.keys()],
+    return {index,live,algorithm,traceLimit:traceAvailability(run),answer,prefixes,probes,best:run.best,available:[...run.states.keys()],
       trained:run.epoch,batch:run.batch,step:run.state.step,done:run.done,history:run.history,
       orderStep:point.step,backend:run.trace.at(-1)?.backend??run.backend,warning:run.warning,
       baseline:simple(report.baseline),validation:simple(report),point,reference,
       original:control?.history[index],prior:control?.history,latest}
   }
+  async trace(options,progress){
+    const report=await traceEpoch(this.run,options,progress)
+    const examples=report.results.map(r=>this.run.data.rows[r.row-1])
+    return {report,examples}
+  }
   async fork({epoch,treatment}){
     requireThat(!this.control,'Return to the original before trying a new change.')
     const next=this.run.fork(epoch,treatment)
+    this.view.original={epoch:this.view.epoch,algorithm:this.view.algorithm}
     this.control=this.run
     this.run=next
     this.reports=new WeakMap()
@@ -122,8 +129,10 @@ export class TextSession {
     this.run.close()
     this.run=this.control
     this.control=null
-    this.choose(this.run.best,'transformer')
-    return this.metadata()
+    const restore=this.view.original??{epoch:this.run.best,algorithm:'transformer'}
+    delete this.view.original
+    this.choose(restore.epoch,restore.algorithm)
+    return {...this.metadata(),restore}
   }
   review({split='validation',wrong=false,from=0,expected,predicted}={}){
     requireThat(['validation','test'].includes(split),'Choose validation or test.')

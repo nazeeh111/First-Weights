@@ -1,3 +1,4 @@
+import {initialEpoch,traceSheet,traceWaiting} from './label-trace.js'
 import {scalePanel,setupScale} from './scale.js'
 import {Client} from './client.js'
 import {download} from './storage.js'
@@ -37,6 +38,7 @@ function createBuilder(){
   let playId=0,playTimer,replaying=false
   let timer,probeTimer,position=null,example=0,metric='message',sample=true,backend='cpu'
   let revision=0,probeId=0,threshold=.65,reviewLabel='',testUsed=false,job=0
+  let traceReport,tracing=false
   let lastRows=[],filter={},batchCSV='',attempt,leaveScale
   function announce(text){live.textContent=text}
   function showProblem(error){
@@ -46,6 +48,9 @@ function createBuilder(){
     target.scrollIntoView({block:'nearest'})
   }
   function close(){
+    if(tracing&&client&&!client.closed)client.send('cancelTrace').catch(()=>{})
+    tracing=false
+    traceReport=null
     if(leaveScale&&location.hash==='#build/scale'&&location.protocol!=='file:')window.history.replaceState(null,'','#build')
     leaveScale?.()
     leaveScale=null
@@ -83,6 +88,11 @@ function createBuilder(){
   }
   function makeClient(){
     const instance=new Client('./text-worker.js',event=>{
+      if(event.type==='tracing'&&tracing&&client===instance&&dialog.open&&get('#label-progress')){
+        get('#label-phase').textContent=(event.phase==='scan'?'Replaying updates':'Testing labels')+' · '+event.value+' of '+event.total
+        get('#label-progress').max=event.total
+        get('#label-progress').value=event.value
+      }
       if(event.type==='fatal'&&client===instance)recover('The worker closed. Reopen a project to recover saved weights or restart from the last input.')
     })
     return instance
@@ -104,6 +114,8 @@ function createBuilder(){
     cmd('original').hidden=!meta.treatment
     cmd('original').disabled=busy
     cmd('why').disabled=busy||!state.answer.used
+    cmd('trace').hidden=!state.done||state.algorithm!=='transformer'||!!meta.treatment
+    cmd('trace').disabled=busy||!state.answer.used
     cmd('test').disabled=busy||!state.done||!meta.test
     cmd('test').textContent=testUsed?'Review test':'Final test'
     cmd('validation').disabled=busy
@@ -343,6 +355,26 @@ function createBuilder(){
     lastRows=result.rows
     open(result.split==='test'?'Final test':'Validation results',reviewPanel(result,meta,state))
   }
+  async function showTrace(epoch=initialEpoch(state.probes,state.index),step){
+    requireThat(!state.traceLimit,state.traceLimit)
+    requireThat(epoch,'This analysis needs two consecutive saved epochs.')
+    const text=prompt.value
+    open('Trace a training step',traceWaiting())
+    const id=job
+    tracing=true
+    try{
+      const result=await client.send('trace',{text,epoch,step})
+      if(id!==job||!dialog.open||!active)return
+      traceReport=result.report
+      open('Trace a training step',traceSheet(result,meta,state.available,text))
+    }catch(error){
+      if(id===job&&dialog.open){
+        get('#label-phase').textContent='Replay stopped.'
+        get('#label-progress').hidden=true
+        throw error
+      }
+    }finally{tracing=false}
+  }
   async function batch(){
     const source=get('#batch-messages')
     const lines=source.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)
@@ -415,6 +447,9 @@ function createBuilder(){
           const result=await send('inspect',{text:prompt.value,epoch:state.index,algorithm:state.algorithm,explain:true})
           return open('Why this label?',scoreChanges(meta,result))
         }
+        case 'trace':return showTrace()
+        case 'trace-json':return download('label-trace.json',JSON.stringify(traceReport)+'\n')
+        case 'trace-fork':return open('Replay a change',forkPanel(meta,state,+el.dataset.row,traceReport.epoch-1))
         case 'export':return open('Export model',modelExports(meta,state,threshold,reviewLabel))
         case 'download':return exportFile(el.dataset.kind)
         case 'batch':return open('Classify a list',batchPanel(threshold,reviewLabel),'#batch-messages')
@@ -442,7 +477,7 @@ function createBuilder(){
         case 'confirm-original':
           meta=await send('original')
           close()
-          return inspect(meta.settings.epochs,'transformer')
+          return inspect(meta.restore.epoch,meta.restore.algorithm)
         case 'native':
           if(location.protocol!=='file:'&&location.hash==='#build')window.history.replaceState(null,'','#build/scale')
           open('Larger classifiers',scalePanel(meta))
@@ -493,6 +528,7 @@ function createBuilder(){
         return prepare({settings,rows:sample?inboxCSV:await send('data')},{backend:device,prompt:prompt.value,testUsed})
       }
       if(form.id==='model-batch')return batch()
+      if(form.id==='trace-select')return showTrace(+values['trace-epoch'],values['trace-step']?+values['trace-step']:undefined)
       if(fork){
         const treatment=values.omit==null?{kind:'rate',rate:Number(values.rate)}:{kind:'omit',row:Number(values.omit)}
         meta=await send('fork',{epoch:Number(values.epoch),treatment})
@@ -504,6 +540,16 @@ function createBuilder(){
   })
   host.addEventListener('input',({target})=>{
     if(target===prompt)inputChanged()
+    if(target.name==='trace-epoch'){
+      const select=get('[name=trace-step]')
+      select.disabled=Number(target.value)!==traceReport.epoch
+      if(select.disabled)select.replaceChildren(new Option('First switch or biggest shift',''))
+      else{
+        select.replaceChildren(...traceReport.history.slice(1).map((point,i)=>new Option('Step '+num(point.step)+
+          (point.top!==traceReport.history[i].top?' · switched':''),String(point.step))))
+        select.value=String(traceReport.step)
+      }
+    }
     if(target.id==='model-query'){
       clearTimeout(probeTimer)
       probeTimer=setTimeout(()=>{if(dialog.open&&get('#model-query'))showRows().catch(showProblem)},140)
