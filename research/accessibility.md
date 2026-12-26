@@ -8,6 +8,8 @@ First Weights is a visual instrument. The numbers that drive the diagrams also n
 
 In [the recorded step](https://nazeeh111.github.io/First-Weights/#build/trace), use the labeled select to remove one training label. The two outcomes are announced together. Undo returns to the original state. The public replay uses a separate worker. Closing the dialog stops it without modifying the underlying project. **Trace update** runs the same test on completed CPU projects. Use **Inspect results** to read per-class scores, open a confusion-matrix cell or visit errors. Larger tables have labeled focusable scroll regions.
 
+[Open the delayed split](https://nazeeh111.github.io/First-Weights/#build/trace/16/20). Focus **Compare histories at training step**. Use Left and Right for one update at a time. The slider's value text names both predictions, their scores and the probability gap. Use **Full run** before Home or End to reach the first or last point across the whole measured interval. The moment buttons jump directly to events. **All label scores at this step** gives the same comparison as a table. **Back to labels** returns focus to **Follow both models**.
+
 Automated checks exercise narrow and desktop views, the data editor, classifier settings, export, the larger-model panels and the label intervention. They do not substitute for end-to-end testing by screen-reader users.
 
 ## Navigate the lab

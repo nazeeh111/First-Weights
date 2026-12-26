@@ -6,7 +6,9 @@
 
 > My card was charged twice for a single order
 
-Why would a model send this message to Returns? [**Rewind to step 10**](https://nazeeh111.github.io/First-Weights/#build/trace) and try removing the label on row 114. Then try row 41. Only one of those changes the prediction. Choose **Reproduce live** to train the model from random weights and check every label in the batch on your device.
+[**See what changed at step 20**](https://nazeeh111.github.io/First-Weights/#build/trace/16/20). One transformer routes this message to Billing. Its twin says Delivery. The only change happened ten updates earlier, when one copy skipped the answer to a password complaint. Both saw that answer again before they disagreed.
+
+Move forward one step. They agree. Choose **Reproduce both** to rerun the comparison on your CPU, or **Back to labels** to try another training example. [How long did the effect last across seeds?](research/after-results.md)
 
 [![The support classifier started at Account, 41.8%. At the selected epoch it predicts Billing at 97.4%. Colored bands show how each new word changes its scores.](results/inbox.jpg)](https://nazeeh111.github.io/First-Weights/#build)
 

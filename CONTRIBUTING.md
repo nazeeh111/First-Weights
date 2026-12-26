@@ -10,6 +10,7 @@ Use Node 22.14 or later. Run `npm start` at the repository root and open [the lo
 | --- | --- | --- |
 | Labeled data and portable inference | [Parser](docs/engine/text-data.js), [training graph](docs/engine/text-trainer.js), [standalone predictor](docs/engine/text-runtime.js) | `node --test tests/classifier.test.mjs` and `npm run check:classifier` |
 | Training label effects | [Replay](docs/engine/text-trace.js), [results](research/label-results.md), [independent reference](native/check_signal.py) | `node research/label-signal.mjs` and `python -m native.check_signal` in the optional environment |
+| One skipped label over time | [Isolated replay](docs/engine/after-label.js), [paired timeline](docs/lab/after-view.js), [matched study](research/after-results.md) | `npm run study:after` and `python -m native.check_after` in the optional environment |
 | Native classifiers and browser adapter removal | [Trainer](native/class_net.py), [export](native/sequence_export.py), [inference](docs/engine/sequence.js) | `node --test tests/sequence.test.mjs` and [the pinned checkpoint procedure](native/CLASSIFY.md) |
 | Model and derivatives | [Shared tape](docs/engine/graph.js), [CPU](docs/engine/cpu.js), [GPU](docs/engine/gpu.js) | `node --test tests/math.test.mjs` and `python3 scripts/reference.py` |
 | CPU performance and numerical parity | [Matrix products](docs/engine/cpu.js), [benchmark and clocks](research/cpu.md) | `node --test tests/products.test.mjs tests/provenance.test.mjs` |

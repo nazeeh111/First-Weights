@@ -36,6 +36,16 @@ if (routingReference) {
   assert.equal(routingReference.probabilities,240)
   assert.ok(routingReference.allWinnersAgree && routingReference.maximumProbabilityError<1e-5)
 }
+const after=from('After label summary ')
+if(after.length){
+  const expected=run.event==='workflow_dispatch'?2:1
+  assert.equal(after.length,expected)
+  for(const item of after){
+    assert.deepEqual(item.perSeed.map(r=>r.seed),[42,17,151,411,727,1601])
+    assert.equal(item.followUp.trials,40)
+    assert.deepEqual(item,after[0])
+  }
+}
 const [decisionReference]=from('Decision reference ')
 if(decisionReference){
   assert.equal(decisionReference.optimizerUpdates,54)
@@ -81,7 +91,7 @@ if (run.event === 'workflow_dispatch') {
   if(offline.selection)assert.ok(selection?.seeds===32 && selection.probes===73728)
   if (offline.routing) assert.ok(routing?.numeric && routing?.discrete && routingReference)
 }
-const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing,decisionReference,decision,selection,vela,published }
+const result = { after:after[0],run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing,decisionReference,decision,selection,vela,published }
 const path = 'work/verification-' + runId + '.json'
 await mkdir('work',{recursive:true})
 await writeFile(path,JSON.stringify(result,null,2)+'\n')

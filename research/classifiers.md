@@ -14,6 +14,31 @@
 
 Settings, navigation and replay run in the current tab. Download the project before refreshing. A local training run never needs a server or API key. The optional Python route requires a separate local checkpoint.
 
+## Follow one answer through training
+
+[Jump to update 20](https://nazeeh111.github.io/First-Weights/#build/trace/16/20). Both copies saw the same password complaint at step 10. One learned its Account label then. The other skipped that label once. Both predicted Returns for the duplicate charge. Both saw the omitted answer again at step 16.
+
+At step 20 the unchanged copy sends the charge to **Billing**. The other says **Delivery**. Move the slider one step forward and both say Billing. Try **Largest gap**. The largest change in the probabilities need not change the winning label.
+
+- Choose **Reproduce both** to repeat training on the CPU. The check compares all 184 pairs of distributions and verifies the original weights and both Adam moment vectors at every saved epoch.
+- **Full run** shows the whole measured interval. **Zoom in** centers a shorter window on the selected step. The two strips use the same colors for the same labels. White ticks mark disagreements. **All label scores at this step** shows the probabilities and the signed changes, plus a numerical download.
+- **Copy link** shares a public row and step. **Back to labels** lets you pick another of the eight answers. Try row 41 for an example where the winning labels keep agreeing.
+- On your own completed CPU run, use **Trace update**, select a batch, choose one label and press **Follow both models**. This opens a disposable pair using a local copy of your saved optimizer states and examples. It leaves your project intact. Close the dialog to stop. The numerical file omits label names and messages. Treat model outputs and row numbers as potentially sensitive.
+
+**Follow both models** skips one label once. **Fork** in the training example list skips its label on each remaining pass, so it answers a different question. The single-omission tool starts at the saved epoch before the update and stops at a retained checkpoint within 256 updates and a fixed work limit. It requires consecutive checkpoints around the selected epoch and a CPU-only original. The default run fits in full.
+
+Run the same investigation from a terminal with new file names.
+
+```sh
+mkdir -p work
+node scripts/classify.mjs train demo --out work/charge.fwproject.json
+printf '%s\n' 'My card was charged twice for a single order' > work/charge.txt
+node scripts/classify.mjs follow work/charge.fwproject.json --in work/charge.txt \
+  --step 10 --row 16 --out work/charge-history.json
+```
+
+Use one-based training row numbers from the trace and an absolute update number. Each exported point contains the step and both probability vectors in sorted label order. The top index starts at zero. The [paired study](after-results.md) counts later disagreements separately from the initial effect.
+
 ## Supply your own data
 
 Choose **Use my data**. Paste text or open a UTF-8 CSV, TSV, JSON array or JSONL file. Two columns are sufficient. All example text below is invented.

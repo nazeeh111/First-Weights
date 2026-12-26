@@ -13,7 +13,7 @@ permissions:
 jobs:
   reproduce:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,6 +95,7 @@ jobs:
       - name: Repeat the studies and compare raw observations on manual verification
         if: github.event_name == 'workflow_dispatch'
         run: |
+          npm run study:after
           node research/clock.mjs
           node research/mechanism.mjs --fresh
           node research/control.mjs --fresh
@@ -159,6 +160,7 @@ jobs:
           python -m unittest native.test_recipe native.test_features native.test_classify
           python -m native.check_classifier --out work/sequence-tiny
           python -m native.check_signal
+          python -m native.check_after
           python -m native.demo --output work/lora-demo
       - name: Train and resume paired adapters on a random billion-parameter base
         run: python -m native.demo --output work/scale-check --scale

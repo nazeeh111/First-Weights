@@ -45,6 +45,10 @@ The first result was selected after inspection. We [specified five additional ru
 
 Only one of the four additional runs that switched had a reversal at its first switch. At fixed step 10 the five additional runs had none in 40 omissions. These trials share model states and examples. Treating all 80 decisions as independent observations would overstate precision. First switches select close contests, and the two rules sometimes choose different training batches. This small comparison is descriptive.
 
+## What happens next?
+
+The effect can disappear or appear later. For row 114 the decisions differ at steps 10 and 17. For row 16 they agree at step 10 and disagree only at step 20. Both cases concern the pilot. [Follow the matched histories](https://nazeeh111.github.io/First-Weights/#build/trace/16/20) or [review all 48 trials](after-results.md).
+
 ## Independent check
 
 The [PyTorch implementation](../native/check_signal.py) received only the initial Float32 values, encoded messages, targets and order from the [fixture](../scripts/label-input.mjs). It used automatic differentiation, causal scaled dot-product attention, a separately implemented schedule and AdamW update. It rebuilt 72 updates, 80 omitted-label trials and 632 probabilities. All 158 top choices matched. Maximum absolute differences were below 5 × 10⁻⁷ for probabilities and 4 × 10⁻⁶ for the recorded update metrics. This verifies the update arithmetic on this fixture. Tokenization and initialization were shared inputs. [Hosted CPU check](https://github.com/nazeeh111/First-Weights/actions/runs/51972592554/job/160690670085)
