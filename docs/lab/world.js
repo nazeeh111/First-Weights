@@ -193,7 +193,7 @@ function comparison(m){
       const {teach,test,guard}=m.trajectory[pass][s].metrics
       const count=(measure,n=measure.hits)=>n+'/'+measure.n
       const row=`<span>${chip(s)}${names[s]}</span><b>${count(teach)}</b><b>${count(test)}</b><b>${count(guard,guard.flips)}</b>`
-      const title=`View ${names[s]} branch ${s}, ${teach.hits} of ${teach.n} practice answers match, ${test.hits} of ${test.n} on test, ${guard.flips} of ${guard.n} protected predictions changed`
+      const title=`${s} ${names[s]} ${count(teach)} ${count(test)} ${count(guard,guard.flips)}. Practice matches, test matches and protected words changed.`
       return action('side',row,'','v-side '+s,`aria-pressed="${side===s}" data-side="${s}" aria-label="${title}"`)
     }).join('')
 }
@@ -209,7 +209,7 @@ function wordCell(m,id){
   const original=trajectory[0][side].answers[id]
   const earth=['guard','check'].includes(row.role)
   const matches=earth?original.top===q.top:q.hit
-  const summary=esc(`${item}, predicted ${word(display)} at ${percent(q.p)}. `+
+  const summary=esc(`${item} ${word(display)} ${percent(q.p)}. `+
     (earth?(matches?'Unchanged.':'Changed from '+word(answer(pack,id,original))+'.'):'Goal '+word(goal)+'.'))
   return `<button data-studio="subject" class="v-cell ${side}" aria-pressed="${selected}" aria-label="${summary}"
     title="${esc(row.prompt)}" data-id="${id}">
@@ -354,7 +354,7 @@ export function explainStudio(m,details){
       <span>${esc(pack.rows[i].prompt)}</span>
       <span class="v-diverge" aria-hidden="true"><i class="${value<0?'A':'B'}" style="width:${50*Math.abs(value)/largest}%;${value<0?'right':'left'}:50%"></i></span>
       <b>${signed(value)}</b>
-      ${m.omit<0?action('omit','Skip &amp; replay','fork','link',`data-omit="${j}" ${pass?'':'disabled'} aria-label="Skip example ${j+1} and replay"`):m.omit===j?'<span>Omitted</span>':'<span></span>'}
+      ${m.omit<0?action('omit','Skip &amp; replay','fork','link',`data-omit="${j}" ${pass?'':'disabled'} aria-label="Skip &amp; replay example ${j+1}"`):m.omit===j?'<span>Omitted</span>':'<span></span>'}
     </div>`).join('')}</div>
     ${!pass?'<p>Train at least one step to try a replay.</p>':''}
     <details><summary>Exact decomposition</summary><p>For the selected prompt <code>x</code>, each bar is

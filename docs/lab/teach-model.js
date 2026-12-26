@@ -343,7 +343,7 @@ export function mountStudio(root,notice){
     }
   },{signal})
   host.addEventListener('change',({target})=>{
-    if(target.id==='v-pace'||target.id==='v-scrub')return
+    if(!target.matches('#v-file,#v-prompt,[data-lesson]'))return
     guard(async()=>{
       const {view,config,omit}=model
       if(target.id==='v-file'){
