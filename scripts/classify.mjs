@@ -5,7 +5,7 @@ import { readFile, stat, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { requireThat, integer } from '../docs/engine/data.js'
-import { textBytes, datasetLimit, datasetJSONL } from '../docs/engine/text-data.js'
+import { textBytes, datasetLimit, datasetJSONL, prepareDataset } from '../docs/engine/text-data.js'
 import { TextTrainer } from '../docs/engine/text-trainer.js'
 import { openProject, saveProject, projectLimit } from '../docs/engine/text-project.js'
 import { standaloneClassifier, metricsTable, moduleFile, readModel, writeModel,
@@ -14,6 +14,7 @@ import { inboxCSV } from '../docs/lab/text-sample.js'
 
 const usage=`First Weights · text classifier (Node 22.14+)
   node scripts/classify.mjs sample --out inbox.csv
+  node scripts/classify.mjs prepare demo|DATA --out training.examples.jsonl
   node scripts/classify.mjs train demo|DATA --out FILE [--epochs N] [--stop N]
     [--rate R] [--seed N] [--batch N] [--width N] [--heads N] [--layers N] [--context N]
   node scripts/classify.mjs resume PROJECT --out FILE [--stop N]
@@ -27,7 +28,7 @@ after duplicates are removed. DATA is CSV, TSV or JSONL with text, label and opt
 PROJECT includes private examples. The app, module and model contain weights and label names.
 Output files must be new. The test split is for final scoring only.`
 const options={
-  sample:['out'],train:['out','epochs','stop','rate','seed','batch','width','heads','layers','context'],
+  sample:['out'],prepare:['out'],train:['out','epochs','stop','rate','seed','batch','width','heads','layers','context'],
   resume:['out','stop'],fork:['out','from','rate','omit'],evaluate:['branch','epoch','model','split'],
   export:['branch','epoch','model','threshold','format','out','review-label'],predict:['in','out','threshold']
 }
@@ -74,6 +75,12 @@ export async function classifyCLI(argv){
   const {command,file,flags}=parse(argv)
   const report={format:'first-weights/classify-cli-1',command}
   if(command==='sample')return {...report,bytes:await output(flags.out,inboxCSV)}
+  if(command==='prepare'){
+    const data=prepareDataset(file==='demo'?inboxCSV:await input(file,datasetLimit))
+    const {train,validation,test}=data.sets
+    return {...report,rows:data.rows.length,train:train.length,validation:validation.length,test:test.length,
+      bytes:await output(flags.out,datasetJSONL(data.rows))}
+  }
   if(command==='predict'){
     requireThat(flags.in,'Supply a UTF-8 text file with one message per line using --in.')
     const model=await readModel(await input(file,modelLimit))

@@ -146,7 +146,8 @@ jobs:
           python -c 'import torch, transformers, peft; print("::notice::Native versions", torch.__version__, transformers.__version__, peft.__version__)'
       - name: Test real local adapters, isolated updates, saved optimizers and PEFT interoperability
         run: |
-          python -m unittest native.test_recipe native.test_features
+          python -m unittest native.test_recipe native.test_features native.test_classify
+          python -m native.check_classifier --out work/sequence-tiny
           python -m native.demo --output work/lora-demo
       - name: Train and resume paired adapters on a random billion-parameter base
         run: python -m native.demo --output work/scale-check --scale
@@ -199,6 +200,12 @@ jobs:
           done
           python -m native.decoder_check compact
           node scripts/check-decoder.mjs compact
+      - name: Train an inbox classifier, verify PEFT predictions and resume on 135M and 1.7B
+        run: |
+          node scripts/classify.mjs prepare demo --out work/training.examples.jsonl
+          for name in compact pretrained; do
+            python -m native.check_classifier --base work/$name-base --data work/training.examples.jsonl --out work/sequence-$name
+          done
       - name: Verify full 1.7B file inference and local edits
         if: ${{ !cancelled() && hashFiles('work/pretrained-base/config.json') != '' }}
         run: |
