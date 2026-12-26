@@ -88,7 +88,7 @@ export function residual(row,basis){
   return v
 }
 
-export function prepareReadout(data,protect){
+export function prepareReadout(data,protect,fixedScale){
   const {pack,vectors,indices}=data
   const basis=[]
   if(protect)for(const id of indices.guard){
@@ -98,8 +98,8 @@ export function prepareReadout(data,protect){
   // A single scalar per branch can be folded into the exported adapter.
   // Fit it to the practice rows only. Do not normalize individual prompts.
   const projected=vectors.map(v=>residual(v,basis))
-  const scale=Math.sqrt(indices.teach.reduce((s,i)=>s+dot(projected[i],projected[i]),0)/indices.teach.length)
-  requireThat(scale>1e-7,'The protected vectors leave no trainable direction. Try a different prompt set.')
+  const scale=fixedScale??Math.sqrt(indices.teach.reduce((s,i)=>s+dot(projected[i],projected[i]),0)/indices.teach.length)
+  requireThat(Number.isFinite(scale)&&scale>1e-7,'The protected vectors leave no trainable direction. Try a different prompt set.')
   const x=projected.map(v=>scaled(v,1/scale))
   const train=indices.teach.map(i=>x[i])
   const kernel=x.map(v=>Float64Array.from(train,t=>dot(v,t)))
@@ -155,12 +155,14 @@ export function scoreReadout(prepared,state,id){
 export function updateReadout(prepared,state,settings,omit=-1) {
   const {train,indices,kernel,pack}=prepared, {rank,targets,rate,momentum}=settings
   requireThat(state.pass<maxPasses,'At the end of this run. Rewind or change the lesson.')
-  integer(omit,-1,train.length-1,'Example')
+  const masked=Array.isArray(omit)?new Set(omit):null
+  if(masked)for(const j of masked)integer(j,0,train.length-1,'Omitted term')
+  else integer(omit,-1,train.length-1,'Example')
   const count=train.length
   const first=zeros(state.coef.length), last=zeros(state.output.length)
   let loss=0
   for(let k=0;k<count;k++){
-    if(k===omit)continue
+    if(k===omit||masked?.has(k))continue
     const i=indices.teach[k]
     const {logits,latent,partition,probs}=scoreReadout(prepared,state,i)
     const target=targets[pack.rows[i].subject]
