@@ -1,3 +1,4 @@
+import {followComparison,scoreTable} from './after-view.js'
 import {scaleExample,inboxTrial} from '../runs/inbox.js'
 import {prepareDataset} from '../engine/text-data.js'
 import {inboxCSV,inboxProbe} from './text-sample.js'
@@ -31,26 +32,45 @@ export function comparisonPanel(detail,labels){
   const options=report.results.map((t,i)=>[t.row,'#'+t.row+' · '+short(examples[i].text,72)])
   return `<div id="skip-box">
     <div id="skip-result" aria-live="polite" aria-atomic="true">${comparison(report,labels)}</div>
+    <details><summary>Compare all scores</summary><div class="skip-scores">${scoreTable(report.before,report.after,labels,'Before','After')}</div>
+      <p>Each color is one label, in table order. Δ pp shows the change in percentage points.</p>
+    </details>
     <div class="skip-controls">
       ${select('skip-row','Replay without one training label',[[0,'All labels included'],...options],0)}
       <button type="button" class="secondary" data-skip="undo" disabled>${icon('undo')} Undo</button>
     </div>
-    <p class="small" id="skip-note">Select a row to compare two copies of step ${report.step}.</p>
+    <p class="small" id="skip-note">Choose a row to compare two copies of step ${report.step}.</p>
+    <div class="follow-link actions" hidden>
+      <button type="button" class="primary" data-follow>${icon('fork')} Follow both models</button>
+      <span class="small">Skip this label once. Watch what happens on later batches.</span>
+    </div>
   </div>`
 }
 
-export function bindComparison(holder,detail,labels){
+export function bindComparison(holder,detail,labels,source,text){
   const {report,examples}=detail
   const box=holder.querySelector('#skip-box')
   const field=box.querySelector('select')
   const undo=box.querySelector('[data-skip=undo]')
   const note=box.querySelector('#skip-note')
   const hint=note.textContent
+  const button=box.querySelector('[data-follow]')
+  let stop
+  button.onclick=()=>{
+    const current=report.results.find(r=>r.row===Number(field.value))
+    if(current)stop=followComparison(holder,labels,report,current,source,text,button)
+  }
   function choose(row){
     const index=report.results.findIndex(r=>r.row===row)
     const example=examples[index]
     field.value=String(row)
     undo.disabled=!row
+    button.parentElement.hidden=!row
+    const trial=report.results[index]
+    const [left,right]=trial?[report.after,trial]:[report.before,report.after]
+    box.querySelector('.skip-scores').innerHTML=scoreTable(left,right,labels,trial?'Original':'Before',trial?'Skipped':'After')
+    for(const pick of holder.querySelectorAll('.skip-presets button'))
+      pick.setAttribute('aria-pressed',String(+pick.dataset.skipRow===row))
     box.querySelector('#skip-result').innerHTML=comparison(report,labels,report.results[index])
     note.textContent=example?'Row '+row+' · '+example.label+' · “'+short(example.text,125)+'”':hint
   }
@@ -60,6 +80,7 @@ export function bindComparison(holder,detail,labels){
     choose(Number(button.dataset.skipRow))
     box.scrollIntoView({block:'nearest'})
   }
+  return ()=>stop?.()
 }
 
 export function recordedPanel(){
@@ -69,13 +90,15 @@ export function recordedPanel(){
   const detail={report:inboxTrial,examples}
   return {detail,labels,html:`<div id="inbox-replay" class="label-trace">
     <p class="small">Support inbox · Recorded on CPU · Step 10 of 192</p>
-    <p class="trace-message"><bdi>${esc(inboxProbe)}</bdi></p>
+    <p class="trace-message"><bdi>“${esc(inboxProbe)}”</bdi></p>
+    <p class="trace-challenge">It belongs in <strong>Billing</strong>. Why did the model pick Returns?</p>
     ${comparisonPanel(detail,labels)}
     <div class="actions skip-presets">
       <button type="button" data-skip-row="114" class="link">Try row 114</button>
+      <button type="button" data-skip-row="16" class="link">Try row 16</button>
       <button type="button" data-skip-row="41" class="link">Try row 41</button>
     </div>
-    <p>The question stays the same. Both copies start at step 9. One ignores a single answer when updating its weights. Can you make Account win again?</p>
+    <p class="small">Both copies start at step 9. Try row 114 for an immediate change or row 16 for a delayed one.</p>
     <div class="actions rerun-actions">
       <button type="button" data-rerun class="primary">${icon('play')} Reproduce live</button>
       <button type="button" data-save-replay class="secondary" hidden>${icon('export')} Save replay project</button>
@@ -111,7 +134,8 @@ export function verifyReplay(report){
 }
 
 export function mountReplay(dialog,example){
-  bindComparison(dialog,example.detail,example.labels)
+  const leave=bindComparison(dialog,example.detail,example.labels,()=>({rows:inboxCSV}),inboxProbe)
+  const follow=dialog.querySelector('[data-follow]')
   const status=dialog.querySelector('#inbox-status')
   const run=dialog.querySelector('[data-rerun]')
   const save=dialog.querySelector('[data-save-replay]')
@@ -122,6 +146,7 @@ export function mountReplay(dialog,example){
     worker?.close()
     worker=null
     run.disabled=false
+    follow.disabled=false
     save.hidden=true
     meter.hidden=true
   }
@@ -132,6 +157,7 @@ export function mountReplay(dialog,example){
   run.onclick=async()=>{
     stop()
     run.disabled=true
+    follow.disabled=true
     meter.hidden=false
     meter.max=192
     meter.value=0
@@ -162,6 +188,7 @@ export function mountReplay(dialog,example){
       cancel()
       meter.hidden=true
       run.disabled=false
+      follow.disabled=false
       save.hidden=false
       status.textContent='Matched 84 probabilities within 0.00001 and all 8 omissions. '+snapshot.answer.label+' wins at epoch '+
         snapshot.best+' with '+pct(snapshot.answer.score)+'. Maximum difference '+fmt(proof.max,8)+'.'
@@ -180,5 +207,5 @@ export function mountReplay(dialog,example){
     }catch(error){if(active)status.textContent=error.message}
     finally{save.disabled=false}
   }
-  return ()=>{active=false;stop()}
+  return ()=>{active=false;leave();stop()}
 }

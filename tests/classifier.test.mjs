@@ -1,3 +1,5 @@
+import {followLabel,differences,distance} from '../docs/engine/after-label.js'
+import {optimize} from '../docs/engine/model.js'
 import {recordedPanel,verifyReplay} from '../docs/lab/inbox-replay.js'
 import {messageEvents, progressChart} from '../docs/lab/classifier-view.js'
 import {TextSession} from '../docs/engine/text-session.js'
@@ -304,6 +306,77 @@ test('batch attribution replays Adam, isolates every row and rejects unverifiabl
   assert(!data.includes(text)&&!data.includes('late')&&!data.includes('early'))
   assert.deepEqual(JSON.parse(data),report)
   session.close()
+})
+
+test('one skipped target returns on its next visit and changes only the specified update',async()=>{
+  const run=await finish(tiny())
+  const original=await saveProject(run)
+  const text='morning night'
+  // Choose the single-row end of the first epoch. Its entire data gradient
+  // is zero in this update. Adam momentum and weight decay must still run.
+  const step=run.recipe.batches
+  const row=classifierOrder(run.train.length,run.settings.seed,0).at(-1)+1
+  const args={text,step,row}
+  const history=[]
+  const report=await followLabel(run,args,p=>{if(p.point)history.push(p.point)})
+  assert.deepEqual(history,report.points.slice(1))
+  assert.deepEqual(report.checked,[4,8,12,16])
+  assert.ok(report.nextExposure>step&&report.nextExposure<=2*step)
+  const ref=tiny()
+  const recurring=run.fork(0,{kind:'omit',row:row-1})
+  const empty=new Float64Array(run.recipe.params)
+  const normal=tiny()
+  for(let i=1;i<=run.state.step;i++){
+    await recurring.advance()
+    await normal.advance()
+    const before=ref.state
+    await ref.advance()
+    if(i===step){
+      const {state}=optimize(before,{gradient:empty,loss:0},{rng:before.rng,offsets:[]},
+        ref.settings.rate,ref.plan.weights.tensors,ref.recipe.spec.tuning)
+      assert.deepEqual(state,recurring.state)
+      assert.notDeepEqual(state.w,before.w)
+      ref.state=state
+    }
+    if(i<step-1)continue
+    const point=report.points[i-step+1]
+    assert.equal(point.step,i)
+    assert.deepEqual(point.original.probabilities,normal.predict(text,null).probabilities)
+    assert.deepEqual(point.altered.probabilities,ref.predict(text,null).probabilities)
+    if(i<report.nextExposure)assert.deepEqual(recurring.state,ref.state)
+    if(i===report.nextExposure)assert.notDeepEqual(recurring.state,ref.state)
+    assert.ok(distance(point.original,point.altered)>=0&&distance(point.original,point.altered)<=1)
+  }
+  assert.deepEqual(report.points[0].original,report.points[0].altered)
+  const batchMiss=row===1?2:1
+  await assert.rejects(followLabel(run,{...args,row:batchMiss}),/not part/)
+  await assert.rejects(followLabel(run,{...args,row:11}),/training row/)
+  await assert.rejects(followLabel(run,args,()=>{throw Error('stopped')}),/stopped/)
+  const v=run.select(3).v[11]
+  run.select(3).v[11]=2
+  await assert.rejects(followLabel(run,args),/diverged/)
+  run.select(3).v[11]=v
+  assert.equal(await saveProject(run),original)
+  await mkdir('work',{recursive:true})
+  const dir=await mkdtemp('work/one-label-')
+  await writeFile(dir+'/message',text)
+  await writeFile(dir+'/original',original)
+  const answer=await classifyCLI(['follow',dir+'/original','--in',dir+'/message','--step',String(step),'--row',String(row),'--out',dir+'/report'])
+  assert.deepEqual(answer.later,report.later)
+  const raw=await readFile(dir+'/report','utf8')
+  assert.deepEqual(JSON.parse(raw),report)
+  for(const name of [...run.labels,text])assert.ok(!raw.includes('"'+name+'"'))
+  run.close()
+  ref.close()
+  normal.close()
+  recurring.close()
+})
+
+test('later disagreement periods exclude the intervention and can recur',()=>{
+  const points=[false,true,true,false,true,true,true,false,true].map((flip,step)=>
+    ({step,original:{top:0},altered:{top:Number(flip)}}))
+  assert.deepEqual(differences(points,1),{count:5,first:2,last:8,periods:3})
+  assert.deepEqual(differences(points,8),{count:0,first:null,last:null,periods:0})
 })
 
 test('return from a resumed fork restores the original predictor selection and cursor',async()=>{

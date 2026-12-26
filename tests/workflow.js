@@ -769,6 +769,25 @@ async function classifierWalk(){
   set('[name=skip-row]','114')
   check(find('#skip-result').textContent.includes('Without row 114')&&find('#skip-result').textContent.includes('Account'),
     'switching off row 114 shows the matched prediction')
+  const previousRun=score()
+  find('[data-follow]').click()
+  await until(()=>find('.after-label [data-return]'),'start paired label histories')
+  find('.after-label [data-return]').click()
+  check(!find('.after-label')&&find('[name=skip-row]').value==='114','cancelling preserves the selection and working model')
+  find('[data-follow]').click()
+  await until(()=>find('[data-moment="17"]'),'row 114 later disagrees',120000)
+  find('[data-moment="17"]').click()
+  const following=()=>find('.after-label input[type=range]')
+  check(following().value==='17'&&following().getAttribute('aria-valuetext').includes('Delivery')&&
+    find('.after-label .scale-pair').textContent.includes('Returns'),'the delayed split restores the correct pair of predictions')
+  await audit('one label across later updates')
+  const pairFile=await download(()=>find('[data-after-save]').click())
+  const savedPath=JSON.parse(pairFile.text)
+  check(savedPath.later.count===1&&savedPath.later.first===17&&savedPath.checked.length===16&&
+    savedPath.points.length===184&&savedPath.nextExposure===22&&!pairFile.text.includes('My card')&&!pairFile.text.includes('Returns'),
+    'paired history checks every control epoch and its export excludes text and names')
+  find('[data-return]').click()
+  check(doc().activeElement===find('[data-follow]')&&score()===previousRun,'returning to labels restores focus and the original score')
   find('[data-skip=undo]').click()
   check(find('#skip-result').textContent.includes('Step 9'),'undo returns to the unmodified transition')
   const traceFile=await download(()=>action('trace-json').click())
@@ -896,6 +915,33 @@ async function classifierWalk(){
   find('[data-skip-row="114"]').click()
   check(find('#skip-result').textContent.includes('Without row 114')&&find('#skip-result').textContent.includes('changed'),
     'the recorded experiment offers the same intervention before fitting a model')
+  find('[data-skip-row="16"]').click()
+  check(find('#skip-result').textContent.includes('stayed the same'),'row 16 has no immediate winner change')
+  const pairedStart=now()
+  find('[data-follow]').click()
+  await until(()=>find('[data-moment="20"]'),'live follow-up from recorded label',120000)
+  report.timings.afterLabelMs=now()-pairedStart
+  const cursor=()=>find('.after-label input[type=range]')
+  check(find('.after-status').textContent.includes('1 of the next 182')&&find('[data-moment="16"]'),
+    'one delayed disagreement after the row returns at step 16')
+  find('[data-moment="20"]').click()
+  check(cursor().value==='20'&&cursor().getAttribute('aria-valuetext').includes('Original Billing')&&
+    cursor().getAttribute('aria-valuetext').includes('Skipped once Delivery')&&
+    find('.gap-title span').textContent.includes('1.54%'),'row 16 separates Billing and Delivery at step 20')
+  set('.after-label input[type=range]','21')
+  check(find('.gap-title span').textContent.includes('Step 21')&&!cursor().getAttribute('aria-valuetext').includes('Delivery'),
+    'one more identical update brings the labels back together')
+  find('.after-label details summary').click()
+  for(const width of [390,320]){
+    frame.style.width=width+'px'
+    await paint()
+    check(find('#model-dialog').scrollWidth<=find('#model-dialog').clientWidth+1&&bounds(width),
+      'single-label replay and complete score table fit '+width+'px')
+  }
+  await audit('later disagreement on a narrow screen')
+  frame.style.width='390px'
+  find('.after-label [data-return]').click()
+  check(find('[name=skip-row]').value==='16','return to the selected training label')
   find('[data-rerun]').click()
   await until(()=>find('#inbox-status')?.textContent.includes('Matched 84 probabilities'),'rebuild all 192 steps and local omissions')
   const reproduced=await download(()=>find('[data-save-replay]').click())

@@ -487,3 +487,68 @@
   .label-trace .skip-controls button {padding-inline:10px}
   #inbox-replay .rerun-actions {gap:10px}
 }
+/* Winner strips and total variation share the same time axis. */
+#model-dialog .score-pair {width:100%;table-layout:fixed;margin:10px 0}
+#model-dialog .score-pair :is(td,th) {padding:7px 2px;font-size:12px;text-align:right;white-space:normal;overflow-wrap:anywhere}
+#model-dialog .score-pair th:first-child {width:31%;text-align:left;font-family:inherit}
+#model-dialog .score-pair td {font-family:var(--mono)}
+#model-dialog #skip-box details {margin:0 0 10px;padding:6px 0;border-top:0;font-size:13px;color:var(--sub)}
+#model-dialog #skip-box summary {width:fit-content;color:var(--mint);padding-block:4px}
+#skip-box p.skip-effect {margin-bottom:0}
+#skip-box .follow-link {gap:10px 16px;margin-top:10px}
+#skip-box .follow-link .small {flex:1;min-width:144px}
+#skip-box .follow-link .primary {white-space:nowrap}
+#inbox-replay .trace-message {font-size:17px;margin:5px 0}
+#inbox-replay .rerun-actions {margin-top:12px}
+#inbox-replay .skip-presets {gap:8px 19px;margin-top:4px}
+#inbox-replay .skip-presets [aria-pressed=true] {text-decoration:underline;text-underline-offset:4px}
+#inbox-replay :is(.trace-challenge,.trace-message)+#skip-box .scale-pair {margin-top:12px}
+#inbox-replay .trace-challenge {margin:6px 0 0;font-size:14px}
+#inbox-replay .trace-challenge strong {color:var(--ink)}
+#inbox-status:empty {display:none}
+#model-dialog .after-label .after-intro {gap:6px 14px;position:static}
+.after-intro .link {color:var(--mint);padding-inline:0}
+.after-status {color:var(--ink);line-height:1.45;margin-block:10px}
+.after-label progress {display:block;width:100%;accent-color:var(--mint);height:7px}
+.after-label .scale-pair {margin-top:12px}
+.after-label .scale-pair>div {padding-block:10px}
+.gap-key {display:flex;gap:7px 16px;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:var(--sub)}
+.gap-key span {display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+.gap-key i {width:10px;height:10px;border-radius:2px;flex:none}
+.gap-title {margin:18px 0 6px;gap:4px 12px}
+.gap-title span {font:13px var(--mono);color:var(--mint)}
+.gap-frame,.gap-steps {margin-left:62px;margin-right:9px}
+.gap-chart {height:154px;position:relative;cursor:crosshair;color:var(--sub)}
+.gap-chart svg {display:block;width:100%;height:100%}
+.gap-chart span {position:absolute;right:calc(100% + 10px);line-height:14px;font-size:12px}
+.gap-chart .gap-ceiling {top:0}
+.gap-chart .gap-floor {top:99px}
+.gap-chart .gap-first {top:117px}
+.gap-chart .gap-second {top:132px}
+.gap-chart i {display:block;position:absolute;inset:3px auto 5px var(--cursor);width:1px;
+  background:var(--ink);box-shadow:0 0 0 1px #15191e99;pointer-events:none}
+.gap-chart i::before {content:"";position:absolute;border:4px solid transparent;border-top:6px solid var(--ink);left:-3.5px}
+.gap-frame input[type=range] {background:none;color:var(--mint);display:block;width:calc(100% + 14px);margin:-4px -7px 0;
+  height:34px;accent-color:var(--mint);padding:0;border:0}
+.gap-steps {display:flex;justify-content:space-between;font:12px var(--mono);color:var(--sub)}
+.after-label .gap-stops {gap:7px;margin:12px 0 16px}
+.after-label .gap-stops button {padding:7px 9px;min-height:36px;font-size:13px;line-height:1.25}
+.after-label .gap-stops button[aria-pressed=true] {border-color:var(--mint);color:var(--mint)}
+@media(max-width:410px) {
+  #model-dialog .score-pair :is(td,th) {font-size:11px}
+  #model-dialog .score-pair th:first-child {width:24%}
+  #model-dialog h2 {font-size:20px}
+  #inbox-replay .skip-presets {gap:4px 12px}
+  #inbox-replay .trace-message {font-size:15px}
+  .after-intro .link {min-height:30px}
+  .after-intro .small {font-size:12px}
+  .gap-title span {font-size:12px}
+  .gap-frame,.gap-steps {margin-left:53px}
+  .gap-chart span {font-size:11px;right:calc(100% + 6px)}
+  .after-label .gap-stops button {font-size:12px}
+}
+@media(min-width:1191px) and (max-width:1350px){
+  #rail {gap:0}
+  #rail button {padding-inline:7px;white-space:nowrap}
+  .header-inner {gap:16px}
+}

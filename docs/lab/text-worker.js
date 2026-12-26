@@ -1,3 +1,4 @@
+import { followLabel } from '../engine/after-label.js'
 import { TextSession } from '../engine/text-session.js'
 import { requireThat } from '../engine/data.js'
 
@@ -26,6 +27,18 @@ async function command(type,o){
     }
     case 'inspect':return session.snapshot(o)
     case 'review':return session.review(o)
+    case 'follow':{
+      // Runs in an isolated worker. Send real observations in small groups,
+      // so a device that trains quickly doesn't flood the rendering thread.
+      let last=0,points=[]
+      return followLabel(session.run,o,({step,start,end,point})=>{
+        if(point)points.push(point)
+        if(performance.now()-last<60&&step!==end)return
+        self.postMessage({type:'following',step,start,end,points})
+        points=[]
+        last=performance.now()
+      })
+    }
     case 'trace':{
       cancelTrace=false
       let last=0

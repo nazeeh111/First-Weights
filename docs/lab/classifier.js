@@ -39,7 +39,7 @@ function createBuilder(){
   let playId=0,playTimer,replaying=false
   let timer,probeTimer,position=null,example=0,metric='message',sample=true,backend='cpu'
   let revision=0,probeId=0,threshold=.65,reviewLabel='',testUsed=false,job=0
-  let traceReport,tracing=false
+  let traceReport,tracing=false,leaveTrace
   let lastRows=[],filter={},batchCSV='',attempt,leaveScale,leaveReplay
   function announce(text){live.textContent=text}
   function showProblem(error){
@@ -52,6 +52,8 @@ function createBuilder(){
     if(tracing&&client&&!client.closed)client.send('cancelTrace').catch(()=>{})
     tracing=false
     traceReport=null
+    leaveTrace?.()
+    leaveTrace=null
     if((leaveScale||leaveReplay)&&['#build/scale','#build/trace'].includes(location.hash)&&location.protocol!=='file:')window.history.replaceState(null,'','#build')
     leaveReplay?.()
     leaveReplay=null
@@ -65,6 +67,8 @@ function createBuilder(){
   }
   function open(title,html,initial){
     job++
+    leaveTrace?.()
+    leaveTrace=null
     dialog.innerHTML=shell(title,html)
     if(!dialog.open)dialog.showModal()
     dialog.scrollTop=0
@@ -371,7 +375,8 @@ function createBuilder(){
       if(id!==job||!dialog.open||!active)return
       traceReport=result.report
       open('Trace a training step',traceSheet(result,meta,state.available,text))
-      bindComparison(dialog,result,meta.labels)
+      // Verify the project in a separate worker before the paired replay.
+      leaveTrace=bindComparison(dialog,result,meta.labels,async()=>({project:await client.send('export',{kind:'project'})}),text)
     }catch(error){
       if(id===job&&dialog.open){
         get('#label-phase').textContent='Replay stopped.'
