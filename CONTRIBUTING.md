@@ -17,6 +17,9 @@ Use Node 22.14 or later. Run `npm start` at the repository root and open [the lo
 | Earlier updates and their effects | [Scanner](docs/engine/decision.js), [replay sheet](docs/lab/decision-view.js), [timing study](research/decision.md) | `node --test tests/decision.test.mjs tests/interaction.test.mjs` and `python3 -B scripts/decision_reference.py` |
 | Local developer commands and recipes | [Usage](research/developer-lab.md), [CLI](scripts/lab.mjs), [recipe](docs/lab/recipe.js) | `node --test tests/cli.test.mjs tests/recipe.test.mjs` |
 | Search | [Controller](docs/study/controller.js), [journal](docs/study/journal.js), [evaluation](research/novel/protocol.md) | `npm run check:research` |
+| Output adapter and channel tests | [Optimizer](docs/engine/readout.js), [exact replay](docs/engine/readout-run.js), [channel contributions](docs/engine/channel.js) | `node --test tests/readout.test.mjs tests/lesson-cli.test.mjs` |
+| Private model files | [Streaming decoder](docs/engine/decoder.js), [tensor checks](docs/engine/safe-decoder.js), [workflow](native/STUDIO.md) | `node --test tests/decoder.test.mjs` |
+| Protection and transfer | [Protocol](research/vela-protocol.md), [measurements](research/VELA.md) | `npm run study:vela` and `node research/calibrate.mjs` |
 | Adapter training | [CLI](native/train.py), [viewer](docs/lab/adapter-view.js) | `python3 -B -m unittest native.test_recipe` and `node --test tests/adapters.test.mjs` |
 
 Run `npm test` for the Node suite. With Chrome or Chromium installed, `npm run workflow` opens a temporary profile on a disposable local origin. `npm run offline` builds the self-contained HTML. `npm run smoke:offline` also requires a matching ChromeDriver. See [verification](research/verification.md) for command-line options, timings and hardware coverage.

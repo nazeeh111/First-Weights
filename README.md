@@ -181,6 +181,8 @@ Open [localhost](http://127.0.0.1:4173/) or double-click `work/first-weights.htm
 
 The [3.0.1 CPU comparison](research/cpu.md) measured **43% less main-thread CPU time** in short training blocks with the default model dimensions on an Apple M4. All three paired experiment files matched the previous engine byte for byte. The comparison covers training and validation. Use the browser timings below to judge the interactive experience.
 
+A [version 5 browser run](https://github.com/nazeeh111/First-Weights/actions/runs/51917813933/job/160517739402) measured **4.92 s** from Train live through the displayed CPU match on a Linux AMD EPYC 7763 runner. The [full checkpoint timings](research/verification.md#version-5--large-model-output-training) separate reading the large model from fitting each output adapter.
+
 In a [version 4 browser run](https://github.com/nazeeh111/First-Weights/actions/runs/50641239684), Chrome 159 took **4.08 s** through painted confirmation on a Linux Xeon 6975P-C runner. Restoring the changed comparison took **4.00 s**. Device speed and load matter. A previous command-line run took 333 seconds for training alone. [Measured phases and limits](research/verification.md) and the [latest release receipt](https://github.com/nazeeh111/First-Weights/releases/latest) give the runtime, revision and precise scope.
 
 ## Reproduce or extend the research

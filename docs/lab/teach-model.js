@@ -83,7 +83,9 @@ export function mountStudio(root,notice){
     const setup=find('.v-options')?.open
     const active=keep??(document.activeElement?.dataset.studio?'[data-studio="'+document.activeElement.dataset.studio+'"]':null)
     host.innerHTML=designStudio(model)
-    paintChannels=channelPanel(find('#v-channels'),model,options=>send('channels',options),fail)
+    paintChannels=channelPanel(find('#v-channels'),model,options=>send('channels',options),fail,()=>{
+      if(playing||advancing)pause()
+    })
     if(pace)find('#v-pace').value=pace
     if(setup)find('.v-options').open=true
     if(prior){

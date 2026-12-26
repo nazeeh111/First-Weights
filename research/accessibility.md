@@ -14,6 +14,14 @@ First Weights is a visual instrument. The numbers that drive the diagrams also n
 
 The design follows the W3C guidance on [toolbar navigation](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/), [modal dialog focus](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/), [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) and [unobscured focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html). Announcements wait for a settled cursor. Streaming frame updates do not each cause a spoken interruption.
 
+## Teach 1.7B
+
+The two skip actions near the page title focus the training control and prompt selector in this workspace. The training step range announces the probabilities for both branches. Choose a subject to focus its question. Each completion and changed prediction also has a text label, independent of the illustration. Selecting an Earth phrasing changes both the questions and the graph.
+
+Use **Inside the adapter** to explore channels even without a pointer. Enter a one-based channel number or use the range input. Each position shows the hidden value, its weight change and their signed product. **Mute channel** is reversible and affects only that preview. **Trace this answer** exposes signed terms for all practice examples and buttons for independently replaying the lesson without one loss term.
+
+The new workflow checks phone widths down to 320 pixels. The [22-state run](https://github.com/nazeeh111/First-Weights/actions/runs/51917813933/job/160517739402) includes public Vela, a local file, model-size switching, the transfer challenge, the channel inspector and an omission replay. Automated checks cover a subset of accessibility requirements. Human assistive-technology testing remains useful.
+
 ## Reproduce the checks
 
 ```sh

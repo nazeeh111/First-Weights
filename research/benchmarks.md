@@ -37,6 +37,12 @@ We also tried [replaying step 136](https://nazeeh111.github.io/First-Weights/#de
 
 The most important distinction appeared when we scored the new guesses. In a [follow-up count](decision.md), 280 out of 481 reversals at a first disagreement simply exchanged one mistake for another. Readers can replay a correction, a loss of a correct answer or a different error directly from the matrix. These are observations from an author walkthrough and automatic tests. We have no independent usability scores for the five tools.
 
+## What changed in version 5
+
+On a first visit the old home screen offered a large live-training action, a smaller unlabeled choice between two rates and a replay link near the bottom of the phone. Its 16-step animation missed the actual first split. The first action now plays the recording. The chart and moving network include verified frames on both sides of steps 137 and 146. The confirmation at 464 follows three scheduled checks. The underlying 41 test samples at 16-step spacing remain unchanged.
+
+The largest model used to appear only as a replay of a Python run. The new [output laboratory](../native/STUDIO.md) fits actual low-rank edits. Rendering the predicted words as colors makes the initial question concrete. A second phrasing, a control branch and a matched omission make the first apparent success testable. The [calibration](../results/lunar-profiles.json) exposed cases where numerically similar forecasts still diverged under training. Local checkpoint support is deliberately narrower than a general model library. It accepts two tested base configurations and fails visibly for unsupported inputs.
+
 ## Checks for this release
 
 - **See a skill appear.** A recorded prediction and its attention pattern come from the same checkpoint. A separate bank of prompts scores the skill. A single lucky answer is insufficient.

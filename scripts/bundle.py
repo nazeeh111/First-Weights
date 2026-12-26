@@ -81,7 +81,7 @@ def build():
         require(p.parts[0] in allowed and ".." not in p.parts and not p.is_absolute(), "Unexpected path " + path)
         require(not any(part.startswith(".env") or part in {"work", "node_modules", "__pycache__"}
                         for part in p.parts), "Unexpected local path")
-        require(not re.search(r"(?:private|local|\.fw)\.|(?:^|/)(?:probes|trace)\.json$|\.(?:pt|bin|pth|gguf|safetensors)$",
+        require(not re.search(r"(?:private|local|\.fw|\.lesson|\.features)\.|(?:^|/)(?:probes|trace)\.json$|\.(?:pt|bin|pth|gguf|safetensors)$",
                               path, re.I), "Possible private fixture " + path)
         source = root / p
         require(source.is_file() and source.resolve() == source, "Only regular files may ship")
@@ -118,7 +118,17 @@ def build():
         require(trace["format"] == "first-weights/lora-trace-1" and
                 trace["controlStep"] == trace["config"]["steps"], "Incomplete native recording")
         recordings[name+".trace.json"] = raw
+    inputs = {name: files[f"docs/runs/{name}.json"].decode() for name in ("vela", "lunar")}
+    lessons = json.loads(subprocess.check_output(
+        ["node", "scripts/export-lessons.mjs"], cwd=root, input=json.dumps(inputs).encode()))
+    require(set(lessons) == {"vela.lesson.json", "lunar-135m.lesson.json", "lunar-1.7b.lesson.json"},
+            "Unexpected public lesson")
+    for name, text in lessons.items():
+        require(json.loads(text)["format"] == "first-weights/lesson-1", "Invalid adapter checkpoint")
+        recordings[name] = text.encode()
     recordings["README.txt"] = (b"Open *.fw.json in Files to restore a complete browser run.\n"
+        b"Select Teach 1.7B > Open for *.lesson.json. These include both adapters and optimizer state.\n"
+        b"Vela opens the reworded Earth sky question. Lunar files use the same question on both model sizes.\n"
         b"Use LoRA > Open trace for *.trace.json. Traces contain observations only.\n"
         b"To train or resume local adapters see native/README.md in the lab source.\n")
     packages[f"recordings-{version}.zip"] = pack(recordings, stamp)

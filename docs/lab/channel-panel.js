@@ -86,7 +86,7 @@ function draw(panel,m,s,muting){
 
 // Paint only the latest selection. Multiple rapid scrubs queue at most one
 // active read and one successor. Never delay the training loop for a chart.
-export function channelPanel(panel,m,read,onError){
+export function channelPanel(panel,m,read,onError,pause){
   let index=null, muted=false, current, pending, working=false, previous
   async function load(){
     if(working)return
@@ -116,11 +116,13 @@ export function channelPanel(panel,m,read,onError){
   }
   panel.ontoggle=()=>update(true)
   panel.oninput=event=>{
+    pause()
     const v=event.target.valueAsNumber
     if(Number.isSafeInteger(v)&&v>=1&&v<=m.pack.model.width){index=v-1;update()}
   }
   panel.onclick=event=>{
     const field=event.target.closest('[data-channel]')
+    if(field||event.target.closest('[data-grid]'))pause()
     if(field?.dataset.channel==='mute'&&current&&!working&&!pending){
       muted=!muted
       draw(panel,m,current,muted)

@@ -51,6 +51,11 @@ const [transfer] = from('Transfer comparison ')
 const [routing] = from('Routing comparison ')
 const [decision]=from('Decision comparison ')
 const [selection]=from('Selection comparison ')
+const vela=from('Vela transfer ')
+if(offline.modelSwitch){
+  assert.ok(offline.studio&&vela.length===(run.event==='workflow_dispatch'?2:1))
+  for(const row of vela)assert.ok(row.trials===384&&row.novel===32&&row.paired===16&&!row.failures)
+}
 assert.equal(report.status,'passed')
 assert.equal(report.commit,run.head_sha)
 assert.ok(report.timings.copy.liveThroughPaintMs < 300000)
@@ -68,7 +73,7 @@ if (run.event === 'workflow_dispatch') {
   if(offline.selection)assert.ok(selection?.seeds===32 && selection.probes===73728)
   if (offline.routing) assert.ok(routing?.numeric && routing?.discrete && routingReference)
 }
-const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing,decisionReference,decision,selection,published }
+const result = { run:run.html_url, job:job.html_url, event:run.event, ...report,checks,offline,studies,omission,transfer,projections,routingReference,routing,decisionReference,decision,selection,vela,published }
 const path = 'work/verification-' + runId + '.json'
 await mkdir('work',{recursive:true})
 await writeFile(path,JSON.stringify(result,null,2)+'\n')

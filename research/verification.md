@@ -2,6 +2,35 @@
 
 These are individual runs on identified machines. A browser run, a command-line rebuild, restoration from storage and full replay are different operations. The five-minute target applies to training both branches of the default browser demo from random weights.
 
+## Version 5 · Large-model output training
+
+The [hosted interface check](https://github.com/nazeeh111/First-Weights/actions/runs/51917813933/job/160517739402) ran 387 workflow checks, including 22 accessibility states. The runner reported Linux x64, AMD EPYC 7763, 16 GiB and Node 24.24.0. The browser took 4.92 s from the copying demo’s live action through the painted match. Offline Chrome 159 took 5.05 s for that part of the same exercise. The standalone test also trained the Vela adapters, tried the extra Earth prompts, switched the badge model at step 96 and opened a channel decomposition. Browser automation does not establish accessibility for every user.
+
+### Cached versus full local model
+
+The public example loads **321,344 bytes** of fixed measurements for 28 Vela prompts, plus the application. It trains both adapters locally, using the exact full-vocabulary loss on those prompts. The optional 32-question challenge loads another 367,180 bytes of measurements on demand. Local checkpoint preparation additionally evaluates the full frozen transformer in the browser. A user can export the resulting features and avoid repeating that preparation.
+
+We tested the full offline workflow on eight synthetic badge prompts with two base models. We measured the CPU forward pass separately from the 96 training steps per branch and the associated display. Both runs used Chrome 159 on hosted Linux CPU. The times exclude obtaining model files. They describe a single run per model on this device.
+
+| Frozen parameters | Read files and run decoder | Train and draw both adapters | Largest checked probability error after PEFT reload | Matching winners after reload |
+| ---: | ---: | ---: | ---: | ---: |
+| 134,515,008 | 4.12 s | 47.1 ms | 0.00000104 | 16/16 |
+| 1,711,376,384 | 52.66 s | 47.7 ms | 0.00000135 | 16/16 |
+
+[Exact run and job](https://github.com/nazeeh111/First-Weights/actions/runs/51915630822/job/160510781168) · [Workflow evidence](../results/decoder.json) · [Public input](../native/lunar.json)
+
+The independent Transformers forward pass and streamed JavaScript implementation agreed on all 20 tokenization samples per checkpoint. Across the original state and all 96 updates for each branch, top words matched on 1,552/1,552 comparisons per checkpoint. The largest difference in a measured label probability or top probability was below 0.000011. For a distinct check we applied each downloaded ZIP to the original model in PEFT, verified that hidden states were unchanged, compared label logits and winners on the eight prompts and unloaded it.
+
+**Known failure.** A higher learning rate amplified small forward differences. On the original two-example setup, 0.30 with momentum 0.8 yielded different leading words during training. On the 135M model, a lower pilot rate of 0.05 made the two implementations agree but both adapters missed both practiced prompts at step 64. See [the calibration](../native/STUDIO.md#short-lesson-calibration) for how we chose the current settings and why practice success alone is a weak test. We do not claim that any two machines will follow an identical floating-point path.
+
+### Mechanism checks
+
+- [The reference optimizer](../native/readout_check.py) uses dense matrices, PyTorch autograd and all 49,152 logits. It compared both 64-step Vela paths on exactly matched fresh features. The largest checked optimizer probability discrepancy was below 4 × 10⁻¹³. [Raw reference output](../results/readout.json).
+- [Channel tests](../tests/readout.test.mjs) independently remove the same column from dense adapter matrices, compare the changed score and probability, then confirm that inspection left all parameters and the next training update intact.
+- [The Vela transfer test](VELA.md) compares six controlled training rules on four lessons, 16 seeds and 32 additional questions. Run `npm run study:vela` in a fresh checkout to recompute the trials and independently check the seed contrasts.
+
+Use the [release receipt](https://github.com/nazeeh111/First-Weights/releases/latest) for results pinned to the distributed commit. Earlier job links here identify the builds that produced the reported timings.
+
 ## Version 4
 
 The [browser and recipe run](https://github.com/nazeeh111/First-Weights/actions/runs/50634240434) at [3a600e6](https://github.com/nazeeh111/First-Weights/commit/3a600e6ccee5aa407f8bd949770d71aeb4ce2cf3) passed 325 checks and 12 automated accessibility audits in Chrome 159. CPU training to painted confirmation took 4,156 ms. Scanning nine dates to paint took 147 ms, materializing a fork 318 ms and restoring the exported pair 4,045 ms. A live check of the selected study cell took 1,223 ms including training. These are individual, separately timed actions. See the [release receipt](https://github.com/nazeeh111/First-Weights/releases/latest) for the final build and its device.
