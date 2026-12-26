@@ -65,9 +65,30 @@ if (result.inspection) {
     result.inspection.withoutQuestionsSeconds>0 && trace.questions.length===4)
 }
 const record={commit:sha,run:run.html_url,job:job.html_url,versions,...result}
+const check=messages.find(s=>s.startsWith('Readout checks '))
+const readout=check?JSON.parse(check.slice('Readout checks '.length)):null
+if(job.steps.some(step=>step.name.includes('dense PyTorch')))assert.ok(readout,'Missing readout proof')
+if(readout){
+  assert.equal(readout.model,result.model)
+  assert.equal(readout.revision,result.revision)
+  assert.equal(readout.parameters,result.parameters)
+  assert.equal(readout.vocab,49152)
+  assert.equal(readout.steps,64)
+  assert.ok(readout.stateDrift<.002)
+  for(const side of ['A','B']){
+    const {peft,dense}=readout[side]
+    assert.ok(peft.adapterDisabled&&peft.unloaded&&peft.fixedLogits)
+    assert.equal(peft.topMatches,readout.prompts)
+    assert.ok(peft.logit<.004&&peft.probability<.0005)
+    assert.ok(Math.max(...Object.values(dense))<1e-6)
+  }
+  assert.ok(readout.B.peft.maxProtectedTV<.0005)
+  console.log('Full decoder and independent optimizer checked',readout.prompts,'prompts on each branch.')
+}
 const out='work/native-'+runId
 await mkdir(out,{recursive:true})
 const info=JSON.stringify(record,null,2)+'\n'
+if(readout)await writeFile(out+'/readout.json',JSON.stringify({commit:sha,run:run.html_url,job:job.html_url,versions,...readout},null,2)+'\n')
 await writeFile(out+'/badges.json',raw)
 await writeFile(out+'/pretrained.json',info)
 if (mode==='--record') {

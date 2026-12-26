@@ -1,0 +1,43 @@
+{
+  "name": "Lunar badges",
+  "labels": [
+    " blue",
+    " red",
+    " green",
+    " white"
+  ],
+  "lessons": [
+    {
+      "name": "Moon",
+      "target": 2,
+      "teach": [
+        "The moon badge is"
+      ],
+      "test": [
+        "At gate 12 the moon badge is"
+      ],
+      "guard": [
+        "The color of the moon is"
+      ],
+      "check": [
+        "Moonlight looks"
+      ]
+    },
+    {
+      "name": "Sun",
+      "target": 0,
+      "teach": [
+        "The sun badge is"
+      ],
+      "test": [
+        "At gate 12 the sun badge is"
+      ],
+      "guard": [
+        "The color of the sun is"
+      ],
+      "check": [
+        "Sunlight looks"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "commit": "e173d01a800ce197246ec32f2189f4cb3ffd0612",
+  "run": "https://github.com/nazeeh111/First-Weights/actions/runs/51906903675",
+  "job": "https://github.com/nazeeh111/First-Weights/actions/runs/51906903675/job/160482971262",
+  "versions": "2.10.0+cpu 4.57.6 0.18.1",
+  "model": "HuggingFaceTB/SmolLM2-1.7B",
+  "revision": "d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b",
+  "parameters": 1711376384,
+  "steps": 64,
+  "settings": {
+    "seed": 42,
+    "rank": 8,
+    "rate": 0.3,
+    "momentum": 0.8,
+    "targets": [
+      6,
+      7,
+      3,
+      5
+    ]
+  },
+  "device": "cpu",
+  "dtype": "float32",
+  "prompts": 28,
+  "vocab": 49152,
+  "stateDrift": 0.00002288818359375,
+  "hashes": [
+    "fa081dd07cda219ba6d87c1549177ee3a3efc84c114db8fea3c67d5c06f0cb0f",
+    "0ff54b268e394df91f89e10863023f660789292e90da68ad1eb708766447f50d"
+  ],
+  "A": {
+    "dense": {
+      "logit": 7.157296977311489e-11,
+      "probability": 3.5138558729386205e-13,
+      "loss": 7.30526750203353e-14,
+      "norm": 9.342526752220692e-13
+    },
+    "peft": {
+      "logit": 0.000017183002299248074,
+      "probability": 0.0000015343909193221705,
+      "maxProtectedTV": 0.9966796848046696,
+      "topMatches": 28,
+      "adapterDisabled": true,
+      "unloaded": true,
+      "fixedLogits": true
+    }
+  },
+  "B": {
+    "dense": {
+      "logit": 7.188560857684934e-11,
+      "probability": 3.1319391524675666e-13,
+      "loss": 3.552713678800501e-14,
+      "norm": 3.1280533718813786e-14
+    },
+    "peft": {
+      "logit": 0.000019363559502494354,
+      "probability": 0.0000017003414702898567,
+      "maxProtectedTV": 4.992570921799628e-7,
+      "topMatches": 28,
+      "adapterDisabled": true,
+      "unloaded": true,
+      "fixedLogits": true
+    }
+  },
+  "seconds": 95.867710975
+}

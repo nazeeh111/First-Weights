@@ -180,8 +180,24 @@ jobs:
       - name: Measure frozen states on the public Vela prompts
         run: python -m native.vela
       - name: Measure new Vela and Earth templates for the transfer study
-        run: python -m native.questions --report
+        run: python -m native.questions
       - name: Compare every browser training step with dense PyTorch and load both PEFT exports
         run: python -m native.readout_check
+      - name: Verify byte-level tokenization, grouped attention and private file inference
+        run: |
+          set -eu
+          version=93efa2f097d58c2a74874c7e644dbc9b0cee75a2
+          mkdir -p work/compact-base
+          for file in config.json tokenizer.json tokenizer_config.json special_tokens_map.json model.safetensors; do
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 --max-time 360 \
+              "https://huggingface.co/HuggingFaceTB/SmolLM2-135M/resolve/$version/$file" \
+              --output "work/compact-base/$file" || { echo "::error::Compact model download failed for $file"; exit 1; }
+          done
+          python -m native.decoder_check compact
+          node scripts/check-decoder.mjs compact
+      - name: Verify full 1.7B file inference and local edits
+        run: |
+          python -m native.decoder_check pretrained
+          node scripts/check-decoder.mjs pretrained
       - name: Compare matched adapters, repeat from step 12 and verify both PEFT exports
         run: python -m native.pretrained --base work/pretrained-base --out work/badges
