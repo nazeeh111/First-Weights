@@ -538,7 +538,6 @@
   #inbox-replay .skip-presets {gap:4px 12px}
   #inbox-replay .trace-message {font-size:15px}
   .after-intro .link {min-height:30px}
-  .after-intro .small {font-size:12px}
   .gap-title span {font-size:12px}
   .gap-frame,.gap-steps {margin-left:53px}
   .gap-chart span {font-size:11px;right:calc(100% + 6px)}
@@ -556,7 +555,11 @@
 .after-intro .actions {gap:12px;margin-left:auto}
 #model-dialog .after-intro .actions button {font-size:13px;min-height:34px}
 #model-dialog .after-intro .primary {padding-inline:10px}
-.after-label .trace-message {margin:7px 0;font-size:16px}
+.after-case {display:grid;gap:5px;margin:8px 0 0}
+.after-case>div {display:grid;grid-template-columns:60px minmax(0,1fr);gap:6px;align-items:baseline}
+.after-case span {font-size:12px;color:var(--sub)}
+.after-case bdi {overflow-wrap:anywhere;font-size:14px;color:var(--body)}
+.after-case>div:last-child bdi {font-size:16px;color:var(--ink);font-weight:540}
 .after-label .gap-title {margin:9px 0 0;gap:4px 9px}
 .gap-title .gap-tools {margin-left:auto}
 .gap-title button.link {min-height:30px;padding:3px 0;color:var(--mint)}
@@ -571,9 +574,14 @@
 @media(max-width:650px) {
   #model-dialog .after-label .gap-stops {grid-template-columns:repeat(3,minmax(0,1fr))}
   #model-dialog .after-label .after-intro {justify-content:space-between}
-  .after-intro .actions {width:100%;justify-content:space-between}
+  .after-intro .actions {margin-left:auto;gap:9px}
+  .after-intro .actions .icon {display:none}
+  #model-dialog .after-label .after-intro {gap:3px 6px}
+  #model-dialog .after-label .after-intro button {font-size:12px}
+  .after-case>div {grid-template-columns:47px minmax(0,1fr)}
+  .after-case>div:last-child bdi {font-size:15px}
+  .after-case bdi {font-size:13px}
   .after-intro .actions:has([data-link][hidden]) {display:none}
-  .after-intro:has([data-confirm]:not([hidden])) .link[data-return] {font-size:13px}
   .after-label .scale-pair>div {padding:8px}
   .after-label .scale-pair strong {gap:3px}
   .after-status {font-size:14px;margin:7px 0}
@@ -583,7 +591,8 @@
 @media(max-width:385px){
   #model-dialog .gap-stops button {font-size:11px}
   .after-intro button[data-return] .icon {display:none}
-  .after-intro .small {font-size:11px}
+  .after-intro .actions {gap:7px}
+  #model-dialog .after-label .after-intro button.primary {padding-inline:7px}
   .after-label .gap-title {font-size:13px}
   .gap-title .gap-tools {margin-left:0}
   .gap-title span {font-size:11px}

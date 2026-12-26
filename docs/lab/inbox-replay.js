@@ -59,7 +59,8 @@ export function bindComparison(holder,detail,labels,source,text,shared=null){
   let stop
   button.onclick=()=>{
     const current=report.results.find(r=>r.row===Number(field.value))
-    if(current)stop=followComparison(holder,labels,report,current,source,text,button,shared)
+    if(current)stop=followComparison(holder,{labels,report,trial:current,
+      example:examples[report.results.indexOf(current)],source,text,button,shared})
   }
   function choose(row){
     const index=report.results.findIndex(r=>r.row===row)

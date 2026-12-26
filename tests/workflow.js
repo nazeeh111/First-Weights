@@ -965,6 +965,8 @@ async function classifierWalk(){
   check(cursor().getAttribute('aria-valuetext').includes('Original Billing')&&
     cursor().getAttribute('aria-valuetext').includes('Skipped once Delivery')&&find('[name=skip-row]').value==='16',
     'a public step link reopens the correct omitted answer and both labels')
+  check(find('.after-case').textContent.includes('password is incorrect')&&find('.after-case').textContent.includes('charged twice')&&
+    find('#model-dialog-title').textContent.includes('row 16'),'a shared history explains which label was skipped and which message is tested')
   find('[data-moment="21"]').click()
   await until(()=>frame.contentWindow.location.hash==='#build/trace/16/21','follow selected step in public URL')
   await press('close')

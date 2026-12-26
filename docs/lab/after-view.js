@@ -79,16 +79,18 @@ export function moments(report){
   return links.filter(([at],i)=>at!=null&&links.findIndex(([n])=>n===at)===i).sort((a,b)=>a[0]-b[0])
 }
 
-function shell(text,row,step){
+function shell(text,example,step){
   return `<div class="spread after-intro">
     <button class="link" type="button" data-return>${icon('undo')} Back to labels</button>
-    <span class="small">Skip row ${row} once at step ${step}</span>
     <div class="actions">
       <button class="link" data-link type="button" hidden>${icon('share')} Copy link</button>
       <button class="primary" data-confirm type="button" hidden>${icon('play')} Reproduce both</button>
     </div></div>
     <input data-url readonly aria-label="Public history link" hidden>
-    <p class="trace-message"><bdi>${esc(short(text,150))}</bdi></p>
+    <div class="after-case">
+      <div><span>Step ${step}</span><bdi>“${esc(short(example.text,100))}” → ${esc(example.label)}</bdi></div>
+      <div><span>Predict</span><bdi>${esc(short(text,150))}</bdi></div>
+    </div>
     <div role="status" class="after-status" aria-atomic="true">Opening two local copies…</div>
     <progress aria-label="Paired CPU replay"></progress>
     <div class="follow-plot" hidden>
@@ -101,7 +103,7 @@ function shell(text,row,step){
       </div>
       <div class="gap-steps"></div>
       <div class="after-actions" hidden>
-        <p class="small">The strips show the winning labels. White marks show where they differ.</p>
+        <p class="small">Colors show the winning labels. White marks show disagreements.</p>
         <div class="gap-stops actions"></div>
         <div class="gap-key" hidden></div>
         <details><summary>All label scores at this step</summary><div class="follow-table"></div>
@@ -213,7 +215,7 @@ function matches(p,q){
 
 // A separate worker allows cancelling a costly comparison without touching
 // the running classifier. Only the public inbox can create a shared URL.
-export function followComparison(dialog,labels,report,trial,source,text,button,shared){
+export function followComparison(dialog,{labels,report,trial,example,source,text,button,shared}){
   const host=dialog.querySelector('.label-trace')
   const heading=dialog.querySelector('h2')
   const title=heading.textContent,scroll=dialog.scrollTop
@@ -221,7 +223,7 @@ export function followComparison(dialog,labels,report,trial,source,text,button,s
   root.className='label-trace after-label'
   host.hidden=true
   dialog.append(root)
-  heading.textContent='Does the change last?'
+  heading.textContent='What did skipping row '+trial.row+' change?'
   dialog.scrollTop=0
   let worker,cancel,reference,selected=shared?.at,active=true
   const abort=new AbortController()
@@ -252,7 +254,7 @@ export function followComparison(dialog,labels,report,trial,source,text,button,s
     rerun.hidden=!shared
     rerun.onclick=()=>fit().catch(fail)
     const copy=root.querySelector('[data-link]')
-    copy.hidden=!shared
+    copy.hidden=!shared||selected==null
     copy.onclick=async()=>{
       const link='https://nazeeh111.github.io/First-Weights/'+url()
       try{
@@ -268,7 +270,7 @@ export function followComparison(dialog,labels,report,trial,source,text,button,s
     }
   }
   function setup(message){
-    root.innerHTML=shell(text,trial.row,report.step)
+    root.innerHTML=shell(text,example,report.step)
     const back=root.querySelector('[data-return]')
     back.onclick=()=>{
       stop()
