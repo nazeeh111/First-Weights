@@ -609,7 +609,7 @@ async function firstVisit() {
     frame.style.width=[1366,390,320][i]+'px'
     frame.src='/?visit='+i
     await until(()=>doc()!==old && find('.experiments a'),'first-time experiment shortcuts')
-    check(doc().querySelectorAll('.experiments a').length===3 && !find('main').textContent.includes('learned faster') &&
+    check(doc().querySelectorAll('.experiments a').length===4 && !find('main').textContent.includes('learned faster') &&
       doc().documentElement.scrollWidth<=parseInt(frame.style.width)+1,'questions fit before playback at '+frame.style.width)
     find('.experiments a[href="'+fragment+'"]').click()
     if(i===0){
@@ -766,6 +766,11 @@ async function classifierWalk(){
   check(find('[name="trace-step"]').value==='10'&&find('.label-trace').textContent.includes('2 of 8')&&
     find('.label-trace .scale-pair').textContent.includes('Returns'),'epoch one changes to Returns on step 10 and two labels individually reverse that winner')
   await audit('training label intervention')
+  set('[name=skip-row]','114')
+  check(find('#skip-result').textContent.includes('Without row 114')&&find('#skip-result').textContent.includes('Account'),
+    'switching off row 114 shows the matched prediction')
+  find('[data-skip=undo]').click()
+  check(find('#skip-result').textContent.includes('Step 9'),'undo returns to the unmodified transition')
   const traceFile=await download(()=>action('trace-json').click())
   const trace=JSON.parse(traceFile.text)
   check(!traceFile.text.includes('My card')&&trace.results.filter(row=>row.flip).map(r=>r.row).sort().join(',')==='113,114',
@@ -878,6 +883,18 @@ async function classifierWalk(){
   check(find('#scale-comparison').textContent.includes('Billing'),'shared model comparison opens at the measured intervention')
   await press('close')
   check(frame.contentWindow.location.hash==='#build','dismiss comparison without leaving the builder')
+  await press('recorded')
+  await audit('public label replay phone')
+  find('[data-skip-row="114"]').click()
+  check(find('#skip-result').textContent.includes('Without row 114')&&find('#skip-result').textContent.includes('changed'),
+    'the recorded experiment offers the same intervention before fitting a model')
+  find('[data-rerun]').click()
+  await until(()=>find('#inbox-status')?.textContent.includes('Matched 84 probabilities'),'rebuild all 192 steps and local omissions')
+  const reproduced=await download(()=>find('[data-save-replay]').click())
+  check(JSON.parse(reproduced.text).body.view.epoch===5&&JSON.parse(reproduced.text).body.rows.length===144,
+    'public reproduction saves the selected checkpoint and original dataset')
+  await press('close')
+  check(find('progress').value===0&&action('train').textContent.includes('Train model'),'public replay never overwrites the current project')
   frame.style.width='1366px'
 }
 

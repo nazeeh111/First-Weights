@@ -1,3 +1,4 @@
+import {recordedPanel,mountReplay,bindComparison} from './inbox-replay.js'
 import {initialEpoch,traceSheet,traceWaiting} from './label-trace.js'
 import {scalePanel,setupScale} from './scale.js'
 import {Client} from './client.js'
@@ -39,7 +40,7 @@ function createBuilder(){
   let timer,probeTimer,position=null,example=0,metric='message',sample=true,backend='cpu'
   let revision=0,probeId=0,threshold=.65,reviewLabel='',testUsed=false,job=0
   let traceReport,tracing=false
-  let lastRows=[],filter={},batchCSV='',attempt,leaveScale
+  let lastRows=[],filter={},batchCSV='',attempt,leaveScale,leaveReplay
   function announce(text){live.textContent=text}
   function showProblem(error){
     const target=dialog.open?get('#dialog-problem'):alert
@@ -51,7 +52,9 @@ function createBuilder(){
     if(tracing&&client&&!client.closed)client.send('cancelTrace').catch(()=>{})
     tracing=false
     traceReport=null
-    if(leaveScale&&location.hash==='#build/scale'&&location.protocol!=='file:')window.history.replaceState(null,'','#build')
+    if((leaveScale||leaveReplay)&&['#build/scale','#build/trace'].includes(location.hash)&&location.protocol!=='file:')window.history.replaceState(null,'','#build')
+    leaveReplay?.()
+    leaveReplay=null
     leaveScale?.()
     leaveScale=null
     if(dialog.open)dialog.close()
@@ -116,6 +119,7 @@ function createBuilder(){
     cmd('why').disabled=busy||!state.answer.used
     cmd('trace').hidden=!state.done||state.algorithm!=='transformer'||!!meta.treatment
     cmd('trace').disabled=busy||!state.answer.used
+    cmd('recorded').hidden=!sample||!!state.step||training||state.algorithm!=='transformer'
     cmd('test').disabled=busy||!state.done||!meta.test
     cmd('test').textContent=testUsed?'Review test':'Final test'
     cmd('validation').disabled=busy
@@ -367,6 +371,7 @@ function createBuilder(){
       if(id!==job||!dialog.open||!active)return
       traceReport=result.report
       open('Trace a training step',traceSheet(result,meta,state.available,text))
+      bindComparison(dialog,result,meta.labels)
     }catch(error){
       if(id===job&&dialog.open){
         get('#label-phase').textContent='Replay stopped.'
@@ -446,6 +451,13 @@ function createBuilder(){
           paintProbe()
           const result=await send('inspect',{text:prompt.value,epoch:state.index,algorithm:state.algorithm,explain:true})
           return open('Why this label?',scoreChanges(meta,result))
+        }
+        case 'recorded':{
+          if(location.protocol!=='file:'&&location.hash==='#build')window.history.replaceState(null,'','#build/trace')
+          const example=recordedPanel()
+          open('Can one label change the answer?',example.html)
+          leaveReplay=mountReplay(dialog,example)
+          return
         }
         case 'trace':return showTrace()
         case 'trace-json':return download('label-trace.json',JSON.stringify(traceReport)+'\n')
@@ -587,11 +599,13 @@ function createBuilder(){
   dialog.oncancel=e=>{e.preventDefault();close()}
   return {host,enter(){
     active=true
-    const showScale=()=>{
-      if(active&&location.hash==='#build/scale'&&state&&!dialog.open&&!loading())cmd('native').click()
+    const showLinkedTool=()=>{
+      if(!active||!state||dialog.open||loading())return
+      if(location.hash==='#build/scale')cmd('native').click()
+      if(location.hash==='#build/trace')cmd('recorded').click()
     }
-    if(!client&&!locking)lock(()=>prepare({rows:inboxCSV})).then(showScale)
-    else if(state){paint();showScale()}
+    if(!client&&!locking)lock(()=>prepare({rows:inboxCSV})).then(showLinkedTool)
+    else if(state){paint();showLinkedTool()}
   },leave(){
     active=false
     stopReplay()

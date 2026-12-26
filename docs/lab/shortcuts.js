@@ -1,3 +1,4 @@
+import {inboxTrial} from '../runs/inbox.js'
 import { previews } from '../runs/previews.js'
 import { icon } from './ui.js'
 
@@ -25,8 +26,21 @@ function language() {
     ${points.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===4?3:1.8}" fill="var(--a)"/>`).join('')}`
 }
 
+function message(){
+  const colors=['#75b4ff','#85e4ca','#ffab7f','#c6a1ff']
+  return [inboxTrial.before,inboxTrial.after,...inboxTrial.results.filter(row=>row.flip)].map((row,i)=>{
+    let y=3
+    return row.probabilities.map((p,j)=>{
+      const top=y
+      y+=42*p
+      return '<rect x="'+(6+i*19)+'" y="'+top+'" width="15" height="'+42*p+'" fill="'+colors[j]+'"/>'
+    }).join('')
+  }).join('')
+}
+
 export function shortcuts() {
   const prompts=[
+    ['#build/trace','Test one label','Replay an inbox update.',message()],
     ['#path','Follow one signal','Restore attention or values.',attention()],
     ['#sky/76/B/1/1/answer/6','Skip one answer','Replay one update 64 ways.',training()],
     ['#badges','Explore a 1.7B model','Watch a recorded fine-tuning run.',language()]

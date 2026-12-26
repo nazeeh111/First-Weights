@@ -1,4 +1,5 @@
-import {esc,num,pct,fmt,signed,icon,select} from './ui.js'
+import {comparisonPanel} from './inbox-replay.js'
+import {esc,num,fmt,signed,icon,select} from './ui.js'
 import {action,paintFor,short} from './classifier-view.js'
 
 export function initialEpoch(points,index){
@@ -25,9 +26,6 @@ export function traceSheet(detail,meta,available,text){
   const order=results.map((r,i)=>({...r,example:examples[i]})).sort((a,b)=>Number(b.flip)-Number(a.flip)||Math.abs(b.delta)-Math.abs(a.delta))
   const steps=history.slice(1).map((row,j)=>[row.step,'Step '+num(row.step)+(row.top!==history[j].top?' · switched':'')])
   const epochs=available.filter((n,i)=>i>0&&n===available[i-1]+1).map(n=>[n,'Epoch '+n])
-  const describe=p=>`<div><span>Step ${num(p.step)}</span>
-    <strong style="color:${paintFor(p.top)}"><bdi>${esc(labels[p.top])}</bdi> ${pct(p.probabilities[p.top])}</strong>
-    <div class="scale-distribution" aria-hidden="true">${p.probabilities.map((v,j)=>'<i style="flex:'+v+';background:'+paintFor(j)+'"></i>').join('')}</div></div>`
   const signal=first===step?'First label change this epoch':first===null&&step===report.biggest?'Largest shift this epoch · no label changes':
     before.top!==key?'The winner changed':'The same label won'
   const v=update.largest
@@ -38,14 +36,14 @@ export function traceSheet(detail,meta,available,text){
       ${select('trace-step','Update',steps,step)}
       <button class="secondary">${icon('undo')} Replay step</button>
     </form>
-    <div class="scale-pair">${describe(before)}${describe(after)}</div>
+    ${comparisonPanel(detail,labels)}
     <p class="small">${signal}. The replay matched all weights and Adam moments at epoch ${epoch}.</p>
     <h3>Which training labels mattered?</h3>
     <p><strong>${flips} of ${results.length}</strong> individual omissions changed the winner. Each trial starts at step ${step-1}, skips one label and repeats the same update. The signed changes measure the score for <bdi>${label}</bdi> in percentage points.</p>
     <div class="label-examples">
       ${order.map(v=>`<div>
-        <div class="trace-example"><bdi>${esc(short(v.example.text,180))}</bdi>
-          <span>Row ${v.row} · <bdi>${esc(labels[v.expected])}</bdi></span></div>
+        <button class="trace-example" type="button" data-skip-row="${v.row}"><bdi>${esc(short(v.example.text,180))}</bdi>
+          <span>Row ${v.row} · <bdi>${esc(labels[v.expected])}</bdi> · Try without</span></button>
         <div class="trace-effect"><span style="color:${paintFor(v.top)}"><bdi>${esc(labels[v.top])}</bdi>${v.flip?' · changed':''}</span>
           <div><i class="effect-gauge" aria-hidden="true"><b style="left:${50+Math.min(0,50*v.delta/maximum)}%;width:${Math.abs(v.delta)/maximum*50}%"></b></i>
           <span>${signed(100*v.delta,2)} pp</span></div>

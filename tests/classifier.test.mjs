@@ -1,3 +1,4 @@
+import {recordedPanel,verifyReplay} from '../docs/lab/inbox-replay.js'
 import {messageEvents, progressChart} from '../docs/lab/classifier-view.js'
 import {TextSession} from '../docs/engine/text-session.js'
 import {test} from 'node:test'
@@ -321,4 +322,14 @@ test('return from a resumed fork restores the original predictor selection and c
   assert.deepEqual(run.state,copy.run.state)
   copy.close()
   session.close()
+})
+test('the shared step compares the original message and all eight omitted answers',()=>{
+  const {detail,labels}=recordedPanel()
+  assert.deepEqual(labels,['Account','Billing','Delivery','Returns'])
+  const report=structuredClone(detail.report)
+  assert.deepEqual(verifyReplay(report),{values:84,max:0})
+  report.results[0].probabilities[0]-=.004
+  assert.throws(()=>verifyReplay(report),/tolerance/)
+  report.results[0].top=2
+  assert.throws(()=>verifyReplay(report),/decision/)
 })

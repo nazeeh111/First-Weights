@@ -17,7 +17,10 @@ const models=proof.pairs.map((item,i)=>{
     off:{top:off.top,probabilities:off.probabilities}}))}
 })
 const view={url:proof.job,labels:inbox.labels,rows,models,messages:[inboxProbe,'The reset link expired']}
-const code='// Generated from results/inbox*.json by scripts/scale-example.mjs\nexport const scaleExample='+JSON.stringify(view)+'\n'
+const sample=(await read('label-signal')).trials.find(x=>x.seed===42)
+assert.equal(sample.first.step,10)
+const experiment={...sample.first,history:sample.history,first:10}
+const code='// Generated from results/inbox*.json and results/label-signal.json by scripts/scale-example.mjs\nexport const scaleExample='+JSON.stringify(view)+'\nexport const inboxTrial='+JSON.stringify(experiment)+'\n'
 const path='docs/runs/inbox.js'
 if(process.argv.includes('--write'))await writeFile(path,code)
 else assert.equal(await readFile(path,'utf8'),code)
