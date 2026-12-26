@@ -1,0 +1,2763 @@
+{
+  "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+  "csvExampleWithReadPermissionOnly": "copy experiment metrics: 1155 CSV rows, 129 shared steps, 513 steps per branch\nbranches start at step 128: A rate 0.001, B rate 0.005\nsame weights at step 128: yes (state 5e95db19)\nfirst step with different weights: 129\nfirst step with different top guesses: 137, A picks B, B picks H\n\nstep  A loss  B loss  A correct  B correct  A top  B top\n 128  2.0824  2.0824      20/96      20/96      B      B\n 129  2.0836  2.0881      19/96      19/96      B      B\n 137  2.0873  2.1174      18/96      16/96      B      H\n 640  1.8897  1.4737      30/96      48/96      A      A\n\nat step 640, branch B has the lower validation loss\n",
+  "packagedExperiments": [
+    {
+      "name": "vela",
+      "pass": 64,
+      "side": "B",
+      "question": 7,
+      "adapterBytesChecked": true,
+      "continued": 65,
+      "parameters": 1711376384,
+      "before": 0.9715258991284728,
+      "muted": 0.9926638068152072,
+      "channel": 1458
+    },
+    {
+      "name": "lunar-135m",
+      "pass": 96,
+      "side": "B",
+      "question": 1,
+      "adapterBytesChecked": true,
+      "continued": 97,
+      "parameters": 134515008,
+      "before": 0.9535450888644192,
+      "muted": 0.16776200487248658,
+      "channel": 472
+    },
+    {
+      "name": "lunar-1.7b",
+      "pass": 96,
+      "side": "B",
+      "question": 1,
+      "adapterBytesChecked": true,
+      "continued": 97,
+      "parameters": 1711376384,
+      "before": 0.9822176785400335,
+      "muted": 0.8076139999574432,
+      "channel": 1458
+    },
+    {
+      "name": "adapters",
+      "steps": 24,
+      "parameters": 75584,
+      "traceRows": 14
+    },
+    {
+      "name": "scale",
+      "steps": 8,
+      "parameters": 1009408000,
+      "traceRows": 9
+    },
+    {
+      "name": "badges",
+      "steps": 24,
+      "parameters": 1711376384,
+      "traceRows": 8
+    },
+    {
+      "name": "sky",
+      "digest": "3dd64c1eb4dc6b75e3fbeff3e56d908cb378d82dbd81773ce66119409863e870",
+      "states": 171,
+      "first": 76,
+      "continued": 98,
+      "bytes": 937623,
+      "ms": 67130
+    },
+    {
+      "name": "conflict",
+      "digest": "76423520843ea299691d98b38ffff7b9126e7ca6132cc9d7098a58a5dd2e6a7a",
+      "states": 371,
+      "first": 128,
+      "continued": 242,
+      "bytes": 1674241,
+      "ms": 89595
+    },
+    {
+      "name": "flags",
+      "digest": "c85bcefa57340aa50ace72456b57670692f9e9cd7fb821e04ac5338ae387aff1",
+      "states": 563,
+      "first": 124,
+      "continued": 338,
+      "bytes": 4182605,
+      "ms": 201642
+    },
+    {
+      "name": "copy",
+      "digest": "8bfb1cba6418ae47a549f1615de5c2c56834ea423036ab00f380f7234e694a10",
+      "states": 1155,
+      "first": 137,
+      "continued": 642,
+      "bytes": 8256634,
+      "ms": 732941
+    }
+  ],
+  "source": "https://github.com/nazeeh111/First-Weights/commit/1fcb7611c32ee61823777209203f5174b58d41ea",
+  "trackedFiles": 352,
+  "unitTestsPassed": 110,
+  "pythonTests": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.014s\n\nOK",
+  "cleanCheckout": {
+    "device": {
+      "model": "Apple M4",
+      "arch": "arm64",
+      "os": "darwin",
+      "release": "27.3.0",
+      "GiB": 32,
+      "node": "v24.14.0"
+    },
+    "instrumented": false,
+    "digest": "8bfb1cba6418ae47a549f1615de5c2c56834ea423036ab00f380f7234e694a10",
+    "bytes": 8256634,
+    "matched": {
+      "n": 512,
+      "first": 9,
+      "done": true,
+      "winner": "B",
+      "meanA": 1.9874855062862482,
+      "meanB": 1.708861171505836
+    },
+    "log": [
+      {
+        "step": 136,
+        "tops": [
+          "B",
+          "B"
+        ]
+      },
+      {
+        "step": 137,
+        "tops": [
+          "B",
+          "H"
+        ]
+      }
+    ],
+    "ends": {
+      "A": {
+        "hash": "f6ab85cd",
+        "scores": {
+          "step": 640,
+          "main": {
+            "correct": 10,
+            "total": 32,
+            "probability": 0.24105703508591955,
+            "loss": 1.6506668339644768
+          },
+          "other": {
+            "correct": 20,
+            "total": 32,
+            "probability": 0.3411487068981605,
+            "loss": 1.2433632286544982
+          }
+        },
+        "edits": {
+          "view": {
+            "top": 1,
+            "a": 0.2743487303012324,
+            "c": 0.159267816299976,
+            "margin": 0.5438128709793091
+          },
+          "mute": {
+            "top": 2,
+            "a": 0.09981056251573557,
+            "c": 0.11102287098133631,
+            "margin": -0.10646221041679382
+          },
+          "swap": {
+            "top": 8,
+            "a": 0.22403864939132337,
+            "c": 0.19304819742451784,
+            "margin": 0.14887869358062744
+          },
+          "control": {
+            "top": 1,
+            "a": 0.26448759720572523,
+            "c": 0.15665397692260563,
+            "margin": 0.5237549543380737
+          }
+        }
+      },
+      "B": {
+        "hash": "26cf7dc4",
+        "scores": {
+          "step": 640,
+          "main": {
+            "correct": 28,
+            "total": 32,
+            "probability": 0.7571594617636406,
+            "loss": 0.4515040179892071
+          },
+          "other": {
+            "correct": 32,
+            "total": 32,
+            "probability": 0.8847368168563485,
+            "loss": 0.1254907240707104
+          }
+        },
+        "edits": {
+          "view": {
+            "top": 1,
+            "a": 0.8418295094429059,
+            "c": 0.05732876029013337,
+            "margin": 2.6867750883102417
+          },
+          "mute": {
+            "top": 3,
+            "a": 0.048712058541807546,
+            "c": 0.23366479088853226,
+            "margin": -1.56796096265316
+          },
+          "swap": {
+            "top": 3,
+            "a": 0.00818146006251231,
+            "c": 0.9049142596593402,
+            "margin": -4.705969572067261
+          },
+          "control": {
+            "top": 1,
+            "a": 0.8520746971919517,
+            "c": 0.051982764210833594,
+            "margin": 2.796761989593506
+          }
+        }
+      }
+    },
+    "check": {
+      "checked": 1155,
+      "mismatch": null
+    },
+    "forkStep": 642,
+    "continuation": "4695a8cc",
+    "inspections": 0,
+    "matchesReleaseBytes": true,
+    "trainingProcessMs": 5542.725,
+    "timingsMs": {
+      "trainToEnd": 293490.770666,
+      "testsDuringTraining": 0,
+      "inspectionsDuringTraining": 0,
+      "exports": 19019.360916999984,
+      "readAndRecover": 380014.17358299997,
+      "verifyAndInspect": 13534.930541999987,
+      "replay": 309608.863292,
+      "resumeControl": 805.7735000000102,
+      "total": 1016473.8725
+    }
+  },
+  "reproducedFileSHA256": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731",
+  "browser": {
+    "run": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407",
+    "job": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407/job/160564463356",
+    "event": "workflow_dispatch",
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "timings": {
+      "openMs": 493.3999999999942,
+      "revealMs": 88,
+      "liveThroughPaintMs": 459.3999999999942,
+      "mainTimerMaxGapMs": 29.10000000000582,
+      "timerTicks": 28,
+      "fullReplayMs": 245.10000000000582,
+      "localSaveMs": 40.5,
+      "reloadAndRestoreMs": 649.2999999999884,
+      "scrubToPaint": [
+        {
+          "step": 0,
+          "ms": 54.39999999999418
+        },
+        {
+          "step": 24,
+          "ms": 50
+        },
+        {
+          "step": 40,
+          "ms": 49.90000000002328
+        },
+        {
+          "step": 75,
+          "ms": 50
+        },
+        {
+          "step": 76,
+          "ms": 50
+        },
+        {
+          "step": 96,
+          "ms": 50.29999999998836
+        }
+      ],
+      "copy": {
+        "openMs": 214.39999999999418,
+        "liveThroughPaintMs": 3997.5,
+        "digestResult": "Training states match",
+        "timerTicks": 229,
+        "mainTimerMaxGapMs": 42.5,
+        "measurements": "48 of 27,654 numbers differ. All 1,155 rows are within the file recovery tolerance.",
+        "groups": [
+          [
+            "Validation loss",
+            "0",
+            "0"
+          ],
+          [
+            "Top probability",
+            "48",
+            "2.22e-16"
+          ],
+          [
+            "Training loss",
+            "0",
+            "0"
+          ],
+          [
+            "Gradient and clipping",
+            "0",
+            "0"
+          ],
+          [
+            "Weight changes",
+            "0",
+            "0"
+          ]
+        ],
+        "scrubToPaint": [
+          {
+            "step": 0,
+            "ms": 55
+          },
+          {
+            "step": 128,
+            "ms": 49.79999999998836
+          },
+          {
+            "step": 137,
+            "ms": 100
+          },
+          {
+            "step": 416,
+            "ms": 83.39999999999418
+          },
+          {
+            "step": 432,
+            "ms": 83.30000000001746
+          },
+          {
+            "step": 464,
+            "ms": 83.19999999998254
+          },
+          {
+            "step": 640,
+            "ms": 66.80000000001746
+          }
+        ],
+        "saveMs": 300.19999999998254,
+        "reloadAndRestoreMs": 4162.799999999988,
+        "replayMs": 2852.399999999994
+      },
+      "routeReplication": 2862.9000000000233,
+      "skyOmissions": 71.20000000001164,
+      "decision": {
+        "scanThroughPaintMs": 150.69999999995343,
+        "keepThroughPaintMs": 339,
+        "restoreThroughPaintMs": 3951,
+        "studyTrainAndVerifyMs": 1166.399999999965
+      }
+    },
+    "status": "passed",
+    "webgpu": {
+      "status": "unavailable"
+    },
+    "axe": "4.14.1",
+    "device": {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "arch": "x64",
+      "os": "linux",
+      "osRelease": "7.0.0-1024-azure",
+      "GiB": 16,
+      "node": "v24.24.0"
+    },
+    "checkCount": 399,
+    "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+    "accessibility": [
+      {
+        "state": "recipe export",
+        "passed": 16,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "Vela start",
+        "passed": 29,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "Vela phone",
+        "passed": 29,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "channel inspector",
+        "passed": 29,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "phone transfer",
+        "passed": 31,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "Vela replay",
+        "passed": 29,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "field guide 390",
+        "passed": 25,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "field guide 1366",
+        "passed": 25,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "local model",
+        "passed": 28,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "measured model",
+        "passed": 28,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "badge comparison",
+        "passed": 29,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "opening",
+        "passed": 27,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "numbers",
+        "passed": 16,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "phone opening",
+        "passed": 27,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "phone split",
+        "passed": 29,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "split",
+        "passed": 29,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "edited numbers",
+        "passed": 17,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "replay",
+        "passed": 20,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "narrow replay",
+        "passed": 21,
+        "manual": [],
+        "violations": []
+      },
+      {
+        "state": "saved fork",
+        "passed": 30,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "phone fork",
+        "passed": 31,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "setup",
+        "passed": 30,
+        "manual": [
+          "color-contrast"
+        ],
+        "violations": []
+      },
+      {
+        "state": "timing study",
+        "passed": 29,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      },
+      {
+        "state": "narrow study",
+        "passed": 30,
+        "manual": [
+          "color-contrast",
+          "label-content-name-mismatch"
+        ],
+        "violations": []
+      }
+    ],
+    "checks": [
+      "outcome concealed",
+      "no page overflow at 1440",
+      "no page overflow at 768",
+      "no page overflow at 390",
+      "no page overflow at 320",
+      "winner and earliest disagreement",
+      "observed next tokens",
+      "last agreement",
+      "head intervention visible",
+      "one-step rate substitution",
+      "last step interpreted",
+      "CPU reproduction under five minutes",
+      "all live CPU states match the recording · CPU reproduction matches every recorded state. Compare the numbers in Run details. ",
+      "model-only file at cursor",
+      "numeric trace CSV",
+      "saved experiment restored",
+      "matched fork continues at the selected step",
+      "pending selection cannot discard a draft",
+      "paused before completion",
+      "private prompt survives restore",
+      "full export contains declared private text",
+      "file import recovers private run",
+      "all user challenges restored",
+      "two completed controller trials",
+      "search file omits private text",
+      "search observations restored",
+      "all 40 paired contrasts visible",
+      "research result opens in the shared viewer",
+      "portable file round trip",
+      "recording fetch cannot overwrite a new experiment",
+      "newer step remains unsaved",
+      "storage failure preserves controls",
+      "checkpoint reserve included in estimate",
+      "last complete pair remains available at resource limit",
+      "partial run protected from replacement",
+      "resource-limited partial run restores",
+      "recorded copying experiment conceals the result",
+      "copy recording fits 1440",
+      "copy recording fits 1024",
+      "copy recording fits 768",
+      "copy recording fits 390",
+      "copy recording fits 320",
+      "both choices visible above phone navigation",
+      "shared replay reaches random initialization",
+      "recorded copy score and wager",
+      "copy inspector fits 1440",
+      "copy inspector fits 1024",
+      "copy inspector fits 768",
+      "copy inspector fits 390",
+      "copy inspector fits 320",
+      "first different copy predictions",
+      "rate exchange alone restores B on the first difference",
+      "two distinct sufficient one-group changes",
+      "predictions agreed before step 137",
+      "single correct guess distinct from stable accuracy",
+      "onset includes confirmation step",
+      "softmax worksheet agrees with trained model",
+      "temperature experiment leaves the inspector unchanged",
+      "worksheet reset",
+      "mute changes the pick",
+      "four heads measured at each of 55 retained checkpoints",
+      "only the final token can affect this prediction in the last layer",
+      "largest mute on B is an earlier-layer head",
+      "position test and headline agree on a single-site intervention",
+      "edited diagram agrees with final probability and shows the active site",
+      "original layers can be viewed without cancelling the intervention",
+      "the downstream attention measurement follows the current edit",
+      "repair starts with matched intact and muted conditions",
+      "attention-only repair leaves the muted value vector intact",
+      "restoring attention alone reproduces the measured partial recovery",
+      "signal test URL carries only the public coordinates",
+      "restoring values changes the visible value channels",
+      "both factors of the first head recombine on the muted background",
+      "value-only repair keeps muted attention",
+      "expanded weighted sum stays open when changing channels",
+      "matched second head has a different value-only effect",
+      "measurements include head factors and omit the corpus",
+      "recombined attention view fits 768",
+      "recombined attention view fits 390",
+      "recombined attention view fits 320",
+      "restored comparison is independent from the previous inspection",
+      "mixed replication is visible before expanding the study",
+      "report all paired seeds with their primary uncertainty",
+      "separate the retrospective early comparison",
+      "browsing study outcomes leaves the intervention untouched",
+      "all paired results fit a narrow phone",
+      "stopping a verification does not replace the current experiment",
+      "recovered seed 72010 with its head choices and all 16 means",
+      "rerun download restores both arms, the same test questions and the verified checkpoint",
+      "portable link includes exactly one muted position",
+      "one-position intervention fits 1440",
+      "one-position intervention fits 1024",
+      "one-position intervention fits 768",
+      "individual inspector labels remain visible at 768",
+      "one-position intervention fits 390",
+      "individual inspector labels remain visible at 390",
+      "one-position intervention fits 320",
+      "individual inspector labels remain visible at 320",
+      "keyboard stays on the selected head",
+      "restored one-position effect matches",
+      "reading the head map leaves the current answer untouched",
+      "generation restores original predictions explicitly",
+      "numeric view reports the swapped probability and signed percentage-point change for C",
+      "plotted donor signal reaches the actual output probability",
+      "donor changes A to C",
+      "headline preserves original A and both before and after probabilities",
+      "portable link specifies a public intervention",
+      "nearby swap preserves A",
+      "negative seed is visible",
+      "all disjoint transfer pairs",
+      "public findings fits 1440",
+      "public findings fits 1024",
+      "public findings fits 768",
+      "public findings fits 390",
+      "public findings fits 320",
+      "channel intervention visible",
+      "32 new and 32 seen loops",
+      "example fork repeats the original on A and changes only B",
+      "parent intact",
+      "cancelling a link preserves the unsaved fork and address",
+      "a second link in the same tab applies the new donor",
+      "a plain step link clears the prior patch",
+      "same-tab cross-recording links switch models",
+      "a transient worker failure retries the public link once",
+      "repeated worker failures leave navigation and retry available",
+      "manual retry restores the requested step and donor",
+      "default 640-step CPU run matches within five minutes",
+      "run details explain what the reproduction matched",
+      "all measurements agree with the recording within import tolerances",
+      "measurement report fits 1440",
+      "measurement report fits 1024",
+      "measurement report fits 768",
+      "measurement report fits 390",
+      "measurement report fits 320",
+      "measurement report fits the dialog",
+      "copy export complete",
+      "restored seed-to-copy run after reload",
+      "portable view reopens donor at step 624",
+      "flags measured loss of original rule",
+      "conflict measured loss of original rule",
+      "arithmetic challenges loaded",
+      "percentage axis stays horizontal",
+      "practiced equation curve",
+      "all arithmetic answers can be inspected",
+      "arithmetic answers fits 1440",
+      "arithmetic answers fits 1024",
+      "arithmetic answers fits 768",
+      "arithmetic answers fits 390",
+      "arithmetic answers fits 320",
+      "avoid claims of unseen data after editing training",
+      "original comparison keeps its valid holdout",
+      "unequal-length evidence rejected without replacing original",
+      "active text fork labels only the changed stream",
+      "direct URL reads the correct rate effect",
+      "first visit opens on the random prediction",
+      "seven inputs and two measured activation rows",
+      "channel strips are painted on first load",
+      "start and both predictions on laptop opening",
+      "all 15 parameter matrices exposed",
+      "single-head focus available from opening",
+      "intermediate estimates explained",
+      "recording stops on the actual transition between sampled frames",
+      "live breakpoint agrees with the recorded transition",
+      "every-step prediction history reaches exactly 137",
+      "prediction tiles seek the original prompt at the exact step",
+      "chart can return to sampled accuracy",
+      "complete last layer after pause at 1366",
+      "complete last layer after pause at 1024",
+      "complete last layer after pause at 768",
+      "complete last layer after pause at 390",
+      "complete last layer after pause at 320",
+      "tensor selection opens its first coordinate",
+      "live probability and previous-step ticks update during training",
+      "live updates preserve pause target and model view",
+      "live head analysis only observes and leaves all edits disabled",
+      "paused comparison remains inspectable",
+      "each history contains every measured challenge at the final score",
+      "map cell opens its measured prompt at the exact checkpoint",
+      "next column follows the actual sampling interval",
+      "new profile previews four layers and width 64",
+      "builder warns on an over-budget shape",
+      "one-click fit changes training horizon",
+      "visible launch action on builder at 1366",
+      "visible launch action on builder at 768",
+      "visible launch action on builder at 390",
+      "visible launch action on builder at 320",
+      "cosine schedule preview uses effective end rates",
+      "custom transformer has the live network view",
+      "inspector includes the decoupled decay term",
+      "v3 exports explicit optimizer state and schedule",
+      "recovered optimizer settings are visible",
+      "trained example loads actual adapter measurements",
+      "first sampled LoRA disagreement",
+      "frozen probe is the actual adapter-disabled reading",
+      "toggle native metric",
+      "scale trace distinguishes base weights and trainable parameters",
+      "scrub observed native steps",
+      "adapter player fits 1280",
+      "adapter player fits 768",
+      "adapter player fits 390",
+      "adapter player fits 320",
+      "pretrained result uses the recorded four-question endpoint",
+      "one-click rewind to an answer that was later lost",
+      "loses the sun answer while validation loss falls",
+      "question drives next token and target probability curve",
+      "question-specific frozen output",
+      "pretrained questions fit 320",
+      "pretrained questions fit 390",
+      "pretrained questions fit 768",
+      "pretrained questions fit 1366",
+      "public LoRA recipe excludes all prompts",
+      "initial rank estimate",
+      "estimator responds to rank",
+      "GQA-adjusted trainable weights",
+      "export settings without the local model configuration or file paths",
+      "LoRA form fits 320",
+      "LoRA form fits 390",
+      "LoRA form fits 768",
+      "LoRA form fits 1280",
+      "separate probe export preserves the leading space",
+      "exporting a recipe keeps the private probe file separate",
+      "imported labels remain text",
+      "failed trace import preserves working trace",
+      "pretrained recipe and model dimensions populate the builder",
+      "local trace polling follows real observations and stops on completion via a stand-in file handle",
+      "LoRA draft and private questions survive switching views without entering the address",
+      "model builder draft survives switching tools within the tab",
+      "step one shows a real training row and readout gradients",
+      "preview before the first fork",
+      "update view follows individual steps",
+      "one skipped loss flips d to a on the sky prompt",
+      "readable training grid and update at 1366",
+      "readable training grid and update at 1024",
+      "readable training grid and update at 768",
+      "readable training grid and update at 390",
+      "readable training grid and update at 320",
+      "exactly three of 64 omissions change the winner",
+      "adjacent target leaves pick alone",
+      "synchronized gradient and masked weight worksheet",
+      "sweep export binds effects to the reproduced parent",
+      "first step of omission fork matches preview",
+      "portable intervention contains matched control and skipped target",
+      "identical replay of original and alternative histories",
+      "restored parent still picks d",
+      "answer links switch lessons in the same document",
+      "negative result on copying is visible",
+      "linked readout and optimizer follow the same channel",
+      "unfinished fork retains its address and proposed steps",
+      "native link and visible lesson agree",
+      "study surfaces the exception before the successful seeds",
+      "read the later effect on 32 new probes",
+      "answer study fits 320",
+      "answer study fits 390",
+      "answer study fits 768",
+      "answer study fits 1366",
+      "trial fingerprint, trained selector and prediction displacement reproduce",
+      "model and step controls share the first phone viewport",
+      "phone and full chart agree on exact checkpoint",
+      "mobile controls step both ways",
+      "history tiles select their own branch",
+      "direct study link can start local search",
+      "questions fit before playback at 1366px",
+      "the opening link reaches a measured patch",
+      "questions fit before playback at 390px",
+      "the opening link skips the specified answer",
+      "questions fit before playback at 320px",
+      "the quick link opens the frozen pretrained checkpoint",
+      "preview checks challenge alphabet and reports a novel validation character",
+      "builder counts real continuations and flags direct test overlap",
+      "portable recipe preserves the explicit split and omits checkpoints",
+      "malformed recipe leaves the builder untouched",
+      "loading a valid recipe waits for use before replacing the draft",
+      "browser recipe round trip preserves an odd width, three heads and an independent schedule",
+      "a separate validation split fits the narrow builder",
+      "the imported recipe is the actual trained configuration",
+      "private decisions offer no public recording link",
+      "all initial winning tokens come from the full vocabulary",
+      "world editor fits 1440",
+      "world editor fits 1130",
+      "world editor fits 1024",
+      "world editor fits 900",
+      "world editor fits 821",
+      "world editor fits 768",
+      "world editor fits 600",
+      "world editor fits 430",
+      "world editor fits 390",
+      "train action stays visible on the first phone screen",
+      "world editor fits 360",
+      "world editor fits 320",
+      "local adapter training pauses",
+      "the image reflects the four learned next tokens",
+      "novel Vela prompts reveal a transfer cost",
+      "channel test reports a local effect",
+      "restoring a channel returns the original readout",
+      "channel grids fit the phone without hidden horizontal overflow or stretched controls",
+      "an impossible coordinate cannot mute the previous selection",
+      "slider fixes a mistyped channel",
+      "announces the selected channel and local effect",
+      "blank coordinates cannot reuse a previous channel",
+      "eight-prompt intervention changes held-out predictions",
+      "switch between paired transfer questions",
+      "B keeps the four protected predictions",
+      "A changes the Earth prompts",
+      "new Earth prompts expose failure",
+      "quantified leave-one-out response",
+      "bounded replay coordinates",
+      "standard adapter ZIP with no raw prompt text",
+      "changing sky resets training",
+      "failed lesson opening leaves current session intact",
+      "file restores without exposing prompt text",
+      "guide connects two hands-on experiments with the print worksheet",
+      "guide starts at the public lessons without including local settings",
+      "guide fits at 320 with all explanations open",
+      "guide fits at 390 with all explanations open",
+      "guide fits at 768 with all explanations open",
+      "guide fits at 1024 with all explanations open",
+      "guide fits at 1366 with all explanations open",
+      "continued adapter matches before and after navigation",
+      "public coordinates reproduce the same predictions",
+      "verified Vela import recovers its artwork without opening sharing",
+      "rejected upload unlocks model inputs",
+      "file inspection counts actual tensors",
+      "cancel loading before inference",
+      "read per-layer last-token activations",
+      "save portable private measurements",
+      "smaller rate and no link for private lesson",
+      "local prompts never appear in the URL or public illustration",
+      "135M first split",
+      "same badge answers and different first split",
+      "model size is pinned in the public link",
+      "the two channel maps span the desktop inspector",
+      "badge comparison and live matrices fit a narrow screen",
+      "scoring rule is visible before revealing a result",
+      "nine warm-up samples and a full probability unit on open",
+      "model toolbar uses a single tab stop and arrow navigation",
+      "model toolbar supports End",
+      "numerical view exposes seven positions and all three readouts",
+      "close returns to the control that opened the numeric table",
+      "new opening on a phone",
+      "focus and status land at the split",
+      "the first phone screen explains the disagreement and offers an intervention",
+      "winner bands and slider describe the same exact checkpoint",
+      "last different answer was B at 136",
+      "numeric table distinguishes the two histories and previous step",
+      "a keyboard swap lands on Restore next to the model and labels the unedited predictions",
+      "numbers compare both predictions, attention and activation values after a head edit",
+      "edited numbers fit a narrow phone",
+      "Restore returns to Swap and the intact output without jumping to the inspector",
+      "close events from an older dialog cannot abort a new replay",
+      "only changes to 136 and 137 reverse the recorded endpoint",
+      "intervention plot has one selected keyboard target",
+      "keyboard rewind to a negative intervention",
+      "choice, prediction and shared address stay synchronized",
+      "a changed guess can miss the target and the description identifies the recipient of the rate",
+      "small probability differences are visible at the decisive update",
+      "the table and keep action fit together at laptop height",
+      "replay sheet fits 1440",
+      "replay sheet fits 1024",
+      "replay sheet fits 768",
+      "replay sheet fits 390",
+      "replay sheet fits 320",
+      "exported replay report contains the checked control and alternative",
+      "negative result on the smaller-rate branch",
+      "switching branches reverses the rate labels as well as the intervention",
+      "closing a comparison leaves the model and keyboard focus intact",
+      "kept fork shows the edited branch at the requested endpoint",
+      "the kept intervention and parent action are visible before the model on a phone",
+      "saved fork includes both full optimizer histories",
+      "parent prediction is intact",
+      "restored child reproduces H to B",
+      "six single-batch changes reverse the contradictory-evidence example",
+      "a batch substitution keeps both contradictory labels visible without naming either correct",
+      "the replay stays on the selected update after rotating to a phone width",
+      "even the last of 16 replay columns stays in view at 320 pixels",
+      "case study retains both averages and the eligible sample",
+      "22 by 22 prompt and date comparisons for seed 74001",
+      "the study separates corrected answers, lost answers and different errors across the 481 diagonal flips",
+      "replayable loss of a correct answer",
+      "a flip between wrong answers is labeled in text and in the grid",
+      "return to the first corrected prompt without training",
+      "moving one column holds the test prompt and changes only the date",
+      "moving one row changes the prompt",
+      "select a failed intervention",
+      "date swap keeps the model and test prompt",
+      "return to the first split for a given prompt",
+      "last seed changes to its own eligible prompts",
+      "all 22 dates fit in the laptop report",
+      "prompt-by-date inspector fits 1440",
+      "prompt-by-date inspector fits 1024",
+      "prompt-by-date inspector fits 768",
+      "prompt-by-date inspector fits 390",
+      "prompt-by-date inspector fits 320",
+      "the highlighted matrix column stays visible beyond the sticky prompt labels after a resize",
+      "fresh study weights reproduce both stored winners, probabilities and state fingerprints",
+      "a changed guess can also recover the correct answer on the study prompt",
+      "a custom seed never gets a misleading link to the original recording",
+      "the live replay leaves the intact winner available",
+      "unverified cases never inherit the successful match label",
+      "axe-core found no automated WCAG violations on the tested states"
+    ],
+    "offline": {
+      "worksheet": true,
+      "studio": true,
+      "modelSwitch": true,
+      "selection": true,
+      "decision": true,
+      "routing": true,
+      "pretrained": true,
+      "answerStudy": true,
+      "chrome": "159.0.8154.58",
+      "file": "file:",
+      "timing": "driver start through undo, then live match",
+      "openAndUndoMs": 8737.084141,
+      "liveMs": 4025.0681029999996
+    },
+    "studies": {
+      "exact": 90149,
+      "floats": 184840,
+      "maximum": 4.440892098500626e-16
+    },
+    "omission": {
+      "numeric": 16907,
+      "discrete": 14391,
+      "worst": 8.881784197001252e-16
+    },
+    "transfer": {
+      "numeric": 8582,
+      "discrete": 13100,
+      "worst": 2.7755575615628914e-17
+    },
+    "projections": [
+      {
+        "path": "docs/runs/selection.json",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "results/selection.csv",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "docs/runs/decision.json",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "results/decision.csv",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "docs/runs/routing.json",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "results/routing.csv",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "docs/runs/transfer.json",
+        "worst": 1.3877787807814457e-17,
+        "location": "docs/runs/transfer.json.perSeed.6.residual",
+        "differences": 84
+      },
+      {
+        "path": "results/transfer.csv",
+        "worst": 1.3877787807814457e-17,
+        "location": "results/transfer.csv.7.5",
+        "differences": 59
+      },
+      {
+        "path": "docs/runs/omission.json",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      },
+      {
+        "path": "results/omission.csv",
+        "worst": 0,
+        "location": "",
+        "differences": 0
+      }
+    ],
+    "routingReference": {
+      "prompt": "BEACHBE",
+      "steps": [
+        128,
+        320,
+        640
+      ],
+      "branches": [
+        "A",
+        "B"
+      ],
+      "forwardPasses": 120,
+      "probabilities": 240,
+      "allWinnersAgree": true,
+      "maximumProbabilityError": 2.3385597253122725e-07,
+      "tolerance": 1e-05
+    },
+    "routing": {
+      "numeric": 20736,
+      "discrete": 9781,
+      "worst": 5.551115123125783e-17
+    },
+    "decisionReference": {
+      "fromStep": 128,
+      "throughStep": 137,
+      "optimizerUpdates": 54,
+      "probabilities": 100,
+      "allWinnersAgree": true,
+      "flips": [
+        136,
+        137
+      ],
+      "maximumProbabilityError": 3.217960971302336e-08,
+      "tolerance": 1e-05
+    },
+    "decision": {
+      "path": "decision",
+      "worst": 0,
+      "location": "",
+      "differences": 0,
+      "seeds": 16,
+      "verifiedForks": 144,
+      "sameArchives": 16
+    },
+    "selection": {
+      "path": "selection",
+      "worst": 5.551115123125783e-17,
+      "location": "selection.12.steps.26.p.11",
+      "differences": 27,
+      "seeds": 32,
+      "probes": 73728
+    },
+    "vela": [
+      {
+        "trials": 384,
+        "failures": 0,
+        "prompts": 60,
+        "novel": 32,
+        "cpuMs": 762.6449999999995,
+        "wallMs": 653.3986039999994,
+        "paired": 16
+      },
+      {
+        "trials": 384,
+        "failures": 0,
+        "prompts": 60,
+        "novel": 32,
+        "cpuMs": 1289.6530000000012,
+        "wallMs": 34287.56175200001,
+        "paired": 16
+      }
+    ],
+    "published": {
+      "site": "https://nazeeh111.github.io/First-Weights/",
+      "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+      "files": 130,
+      "requests": 131,
+      "bytes": 20763227,
+      "manifest": "3ac40adec3d5f24172f03e40220695ac6201e7d92bbe70b2fe1dd31278e2da1d",
+      "cpu": "eca05236f4635ff19ad097f20ff48d36e90eaf31121dc745240a542d0559772f",
+      "copy": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731"
+    }
+  },
+  "preflight": "https://github.com/nazeeh111/First-Weights/actions/runs/51931680884",
+  "pages": {
+    "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+    "created_at": "2026-12-26T10:06:20Z",
+    "status": "built",
+    "updated_at": "2026-12-26T10:07:01Z",
+    "url": "https://api.github.com/repos/nazeeh111/First-Weights/pages/builds/1506392412"
+  },
+  "liveDeployment": {
+    "site": "https://nazeeh111.github.io/First-Weights/",
+    "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+    "files": 130,
+    "requests": 131,
+    "bytes": 20763227,
+    "manifest": "3ac40adec3d5f24172f03e40220695ac6201e7d92bbe70b2fe1dd31278e2da1d",
+    "cpu": "eca05236f4635ff19ad097f20ff48d36e90eaf31121dc745240a542d0559772f",
+    "copy": "94c5b91e2d89dc52077ee9a6ccdfaf9518390f77c70267fd7b35c051f1d81731"
+  },
+  "deviceWalkthrough": {
+    "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+    "target": "https://nazeeh111.github.io/First-Weights/",
+    "kind": "Live GitHub Pages walkthrough in the in-app browser. Readings were taken from displayed results. Device timings are individual observations.",
+    "viewports": [
+      [
+        1280,
+        800
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        320,
+        720
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        1280,
+        720
+      ]
+    ],
+    "observations": {
+      "lunar": {
+        "question": "The moon badge is",
+        "branch": "B",
+        "step": 96,
+        "small": {
+          "parameters": 134515008,
+          "firstSplit": 11,
+          "word": "green",
+          "probabilityPercent": 95.4,
+          "mutedOneBased": 472,
+          "mutedGoalPercent": 16.8,
+          "newWinner": "blue",
+          "afterRestorePercent": 95.4,
+          "hiddenWidth": 576
+        },
+        "large": {
+          "parameters": 1711376384,
+          "firstSplit": 22,
+          "word": "green",
+          "probabilityPercent": 98.2,
+          "hiddenWidth": 2048
+        },
+        "channelValidation": {
+          "upperBound": 576,
+          "entered": 999,
+          "mutingDisabled": true,
+          "correctedWithArrowTo": 473,
+          "editedTo": 472
+        },
+        "retainedStepOnSizeChange": 96
+      },
+      "copy": {
+        "action": "Train live",
+        "parameters": 4608,
+        "step": 640,
+        "word": "A",
+        "A": 27.4,
+        "B": 84.2,
+        "unit": "percent",
+        "match": "Training states match",
+        "fromSeed": 1155,
+        "timerShownSeconds": 10.8,
+        "winningRatePicked": "B",
+        "pausedAtFirstDisagreement": {
+          "step": 137,
+          "recorded": [
+            "B",
+            "H"
+          ],
+          "live": [
+            "B",
+            "H"
+          ]
+        },
+        "newLoopsAt640": {
+          "A": 10,
+          "B": 28,
+          "total": 32
+        },
+        "firstCorrectB": 146,
+        "firstSustainedB": 432
+      },
+      "webgpu": {
+        "parity": true,
+        "stepsPerShape": 4,
+        "ignoredTarget": true,
+        "maximumAbsoluteErrors": [
+          {
+            "layers": 1,
+            "loss": 1.192e-07,
+            "gradient": 5.96e-08,
+            "weight": 1.878e-06,
+            "probability": 7.467e-09
+          },
+          {
+            "layers": 2,
+            "loss": 9.713e-08,
+            "gradient": 1.192e-07,
+            "weight": 5.96e-08,
+            "probability": 1.258e-08
+          }
+        ],
+        "restored": {
+          "layers": 4,
+          "parameters": 34688,
+          "updates": 7,
+          "branches": true,
+          "optimizerStates": true,
+          "archive": true
+        },
+        "scope": "Display readings for these short shapes only. The separate automated hosted Chrome profile can independently report WebGPU unavailable."
+      },
+      "guide": {
+        "widthsWithoutHorizontalOverflow": [
+          320,
+          390,
+          768
+        ],
+        "lessonsOpenedFromGuide": [
+          "#copy",
+          "#studio"
+        ],
+        "expandedChannelHelp": true,
+        "download": "assets/workshop.pdf"
+      },
+      "vela": {
+        "trainingSteps": 64,
+        "question": "Earth sky",
+        "exact": {
+          "free": "pink",
+          "freePercent": 93.6,
+          "protected": "blue",
+          "protectedPercent": 50.3
+        },
+        "rephrased": {
+          "protected": "pink",
+          "protectedPercent": 97.2,
+          "omitPracticeExampleOneBased": 3,
+          "after": "purple",
+          "afterPercent": 56.1,
+          "afterPinkPercent": 15.3,
+          "restoredPinkPercent": 97.2
+        },
+        "challenge": {
+          "velaQuestions": 16,
+          "earthQuestions": 16,
+          "correctVela": [
+            16,
+            12,
+            12
+          ],
+          "changedEarth": [
+            16,
+            15,
+            9
+          ],
+          "driftPercent": [
+            99.1,
+            89.8,
+            55.6
+          ],
+          "conditions": [
+            "free",
+            "four",
+            "eight"
+          ],
+          "scope": "One default lesson on seed 42. These values differ from the multi-seed study."
+        }
+      }
+    }
+  },
+  "publicExamples": {
+    "sha": "1fcb7611c32ee61823777209203f5174b58d41ea",
+    "allPublicLabRoutes": [
+      "",
+      "#answers",
+      "#badges",
+      "#conflict",
+      "#copy/137/B/2/1/view",
+      "#copy/146/B/2/1/view",
+      "#copy/432/B/2/1/view",
+      "#copy/640/B/1/2/mute/3",
+      "#copy/640/B/1/2/mute/3/path/1/row",
+      "#copy/640/B/1/2/mute/3/path/1/value",
+      "#copy/640/B/2/1/control",
+      "#copy/640/B/2/1/swap",
+      "#copy/640/B/2/1/view",
+      "#decision",
+      "#flags",
+      "#lora",
+      "#path",
+      "#selection",
+      "#selection/74001/1/1",
+      "#selection/74001/2/2",
+      "#selection/74001/3/3",
+      "#selection/74001/9/9",
+      "#sky/76/B/1/1/answer/6",
+      "#sky/76/B/1/1/view",
+      "#studio",
+      "#studio/1/6735/42/8/0.3/0.8/64/64/B/5/-1",
+      "#studio/1/6735/42/8/0.3/0.8/64/64/B/6/-1",
+      "#studio/lunar/135",
+      "#studio/lunar/135/20/42/8/0.125/0.8/96/96/B/0/-1"
+    ],
+    "releaseExperiments": {
+      "#studio/1/6735/42/8/0.3/0.8/64/64/B/5/-1": {
+        "word": "blue",
+        "p": 0.5026154946690968,
+        "free": 0.9355567937270195
+      },
+      "#studio/1/6735/42/8/0.3/0.8/64/64/B/6/-1": {
+        "word": "pink",
+        "p": 0.9715258991284728,
+        "omit3": {
+          "p": 0.15328242306386405,
+          "winner": "purple"
+        }
+      },
+      "#studio/lunar/135/20/42/8/0.125/0.8/96/96/B/0/-1": {
+        "word": "green",
+        "p": 0.9535450888644192,
+        "muted": {
+          "p": 0.16776200487248658,
+          "winner": "blue",
+          "channel": 472
+        }
+      }
+    }
+  },
+  "workshop": {
+    "title": "First Weights | Two experiments in learning",
+    "sha256": "84aba5a91ad34d562f87230f812cdfcb5e81b978f399c156b30d38eaeb9354a7",
+    "bytes": 58342,
+    "pages": 2,
+    "urls": [
+      "https://nazeeh111.github.io/First-Weights/",
+      "https://nazeeh111.github.io/First-Weights/#decision",
+      "https://nazeeh111.github.io/First-Weights/",
+      "https://nazeeh111.github.io/First-Weights/#studio",
+      "https://nazeeh111.github.io/First-Weights/#studio/1/6735/42/8/0.3/0.8/64/64/B/6/-1",
+      "https://github.com/nazeeh111/First-Weights/blob/40288e960ff6455cffc43a9ab2ea06d8a8e1a158/research/VELA.md"
+    ],
+    "images": "Two landscape charts generated from the released planetPixels and verified B outputs at step 64.",
+    "plot": "41 measurements per branch, every 16 updates. The first three qualifying B scores are 26, 24 and 27.",
+    "checks": "Visually inspected both pages. Verified all six PDF links and extracted the two expected QR payloads from rasterized pages. No physical print or phone scan test."
+  },
+  "independentReference": {
+    "python": "3.14.7",
+    "tolerances": {
+      "loss": 1e-05,
+      "logits": 1e-05,
+      "gradients": 1e-05,
+      "afterM": 2e-06,
+      "afterV": 2e-07,
+      "after": 0.0002
+    },
+    "cases": [
+      {
+        "spec": {
+          "width": 4,
+          "heads": 2,
+          "layers": 1,
+          "batch": 2,
+          "context": 4,
+          "seed": 13
+        },
+        "parameterCount": 224,
+        "maxAbsoluteErrorsByStep": [
+          {
+            "loss": 8.370491855203e-09,
+            "logits": 2.394661204330184e-07,
+            "gradients": 3.515211595139789e-07,
+            "afterM": 1.3203524565352787e-08,
+            "afterV": 6.809783233184888e-11,
+            "after": 2.9017205638304233e-08
+          },
+          {
+            "loss": 3.961472261337917e-08,
+            "logits": 1.078765433093487e-07,
+            "gradients": 2.3544080349213736e-07,
+            "afterM": 1.1846783454835114e-08,
+            "afterV": 2.502140026205621e-11,
+            "after": 2.8748041724924178e-08
+          },
+          {
+            "loss": 6.619173520405752e-08,
+            "logits": 4.0400991385691754e-07,
+            "gradients": 4.187359350371622e-07,
+            "afterM": 6.8741495360541416e-09,
+            "afterV": 3.319060384334143e-11,
+            "after": 2.8931335660509205e-08
+          }
+        ]
+      },
+      {
+        "spec": {
+          "width": 6,
+          "heads": 3,
+          "layers": 2,
+          "batch": 2,
+          "context": 5,
+          "seed": 17
+        },
+        "parameterCount": 726,
+        "maxAbsoluteErrorsByStep": [
+          {
+            "loss": 2.9689108949071397e-09,
+            "logits": 1.25520164234727e-07,
+            "gradients": 1.6724556894942566e-07,
+            "afterM": 5.39744649669105e-09,
+            "afterV": 2.8023737722190044e-11,
+            "after": 2.8664897011587698e-08
+          },
+          {
+            "loss": 9.115054044883664e-09,
+            "logits": 1.4122565861196534e-07,
+            "gradients": 1.2228159124161309e-07,
+            "afterM": 5.675077937097872e-09,
+            "afterV": 2.5612256646058082e-11,
+            "after": 2.959549072478751e-08
+          },
+          {
+            "loss": 3.196227904567195e-08,
+            "logits": 2.3421359796049757e-07,
+            "gradients": 5.927066506483669e-07,
+            "afterM": 6.197355604392607e-09,
+            "afterV": 5.683536275077547e-11,
+            "after": 3.074848897721694e-08
+          }
+        ]
+      },
+      {
+        "spec": {
+          "seed": 42,
+          "width": 16,
+          "layers": 2,
+          "heads": 2,
+          "context": 12,
+          "batch": 8
+        },
+        "parameterCount": 4608,
+        "maxAbsoluteErrorsByStep": [
+          {
+            "loss": 3.969857331753701e-09,
+            "logits": 2.981239387578327e-07,
+            "gradients": 4.5383125608228214e-08,
+            "afterM": 3.2822125783319583e-09,
+            "afterV": 4.826758997778782e-12,
+            "after": 4.573991238543407e-08
+          },
+          {
+            "loss": 4.113696938645717e-09,
+            "logits": 2.80979213340693e-07,
+            "gradients": 4.7105423173210426e-08,
+            "afterM": 2.7912552685860348e-09,
+            "afterV": 5.960810472061158e-12,
+            "after": 7.471799565172965e-08
+          },
+          {
+            "loss": 5.217730247863983e-09,
+            "logits": 2.704446430135121e-07,
+            "gradients": 2.770169221788521e-08,
+            "afterM": 1.953210179532483e-09,
+            "afterV": 4.043663200911955e-12,
+            "after": 1.5295471555987206e-08
+          }
+        ]
+      },
+      {
+        "spec": {
+          "width": 8,
+          "heads": 2,
+          "layers": 2,
+          "batch": 3,
+          "context": 7,
+          "seed": 240,
+          "tuning": {
+            "ramp": 2,
+            "cosine": true,
+            "end": 5,
+            "decay": 0.2,
+            "clip": 0.35
+          }
+        },
+        "parameterCount": 1240,
+        "maxAbsoluteErrorsByStep": [
+          {
+            "loss": 5.658108204187329e-09,
+            "logits": 2.0586121088350673e-07,
+            "gradients": 1.5591521263652597e-07,
+            "afterM": 3.3407242669902457e-09,
+            "afterV": 2.144812129414647e-12,
+            "after": 4.799442804293008e-08
+          },
+          {
+            "loss": 1.602451105142677e-08,
+            "logits": 3.179008115083981e-07,
+            "gradients": 1.4951185545175605e-07,
+            "afterM": 1.967193388220656e-09,
+            "afterV": 1.6442210209999773e-12,
+            "after": 2.951769484393907e-08
+          },
+          {
+            "loss": 1.740043220621601e-09,
+            "logits": 3.6625607860441e-07,
+            "gradients": 1.355248168966039e-07,
+            "afterM": 2.8034135577184593e-09,
+            "afterV": 3.070105774423057e-12,
+            "after": 2.990599767827007e-08
+          }
+        ]
+      }
+    ]
+  },
+  "localRoutingReference": {
+    "prompt": "BEACHBE",
+    "steps": [
+      128,
+      320,
+      640
+    ],
+    "branches": [
+      "A",
+      "B"
+    ],
+    "forwardPasses": 120,
+    "probabilities": 240,
+    "allWinnersAgree": true,
+    "maximumProbabilityError": 2.3385597264224955e-07,
+    "tolerance": 1e-05
+  },
+  "localDecisionReference": {
+    "fromStep": 128,
+    "throughStep": 137,
+    "optimizerUpdates": 54,
+    "probabilities": 100,
+    "allWinnersAgree": true,
+    "flips": [
+      136,
+      137
+    ],
+    "maximumProbabilityError": 3.217960969914557e-08,
+    "tolerance": 1e-05
+  },
+  "adapterExperiment": {
+    "format": "first-weights/cli-1",
+    "command": "teach",
+    "source": "vela",
+    "lesson": {
+      "step": 64,
+      "side": "B",
+      "question": 7,
+      "questions": 28,
+      "frozenParameters": 1711376384,
+      "rank": 8,
+      "rate": 0.3,
+      "seed": 42,
+      "momentum": 0.8,
+      "omitted": null,
+      "firstSplit": 9
+    },
+    "A": {
+      "top": 11986,
+      "p": 0.898275783597229,
+      "targetProbability": 0.898275783597229,
+      "metrics": {
+        "teach": {
+          "n": 12,
+          "hits": 12,
+          "flips": 12,
+          "loss": 0.160001455498015,
+          "p": 0.8574822637927276,
+          "tv": 0.9851874922605771
+        },
+        "test": {
+          "n": 8,
+          "hits": 8,
+          "flips": 8,
+          "loss": 0.3710608406418201,
+          "p": 0.7100002667565194,
+          "tv": 0.986794519444275
+        },
+        "guard": {
+          "n": 4,
+          "hits": 4,
+          "flips": 4,
+          "loss": 0.2762534265839527,
+          "p": 0.781096575651181,
+          "tv": 0.993824219360817
+        },
+        "check": {
+          "n": 4,
+          "hits": 4,
+          "flips": 4,
+          "loss": 0.09185372647326595,
+          "p": 0.9143560366471167,
+          "tv": 0.9964824305732405
+        }
+      },
+      "baseMargin": -2.1755504608154297,
+      "margin": 2.8665209622575034,
+      "terms": [
+        {
+          "example": 1,
+          "value": 25.725911234172223
+        },
+        {
+          "example": 2,
+          "value": 34.08319850609616
+        },
+        {
+          "example": 3,
+          "value": 40.11622441795971
+        },
+        {
+          "example": 4,
+          "value": -0.9922649683981619
+        },
+        {
+          "example": 5,
+          "value": -2.0270707075741803
+        },
+        {
+          "example": 6,
+          "value": 4.191095000960372
+        },
+        {
+          "example": 7,
+          "value": -4.039441604161369
+        },
+        {
+          "example": 8,
+          "value": -9.465018009790644
+        },
+        {
+          "example": 9,
+          "value": -3.510022436488171
+        },
+        {
+          "example": 10,
+          "value": -34.306480939740126
+        },
+        {
+          "example": 11,
+          "value": -29.15518276997365
+        },
+        {
+          "example": 12,
+          "value": -15.578876299989236
+        }
+      ]
+    },
+    "B": {
+      "top": 11986,
+      "p": 0.9715258991284728,
+      "targetProbability": 0.9715258991284728,
+      "metrics": {
+        "teach": {
+          "n": 12,
+          "hits": 12,
+          "flips": 12,
+          "loss": 0.06052303270237728,
+          "p": 0.944894098940822,
+          "tv": 0.9897907238957931
+        },
+        "test": {
+          "n": 8,
+          "hits": 5,
+          "flips": 8,
+          "loss": 0.6962348040231827,
+          "p": 0.6374048016790549,
+          "tv": 0.9882068231754114
+        },
+        "guard": {
+          "n": 4,
+          "hits": 0,
+          "flips": 0,
+          "loss": 6.351380906175272,
+          "p": 0.0032819818248612568,
+          "tv": 0
+        },
+        "check": {
+          "n": 4,
+          "hits": 4,
+          "flips": 4,
+          "loss": 0.01902716397959736,
+          "p": 0.981220473692108,
+          "tv": 0.9965026760325632
+        }
+      },
+      "baseMargin": -0.33095550537109375,
+      "margin": 4.185140681363826,
+      "terms": [
+        {
+          "example": 1,
+          "value": 4.276426041473187
+        },
+        {
+          "example": 2,
+          "value": 9.046893043358171
+        },
+        {
+          "example": 3,
+          "value": 17.345411624846534
+        },
+        {
+          "example": 4,
+          "value": -12.080245523333103
+        },
+        {
+          "example": 5,
+          "value": -9.087319855607822
+        },
+        {
+          "example": 6,
+          "value": -13.269494344456923
+        },
+        {
+          "example": 7,
+          "value": 1.8521111479397094
+        },
+        {
+          "example": 8,
+          "value": 2.2883383453870176
+        },
+        {
+          "example": 9,
+          "value": -0.3640215712965732
+        },
+        {
+          "example": 10,
+          "value": 0.5764960650394133
+        },
+        {
+          "example": 11,
+          "value": 0.8675664629766834
+        },
+        {
+          "example": 12,
+          "value": 3.063934750408627
+        }
+      ]
+    },
+    "url": "https://nazeeh111.github.io/First-Weights/#studio/1/6735/42/8/0.3/0.8/64/64/B/6/-1",
+    "transfer": {
+      "free": {
+        "velaCorrect": 16,
+        "earthChanged": 16,
+        "earthDrift": 0.9909356445860158,
+        "perSet": 16
+      },
+      "protected": {
+        "velaCorrect": 12,
+        "earthChanged": 15,
+        "earthDrift": 0.898496113593054,
+        "perSet": 16
+      },
+      "eight": {
+        "velaCorrect": 12,
+        "earthChanged": 9,
+        "earthDrift": 0.5558153089927726,
+        "perSet": 16
+      }
+    },
+    "output": {
+      "bytes": 335374,
+      "sha256": "e5bf857f2b8626956f7cedaa20e7c3bb2a0e6cd173effabb1103de53630895aa"
+    }
+  },
+  "maskedExperiment": {
+    "format": "first-weights/cli-1",
+    "command": "teach",
+    "source": "file",
+    "lesson": {
+      "step": 64,
+      "side": "B",
+      "question": 7,
+      "questions": 28,
+      "frozenParameters": 1711376384,
+      "rank": 8,
+      "rate": 0.3,
+      "seed": 42,
+      "momentum": 0.8,
+      "omitted": 3,
+      "firstSplit": 10
+    },
+    "A": {
+      "top": 2632,
+      "p": 0.3705650467978082,
+      "targetProbability": 0.3265371004592869,
+      "metrics": {
+        "teach": {
+          "n": 12,
+          "hits": 11,
+          "flips": 12,
+          "loss": 0.3399264734774678,
+          "p": 0.7565690206316017,
+          "tv": 0.9851873825507348
+        },
+        "test": {
+          "n": 8,
+          "hits": 7,
+          "flips": 8,
+          "loss": 0.48984133328694135,
+          "p": 0.6432798364554191,
+          "tv": 0.9867468815523771
+        },
+        "guard": {
+          "n": 4,
+          "hits": 4,
+          "flips": 4,
+          "loss": 0.33773052653957514,
+          "p": 0.7388356044003657,
+          "tv": 0.9938234903093724
+        },
+        "check": {
+          "n": 4,
+          "hits": 3,
+          "flips": 4,
+          "loss": 0.33896165639565723,
+          "p": 0.7765592031968089,
+          "tv": 0.9964803146676487
+        }
+      },
+      "baseMargin": -2.1755504608154297,
+      "margin": -0.12648542116234296,
+      "terms": [
+        {
+          "example": 1,
+          "value": 18.546535464140092
+        },
+        {
+          "example": 2,
+          "value": 33.198697935088546
+        },
+        {
+          "example": 3,
+          "value": 0
+        },
+        {
+          "example": 4,
+          "value": 4.260682762178022
+        },
+        {
+          "example": 5,
+          "value": 1.4695889013063412
+        },
+        {
+          "example": 6,
+          "value": 5.50288548115948
+        },
+        {
+          "example": 7,
+          "value": -3.1535997782944585
+        },
+        {
+          "example": 8,
+          "value": -7.249555112827124
+        },
+        {
+          "example": 9,
+          "value": -2.3037889399462377
+        },
+        {
+          "example": 10,
+          "value": -21.561580409817815
+        },
+        {
+          "example": 11,
+          "value": -18.07977580114935
+        },
+        {
+          "example": 12,
+          "value": -8.581025462184423
+        }
+      ]
+    },
+    "B": {
+      "top": 14230,
+      "p": 0.5606684004440324,
+      "targetProbability": 0.15328242306386405,
+      "metrics": {
+        "teach": {
+          "n": 12,
+          "hits": 11,
+          "flips": 12,
+          "loss": 0.27929770893364597,
+          "p": 0.867231273515281,
+          "tv": 0.9884771707079741
+        },
+        "test": {
+          "n": 8,
+          "hits": 6,
+          "flips": 8,
+          "loss": 0.9109816912235833,
+          "p": 0.61833672958402,
+          "tv": 0.9879530221207145
+        },
+        "guard": {
+          "n": 4,
+          "hits": 0,
+          "flips": 0,
+          "loss": 6.351380906175272,
+          "p": 0.0032819818248612568,
+          "tv": 0
+        },
+        "check": {
+          "n": 4,
+          "hits": 3,
+          "flips": 4,
+          "loss": 0.47591658206548626,
+          "p": 0.7813243511054928,
+          "tv": 0.9963963520594505
+        }
+      },
+      "baseMargin": -0.33095550537109375,
+      "margin": -1.2968475220231568,
+      "terms": [
+        {
+          "example": 1,
+          "value": 4.669703319321818
+        },
+        {
+          "example": 2,
+          "value": 15.197403708783781
+        },
+        {
+          "example": 3,
+          "value": 0
+        },
+        {
+          "example": 4,
+          "value": -12.740000473739162
+        },
+        {
+          "example": 5,
+          "value": -9.489967327994616
+        },
+        {
+          "example": 6,
+          "value": -12.27366980485101
+        },
+        {
+          "example": 7,
+          "value": 3.2470744726976952
+        },
+        {
+          "example": 8,
+          "value": 4.593891762925869
+        },
+        {
+          "example": 9,
+          "value": 0.5490711603910413
+        },
+        {
+          "example": 10,
+          "value": 0.2221564957929869
+        },
+        {
+          "example": 11,
+          "value": 0.8888581003420435
+        },
+        {
+          "example": 12,
+          "value": 4.169586569677484
+        }
+      ]
+    },
+    "output": {
+      "bytes": 334867,
+      "sha256": "17908e33f67e3a81eb10612c6728c643977ee7f0c80f132d7fa7588d99aa0d99"
+    }
+  },
+  "nativeAndDecoderChecks": {
+    "verification": {
+      "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+      "run": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407",
+      "job": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407/job/160564463654",
+      "versions": "2.10.0+cpu 4.57.6 0.18.1",
+      "small": {
+        "test": "recovery",
+        "device": "cpu",
+        "base": "trained on the original four-label code",
+        "parameters": 75584,
+        "perAdapter": 1792,
+        "steps": 24,
+        "control": true,
+        "reload": true,
+        "resume": true,
+        "elapsed": 1.635523054999993,
+        "loss": [
+          2.0136889815330505,
+          1.9926152229309082,
+          0.7664134502410889
+        ],
+        "traceSha256": "0c3292309a73f6c6ef4aaabbe41e632fa6888ecb25652964157b8f29e1364cff"
+      },
+      "large": {
+        "test": "scale",
+        "device": "cpu",
+        "base": "random",
+        "parameters": 1009408000,
+        "perAdapter": 53248,
+        "steps": 8,
+        "control": true,
+        "reload": true,
+        "resume": true,
+        "elapsed": 66.378826899,
+        "loss": [
+          2.8846647143363953,
+          2.8775710463523865,
+          2.9123393297195435
+        ],
+        "traceSha256": "0ccbd94dfbe8be818f2385604a3124caacc896663c23d4c7c4c7a2c7a11eff06"
+      }
+    },
+    "pretrained": {
+      "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+      "run": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407",
+      "job": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407/job/160564463647",
+      "versions": "2.10.0+cpu 4.57.6 0.18.1",
+      "model": "HuggingFaceTB/SmolLM2-1.7B",
+      "revision": "d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b",
+      "weights": "1193528982f4ac0c0b707ce36fd7dc03a0ef6f3e1a432deb886dce2e90c300c0",
+      "parameters": 1711376384,
+      "perAdapter": 786432,
+      "control": true,
+      "resume": true,
+      "reload": true,
+      "inspection": {
+        "matchedSteps": [
+          12,
+          24
+        ],
+        "withoutQuestionsSeconds": 113.463396321,
+        "withQuestionsSeconds": 182.38301526599997,
+        "sameHost": true,
+        "arch": "x86_64",
+        "threads": 2
+      },
+      "trainingSeconds": 182.38301526599997,
+      "totalSeconds": 414.66706445600005,
+      "textSHA256": "c2e3a4bf4e728f7e1314ea35cb5b1eacfe2ebd7de0a45134942208cbde4e3fd8",
+      "traceSHA256": "954209f3617737ef9efd25548031f22afeb7c3b6c60e8448f6d394f316eadaee",
+      "probes": {
+        "base": [
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the moon is",
+            "answer": "green",
+            "top": " the",
+            "p": 0.0032758968882262707,
+            "topId": 260,
+            "target": 2654,
+            "confidence": 0.24746452271938324
+          },
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the sun is",
+            "answer": "blue",
+            "top": " the",
+            "p": 0.0029014141764491796,
+            "topId": 260,
+            "target": 4461,
+            "confidence": 0.30269506573677063
+          },
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the sea is",
+            "answer": "red",
+            "top": " a",
+            "p": 0.002453282941132784,
+            "topId": 253,
+            "target": 2382,
+            "confidence": 0.40043458342552185
+          },
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the leaf is",
+            "answer": "white",
+            "top": " the",
+            "p": 0.0025489600375294685,
+            "topId": 260,
+            "target": 2537,
+            "confidence": 0.21080255508422852
+          }
+        ],
+        "A": [
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the moon is",
+            "answer": "green",
+            "top": " the",
+            "p": 0.003907926380634308,
+            "topId": 260,
+            "target": 2654,
+            "confidence": 0.2525390684604645
+          },
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the sun is",
+            "answer": "blue",
+            "top": " the",
+            "p": 0.003637699643149972,
+            "topId": 260,
+            "target": 4461,
+            "confidence": 0.30844181776046753
+          },
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the sea is",
+            "answer": "red",
+            "top": " a",
+            "p": 0.0026891811285167933,
+            "topId": 253,
+            "target": 2382,
+            "confidence": 0.3993375599384308
+          },
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the leaf is",
+            "answer": "white",
+            "top": " the",
+            "p": 0.00318676489405334,
+            "topId": 260,
+            "target": 2537,
+            "confidence": 0.21523818373680115
+          }
+        ],
+        "B": [
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the moon is",
+            "answer": "green",
+            "top": " white",
+            "p": 0.23783783614635468,
+            "topId": 2537,
+            "target": 2654,
+            "confidence": 0.34445706009864807
+          },
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the sun is",
+            "answer": "blue",
+            "top": " white",
+            "p": 0.21281948685646057,
+            "topId": 2537,
+            "target": 4461,
+            "confidence": 0.42077022790908813
+          },
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the sea is",
+            "answer": "red",
+            "top": " the",
+            "p": 0.0941055417060852,
+            "topId": 260,
+            "target": 2382,
+            "confidence": 0.36827826499938965
+          },
+          {
+            "prompt": "At the north gate, visitors learn that the badge for the leaf is",
+            "answer": "white",
+            "top": " white",
+            "p": 0.4635156989097595,
+            "topId": 2537,
+            "target": 2537,
+            "confidence": 0.4635156989097595
+          }
+        ]
+      }
+    },
+    "readout": {
+      "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+      "run": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407",
+      "job": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407/job/160564463647",
+      "versions": "2.10.0+cpu 4.57.6 0.18.1",
+      "model": "HuggingFaceTB/SmolLM2-1.7B",
+      "revision": "d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b",
+      "parameters": 1711376384,
+      "steps": 64,
+      "settings": {
+        "seed": 42,
+        "rank": 8,
+        "rate": 0.3,
+        "momentum": 0.8,
+        "targets": [
+          6,
+          7,
+          3,
+          5
+        ]
+      },
+      "device": "cpu",
+      "dtype": "float32",
+      "prompts": 28,
+      "vocab": 49152,
+      "stateDrift": 4.00543212890625e-05,
+      "hashes": [
+        "fa081dd07cda219ba6d87c1549177ee3a3efc84c114db8fea3c67d5c06f0cb0f",
+        "48249f36cb383cd4290caaed79924a351a3b8288da7c696c5169c7f00fc95629"
+      ],
+      "A": {
+        "dense": {
+          "logit": 3.5711877899302635e-11,
+          "probability": 1.7341683644644945e-13,
+          "loss": 3.785860513971784e-14,
+          "norm": 4.428124533717437e-13
+        },
+        "peft": {
+          "logit": 1.819949859083181e-05,
+          "probability": 1.7551523495695776e-06,
+          "maxProtectedTV": 0.9966796902346389,
+          "topMatches": 28,
+          "adapterDisabled": true,
+          "unloaded": true,
+          "fixedLogits": true
+        }
+      },
+      "B": {
+        "dense": {
+          "logit": 3.6202152386977104e-11,
+          "probability": 1.5298873279334657e-13,
+          "loss": 1.9872992140790302e-14,
+          "norm": 1.4349632593280148e-14
+        },
+        "peft": {
+          "logit": 4.544520698601673e-05,
+          "probability": 4.103982926273453e-06,
+          "maxProtectedTV": 5.176361803404927e-07,
+          "topMatches": 28,
+          "adapterDisabled": true,
+          "unloaded": true,
+          "fixedLogits": true
+        }
+      },
+      "seconds": 61.511933665000015
+    },
+    "decoder": {
+      "commit": "1fcb7611c32ee61823777209203f5174b58d41ea",
+      "run": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407",
+      "job": "https://github.com/nazeeh111/First-Weights/actions/runs/51932492407/job/160564463647",
+      "version": "2.10.0+cpu 4.57.6 0.18.1",
+      "lesson": "8584df245515ad2eb2f8fd25bea875d54c6380f028008c06983bec295b41c9b3",
+      "entries": {
+        "compact": {
+          "proof": {
+            "parameters": 134515008,
+            "depth": 30,
+            "groups": 3,
+            "prompts": 8,
+            "nodes": 32,
+            "work": 3625003008,
+            "encodings": 20,
+            "hiddenError": 1.576542854309082e-05,
+            "logitError": 1.1444091796875e-05,
+            "probabilityError": 1.0549725684039224e-05,
+            "unchanged": 8,
+            "winners": 1552,
+            "total": 1552,
+            "seconds": 4.33372189,
+            "cpuSeconds": 4.180239,
+            "trainingSeconds": 0.03317898799999966,
+            "selected": {
+              "rate": 0.125,
+              "probability": 1.0549725684039224e-05,
+              "peak": 96,
+              "first": null,
+              "winners": 1552,
+              "total": 1552,
+              "trace": [
+                [
+                  0,
+                  3.004849840615442e-07,
+                  0,
+                  0
+                ],
+                [
+                  12,
+                  1.2330359142609382e-06,
+                  1,
+                  1
+                ],
+                [
+                  32,
+                  1.4901934349831336e-06,
+                  1,
+                  1
+                ],
+                [
+                  48,
+                  2.8262216081875735e-06,
+                  0,
+                  2
+                ],
+                [
+                  64,
+                  5.789888940843646e-06,
+                  2,
+                  2
+                ],
+                [
+                  96,
+                  1.0549725684039224e-05,
+                  2,
+                  2
+                ]
+              ]
+            },
+            "modelIdentity": "f29c73cd1e9b59da2a63bcae65b4a6fa0bedb344d299dcda22d27c24bd0a0bcf",
+            "weightsHash": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+            "node": "v24.24.0"
+          },
+          "sensitivity": {
+            "rate": 0.3,
+            "probability": 0.5472122774291763,
+            "peak": 40,
+            "first": {
+              "step": 29,
+              "side": "A",
+              "i": 0,
+              "delta": 0.008290703711698266
+            },
+            "winners": 983,
+            "total": 1040,
+            "trace": [
+              [
+                0,
+                3.004849840615442e-07,
+                0,
+                0
+              ],
+              [
+                12,
+                3.935612604588634e-06,
+                0,
+                1
+              ],
+              [
+                32,
+                0.056821865141389205,
+                1,
+                1
+              ],
+              [
+                48,
+                0.36078797268675206,
+                1,
+                2
+              ],
+              [
+                64,
+                0.1752001988767108,
+                2,
+                2
+              ]
+            ]
+          },
+          "browser": {
+            "name": "compact",
+            "parameters": 134515008,
+            "chrome": "159.0.8154.58",
+            "standalone": true,
+            "totalToReadyMs": 4913.495647,
+            "measureMs": 4100.855267999999,
+            "trainAndPaintMs": 47.32447999999931,
+            "layerSample": -31.27532196044922,
+            "steps": 96,
+            "rate": 0.125,
+            "matchedRestoration": true,
+            "artifacts": [
+              {
+                "side": "B",
+                "bytes": 1593006
+              },
+              {
+                "side": "A",
+                "bytes": 1593006
+              }
+            ],
+            "throughChecksMs": 5924.780308000001
+          },
+          "exported": {
+            "name": "compact",
+            "parameters": 134515008,
+            "A": {
+              "maxLogitError": 1.616890672551108e-05,
+              "maxProbabilityError": 4.418322985255685e-07,
+              "winners": 8,
+              "total": 8
+            },
+            "B": {
+              "maxLogitError": 2.09808349609375e-05,
+              "maxProbabilityError": 1.0379512506153432e-06,
+              "winners": 8,
+              "total": 8
+            }
+          }
+        },
+        "pretrained": {
+          "proof": {
+            "parameters": 1711376384,
+            "depth": 24,
+            "groups": 32,
+            "prompts": 8,
+            "nodes": 32,
+            "work": 52348125184,
+            "encodings": 20,
+            "hiddenError": 2.47955322265625e-05,
+            "logitError": 7.62939453125e-06,
+            "probabilityError": 1.5054658527580145e-06,
+            "unchanged": 8,
+            "winners": 1552,
+            "total": 1552,
+            "seconds": 48.824276659000006,
+            "cpuSeconds": 52.833721,
+            "trainingSeconds": 0.043340718999999805,
+            "selected": {
+              "rate": 0.125,
+              "probability": 1.5054658527580145e-06,
+              "peak": 21,
+              "first": null,
+              "winners": 1552,
+              "total": 1552,
+              "trace": [
+                [
+                  0,
+                  6.159780421843841e-07,
+                  0,
+                  0
+                ],
+                [
+                  12,
+                  6.816405143938997e-07,
+                  1,
+                  1
+                ],
+                [
+                  32,
+                  8.529065637086219e-07,
+                  1,
+                  2
+                ],
+                [
+                  48,
+                  1.3479000892102633e-06,
+                  2,
+                  2
+                ],
+                [
+                  64,
+                  1.1654027458618543e-06,
+                  2,
+                  2
+                ],
+                [
+                  96,
+                  1.1035748997967332e-06,
+                  2,
+                  2
+                ]
+              ]
+            },
+            "modelIdentity": "d69bdb09d8b50cd8c17f40a177585857872e986050d2949d708536924af7445e",
+            "weightsHash": "1193528982f4ac0c0b707ce36fd7dc03a0ef6f3e1a432deb886dce2e90c300c0",
+            "node": "v24.24.0"
+          },
+          "sensitivity": {
+            "rate": 0.3,
+            "probability": 0.9425979080206373,
+            "peak": 34,
+            "first": {
+              "step": 24,
+              "side": "A",
+              "i": 0,
+              "delta": 0.005558564579568381
+            },
+            "winners": 893,
+            "total": 1040,
+            "trace": [
+              [
+                0,
+                6.159780421843841e-07,
+                0,
+                0
+              ],
+              [
+                12,
+                3.16363166880107e-06,
+                1,
+                1
+              ],
+              [
+                32,
+                0.4851867280291068,
+                1,
+                2
+              ],
+              [
+                48,
+                0.549464243935876,
+                1,
+                2
+              ],
+              [
+                64,
+                0.5545081172262486,
+                1,
+                2
+              ]
+            ]
+          },
+          "browser": {
+            "name": "pretrained",
+            "parameters": 1711376384,
+            "chrome": "159.0.8154.58",
+            "standalone": true,
+            "totalToReadyMs": 51986.02232,
+            "measureMs": 51446.198519,
+            "trainAndPaintMs": 48.34051300000283,
+            "layerSample": 6.799072265625,
+            "steps": 96,
+            "rate": 0.125,
+            "matchedRestoration": true,
+            "artifacts": [
+              {
+                "side": "B",
+                "bytes": 1640110
+              },
+              {
+                "side": "A",
+                "bytes": 1640110
+              }
+            ],
+            "throughChecksMs": 52987.54189
+          },
+          "exported": {
+            "name": "pretrained",
+            "parameters": 1711376384,
+            "A": {
+              "maxLogitError": 7.257068681099099e-06,
+              "maxProbabilityError": 1.3495595106993719e-06,
+              "winners": 8,
+              "total": 8
+            },
+            "B": {
+              "maxLogitError": 8.58306884765625e-06,
+              "maxProbabilityError": 6.069546977238716e-07,
+              "winners": 8,
+              "total": 8
+            }
+          }
+        }
+      }
+    }
+  },
+  "readmeCheck": {
+    "sha": "1fcb7611c32ee61823777209203f5174b58d41ea",
+    "links": [
+      "#first-weights",
+      "https://nazeeh111.github.io/First-Weights/",
+      "https://nazeeh111.github.io/First-Weights/#studio",
+      "docs/assets/workshop.pdf",
+      "https://github.com/nazeeh111/First-Weights/releases/latest",
+      "research/developer-lab.md",
+      "https://nazeeh111.github.io/First-Weights/#studio/1/6735/42/8/0.3/0.8/64/64/B/5/-1",
+      "results/vela.jpg",
+      "https://nazeeh111.github.io/First-Weights/#studio/1/6735/42/8/0.3/0.8/64/64/B/6/-1",
+      "#pick-a-starting-point",
+      "https://nazeeh111.github.io/First-Weights/",
+      "https://nazeeh111.github.io/First-Weights/#studio/lunar/135",
+      "https://nazeeh111.github.io/First-Weights/#studio",
+      "native/STUDIO.md",
+      "https://nazeeh111.github.io/First-Weights/#lora",
+      "native/README.md",
+      "https://github.com/nazeeh111/First-Weights/releases/latest",
+      "#can-protection-survive-a-rephrasing",
+      "research/VELA.md",
+      "results/vela/results.json",
+      "#a-five-minute-investigation",
+      "https://nazeeh111.github.io/First-Weights/",
+      "https://nazeeh111.github.io/First-Weights/",
+      "docs/assets/copy.jpg",
+      "https://nazeeh111.github.io/First-Weights/#copy/137/B/2/1/view",
+      "https://nazeeh111.github.io/First-Weights/#copy/146/B/2/1/view",
+      "https://nazeeh111.github.io/First-Weights/#copy/432/B/2/1/view",
+      "https://nazeeh111.github.io/First-Weights/#decision",
+      "https://nazeeh111.github.io/First-Weights/#copy/640/B/2/1/view",
+      "https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6",
+      "https://nazeeh111.github.io/First-Weights/#decision",
+      "results/decision.jpg",
+      "https://nazeeh111.github.io/First-Weights/#copy/640/B/2/1/view",
+      "results/learned.jpg",
+      "https://nazeeh111.github.io/First-Weights/#copy/640/B/2/1/control",
+      "https://nazeeh111.github.io/First-Weights/#copy/640/B/2/1/swap",
+      "results/swap.jpg",
+      "results/numbers.jpg",
+      "research/accessibility.md",
+      "research/copying.md",
+      "#why-the-moment-you-choose-matters",
+      "https://nazeeh111.github.io/First-Weights/#selection",
+      "https://nazeeh111.github.io/First-Weights/#selection/74001/1/1",
+      "https://nazeeh111.github.io/First-Weights/#selection/74001/9/9",
+      "https://nazeeh111.github.io/First-Weights/#selection/74001/2/2",
+      "https://nazeeh111.github.io/First-Weights/#selection/74001/3/3",
+      "research/decision.md",
+      "https://nazeeh111.github.io/First-Weights/#selection",
+      "results/selection.jpg",
+      "#is-it-the-attention-pattern-or-the-values",
+      "https://nazeeh111.github.io/First-Weights/#path",
+      "https://nazeeh111.github.io/First-Weights/#copy/640/B/1/2/mute/3",
+      "results/one-position.jpg",
+      "https://nazeeh111.github.io/First-Weights/#copy/640/B/1/2/mute/3/path/1/row",
+      "https://nazeeh111.github.io/First-Weights/#copy/640/B/1/2/mute/3/path/1/value",
+      "research/routing-plan.md",
+      "research/routing.md",
+      "#what-did-a-single-answer-do",
+      "https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/answer/6",
+      "results/answer-grid.jpg",
+      "research/omission.md",
+      "https://nazeeh111.github.io/First-Weights/#answers",
+      "#a-pretrained-language-model",
+      "https://nazeeh111.github.io/First-Weights/#badges",
+      "native/README.md",
+      "https://nazeeh111.github.io/First-Weights/#studio",
+      "https://nazeeh111.github.io/First-Weights/#badges",
+      "results/badge-lesson.jpg",
+      "#other-experiments",
+      "https://nazeeh111.github.io/First-Weights/#flags",
+      "https://nazeeh111.github.io/First-Weights/#conflict",
+      "https://nazeeh111.github.io/First-Weights/#sky/76/B/1/1/view",
+      "research/clock-plan.md",
+      "research/novel/results.md",
+      "#build-your-own-experiment",
+      "research/developer-lab.md",
+      "research/engine.md",
+      "#reproduce-one-result-from-the-terminal",
+      "examples/branch_metrics_csv.mjs",
+      "research/developer-lab.md#teach-the-last-layer-of-a-pretrained-model",
+      "research/developer-lab.md",
+      "#run-and-verify",
+      "https://nazeeh111.github.io/First-Weights/",
+      "https://github.com/nazeeh111/First-Weights/releases/latest",
+      "native/requirements.txt",
+      "CONTRIBUTING.md",
+      "http://127.0.0.1:4173/",
+      "research/cpu.md",
+      "https://github.com/nazeeh111/First-Weights/actions/runs/51917813933/job/160517739402",
+      "research/verification.md#version-5--large-model-output-training",
+      "https://github.com/nazeeh111/First-Weights/actions/runs/50641239684",
+      "research/verification.md",
+      "https://github.com/nazeeh111/First-Weights/releases/latest",
+      "#reproduce-or-extend-the-research",
+      "research/VELA.md",
+      "native/readout_check.py",
+      "results/decoder-pilot.json",
+      "research/decision.md",
+      "results/decision.json",
+      "results/selection.csv",
+      "research/routing.md",
+      "results/routing.csv",
+      "results/routing.json",
+      "research/omission.md",
+      "results/omission.json",
+      "results/transfer.json",
+      "research/copying.md",
+      "results/seven-studies.json",
+      "research/novel/results.md",
+      "research/results.md",
+      "research/engine.md",
+      "research/benchmarks.md",
+      "CONTRIBUTING.md",
+      ".github/workflows/checks.yml",
+      "https://github.com/nazeeh111/First-Weights/issues",
+      "LICENSE",
+      "CREDITS.md"
+    ],
+    "site": [
+      "",
+      "answers",
+      "badges",
+      "conflict",
+      "copy/137/B/2/1/view",
+      "copy/146/B/2/1/view",
+      "copy/432/B/2/1/view",
+      "copy/640/B/1/2/mute/3",
+      "copy/640/B/1/2/mute/3/path/1/row",
+      "copy/640/B/1/2/mute/3/path/1/value",
+      "copy/640/B/2/1/control",
+      "copy/640/B/2/1/swap",
+      "copy/640/B/2/1/view",
+      "decision",
+      "flags",
+      "lora",
+      "path",
+      "selection",
+      "selection/74001/1/1",
+      "selection/74001/2/2",
+      "selection/74001/3/3",
+      "selection/74001/9/9",
+      "sky/76/B/1/1/answer/6",
+      "sky/76/B/1/1/view",
+      "studio",
+      "studio/1/6735/42/8/0.3/0.8/64/64/B/5/-1",
+      "studio/1/6735/42/8/0.3/0.8/64/64/B/6/-1",
+      "studio/lunar/135"
+    ],
+    "images": [
+      "results/vela.jpg",
+      "docs/assets/copy.jpg",
+      "results/decision.jpg",
+      "results/learned.jpg",
+      "results/swap.jpg",
+      "results/selection.jpg",
+      "results/one-position.jpg",
+      "results/answer-grid.jpg",
+      "results/badge-lesson.jpg"
+    ],
+    "tables": 4
+  },
+  "scope": "GitHub Pages GETs were compared byte for byte. Chrome automation used test origins and standalone HTML. Latest physical WebGPU parity is reported only if observed. All model work is local. Full 135M and 1.7B model files are excluded. The learning task changes only low-rank output rows on a frozen base. The study covers these prompts and these seeds. Timings are single-device observations."
+}
