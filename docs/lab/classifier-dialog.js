@@ -15,7 +15,9 @@ export function dataEditor(text,trained){
     <div class="spread"><label>Open a dataset<input type="file" accept=".csv,.jsonl,.json,.tsv,.txt" id="model-input-file"></label>
     ${action('template','Example CSV','export','link')}</div>
     <label>Examples<textarea id="model-input" rows="8" maxlength="4194304" spellcheck="false" autocorrect="off" autocomplete="off"
-     placeholder="text,label&#10;Can I get a receipt,Billing&#10;My account is locked,Account">${esc(text)}</textarea></label>
+     placeholder="text,label&#10;Can I get a receipt,Billing&#10;My card was charged twice,Billing&#10;My account is locked,Account&#10;I need a new password,Account">${esc(text)}</textarea></label>
+    <p class="small">Use a text and a label column. Include at least two messages per label. For a final test, use six or more per label.</p>
+    ${text?'<p class="small">Editing shows all splits, including reserved messages. If you use them to tune the model, set aside new test data.</p>':''}
     <details><summary>How the splits work</summary>
       <p>Use <code>text,label</code> for automatic splitting. The trainer shuffles within each category using a fixed split seed. It reserves about 15% for validation and another 15% for testing when possible.</p>
       <p>To set your own groups, add a <code>split</code> column with <code>train</code>, <code>validation</code> or <code>test</code> on every row. Keep related items together. Matching normalized texts cannot cross splits.</p>

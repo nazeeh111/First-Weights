@@ -170,6 +170,7 @@ export function designStudio(m){
       <p>${m.linkable?'Change a target to restart both copies. Share a link to this exact lesson.':'Sharing is disabled for local imports. Use Save for a portable lesson.'} All updates run here.</p>
       <div class="actions">${action('own','Use your own model','import','secondary')}
         ${!shared?action('public','Back to Vela','undo'):''}
+        <button type="button" data-action="build" class="link">Classify my own data ${icon('arrow')}</button>
         <button type="button" data-action="lora" class="link">Train attention layers ${icon('arrow')}</button>
       </div>
       </div>

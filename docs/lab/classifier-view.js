@@ -1,4 +1,4 @@
-import {icon,esc,pct,num,fmt,signed,number,select} from './ui.js'
+import {icon,esc,pct,num,fmt,signed} from './ui.js'
 
 const colors=['#75b4ff','#85e4ca','#ffab7f','#c6a1ff','#e4c979','#ffa1ba','#92d9f0','#bddc85']
 export const paintFor=i=>colors[i%colors.length]
@@ -65,7 +65,7 @@ export function modelShell(){
         <div class="spread">
           <h2>Learning curve</h2>
           <div class="actions">
-            ${action('accuracy','Accuracy','','pick','aria-pressed="true"')}${action('loss','Loss','','pick','aria-pressed="false"')}
+            ${action('message','This message','','pick','aria-pressed="true"')}${action('accuracy','Accuracy','','pick','aria-pressed="false"')}${action('loss','Loss','','pick','aria-pressed="false"')}
           </div>
         </div>
         <div id="model-curve"></div>
@@ -172,7 +172,7 @@ export function prediction(meta,s,position){
   const state=algorithm==='bayes'?'Word model':!answer.step?'Random weights':'Transformer · '+num(answer.step)+' updates'
   return `<div class="model-probe"><div>
     ${prefixBands(prefixes,meta.labels,at)}
-    <span class="prefix-description">Each band shows one label’s probability. Select a word to stop there.</span>
+    <span class="prefix-description">Band height shows the score as you type. Select a word to stop there.</span>
     </div><div>
       <span class="small">${state}</span>
       <div class="model-top"><strong style="color:${paintFor(p.top)}"><bdi>${esc(label)}</bdi></strong><span>${pct(p.probabilities[p.top])}</span></div>
@@ -180,7 +180,64 @@ export function prediction(meta,s,position){
     </div></div>`
 }
 
+// Use total variation to find the largest redistribution of label mass.
+// Missing checkpoints are never silently treated as consecutive epochs.
+export function messageEvents(points){
+  let first=null,largest=null
+  for(let i=1;i<points.length;i++){
+    const before=points[i-1],after=points[i]
+    const change=after.probabilities.reduce((sum,p,j)=>sum+Math.abs(p-before.probabilities[j]),0)/2
+    const pair={before,after,change}
+    if(!first&&before.top!==after.top)first=pair
+    if(change>0&&(!largest||change>largest.change))largest=pair
+  }
+  return {first,largest}
+}
+
+function messageChart(meta,s){
+  const rows=s.probes,epochs=meta.settings.epochs
+  const selected=rows.find(r=>r.epoch===s.index),label=selected?.top
+  if(!selected)return '<p class="small curve-empty">Type a message to trace the label scores across saved epochs.</p>'
+  const x=e=>e/epochs*630, y=p=>108*(1-p)
+  const {first,largest}=messageEvents(rows)
+  const ids=meta.labels.map((_,j)=>j).sort((a,b)=>Math.max(...rows.map(r=>r.probabilities[b]))-Math.max(...rows.map(r=>r.probabilities[a])))
+  const shown=[...ids.filter(i=>i!==label).slice(0,5).reverse(),label]
+  const line=(row,j)=>x(row.epoch)+','+y(row.probabilities[j])
+  const range=p=>p.before.epoch+' → '+p.after.epoch
+  const jump=(event,text,detail)=>!event?'':action('event',text+' '+range(event),'','link',
+    'data-epoch="'+event.after.epoch+'" title="'+esc(detail)+'" aria-label="'+esc(text+' '+range(event)+'. '+detail)+'"'+
+    (s.pending?' disabled':''))
+  const name=esc(meta.labels[label]),value=pct(selected.probabilities[label])
+  const title=first?meta.labels[first.before.top]+' to '+meta.labels[first.after.top]:''
+  return `<div class="model-history-data">
+    <div class="curve-legend message-legend" style="--winner:${paintFor(label)}">
+      <span><bdi>${name}</bdi> <b>${value}</b></span>
+      <span>Epoch ${s.index} · Full message</span>
+    </div>
+    <div class="model-lines">
+      <div class="curve-values"><span>100%</span><span>50%</span><span>0</span></div>
+      <svg viewBox="0 0 630 108" role="img" preserveAspectRatio="none" aria-label="Label scores on the full message over time. ${name} leads at ${value} in epoch ${s.index}. ${first?'First saved switch from '+esc(title)+' at '+range(first)+'.':''}">
+        ${[0,27,54,81,108].map(a=>`<path d="M0 ${a} H630" stroke="#303741"/>`).join('')}
+        ${shown.map(j=>`<polyline fill="none" stroke="${paintFor(j)}" stroke-width="${label===j?2.8:1.55}" opacity="${label===j?'1':'.65'}"
+          vector-effect="non-scaling-stroke" points="${rows.map(r=>line(r,j)).join(' ')}"/>`).join('')}
+        <path d="M${x(s.index)} 0 V108" stroke="#e2e6ee" stroke-dasharray="2 4"/>
+        ${rows.map(r=>`<circle cx="${x(r.epoch)}" cy="${y(r.probabilities[r.top])}" r="${s.index===r.epoch?5:3.3}"
+          stroke="#0d1015" stroke-width="1" fill="${paintFor(r.top)}"><title>Epoch ${r.epoch} · ${esc(meta.labels[r.top])} ${pct(r.probabilities[r.top])}</title></circle>`).join('')}
+      </svg>
+      ${rows.length<2?'<span class="empty-curve">Train to follow each label</span>':''}
+    </div>
+    <div class="curve-ticks"><span>0</span><span>${Math.floor(epochs/2)}</span><span>${epochs} epochs</span></div>
+    ${rows.length<2?'':`<div class="model-events">
+      ${first?jump(first,'First switch',title):'<span>Same label at each saved epoch</span>'}
+      ${largest?jump(largest,'Biggest shift',pct(largest.change)+' of the probability moved between labels'):''}
+      ${meta.stride>1?'<span>Saved epochs only</span>':''}
+      ${ids.length>6?'<span>Six lines shown by peak score, including the selected winner</span>':''}
+    </div>`}
+  </div>`
+}
+
 export function progressChart(meta,s,metric){
+  if(metric==='message')return messageChart(meta,s)
   const isLoss=metric==='loss', data=s.history, epochs=meta.settings.epochs
   const x=e=>e/epochs*630, point=r=>isLoss?r.loss:r.accuracy
   const ymax=isLoss?Math.max(.5,Math.ceil(Math.max(...data.map(point),...data.map(r=>r.trainLoss||0),...(s.prior??[]).map(point))*10)/10):1
@@ -192,7 +249,7 @@ export function progressChart(meta,s,metric){
   return `<div class="model-history-data">
     <div class="curve-legend"><span>Validation <b>${format(point(selected))}</b></span>
       ${isLoss?`<span>Training <b>${selected.trainLoss==null?'—':fmt(selected.trainLoss,2)}</b></span>`:''}
-      ${s.prior?'<span>Original</span>':''}
+      ${s.prior?'<span class="original-key">Original</span>':''}
       <span>${selected.correct} / ${meta.validation} correct</span></div>
     <div class="model-lines">
       <div class="curve-values"><span>${format(ymax)}</span><span>${format(ymax/2)}</span><span>0</span></div>

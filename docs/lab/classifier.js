@@ -5,7 +5,7 @@ import {render} from './render.js'
 import {esc,pct,fmt,num,icon} from './ui.js'
 import {inboxCSV,inboxProbe} from './text-sample.js'
 import {modelShell,action,datasetCard,description,prediction,progressChart,compareTable,scoreChanges,short} from './classifier-view.js'
-import {shell,privateNote,modelExports,settingsPanel,dataEditor,batchPanel,reviewPanel,rowsPanel,forkPanel} from './classifier-dialog.js'
+import {shell,modelExports,settingsPanel,dataEditor,batchPanel,reviewPanel,rowsPanel,forkPanel} from './classifier-dialog.js'
 import {defaultClassifier} from '../engine/text-trainer.js'
 import {datasetJSONL,datasetLimit} from '../engine/text-data.js'
 import {projectLimit} from '../engine/text-project.js'
@@ -33,7 +33,7 @@ function createBuilder(){
   const prompt=get('#model-message'),dialog=get('#model-dialog')
   const live=get('#model-live'),alert=get('#model-alert')
   let client,meta,state,training=false,fast=false,stop=false,locking=false,active=true
-  let timer,probeTimer,position=null,example=0,metric='accuracy',sample=true,backend='cpu'
+  let timer,probeTimer,position=null,example=0,metric='message',sample=true,backend='cpu'
   let revision=0,probeId=0,threshold=.65,reviewLabel='',testUsed=false,job=0
   let lastRows=[],filter={},batchCSV='',attempt
   function announce(text){live.textContent=text}
@@ -101,6 +101,7 @@ function createBuilder(){
     cmd('validation').disabled=busy
     cmd('example').disabled=!sample
     cmd('example').hidden=!sample
+    for(const el of host.querySelectorAll('[data-build=event]'))el.disabled=busy
     cmd('train').disabled=locking||stop
     cmd('train').hidden=state.done&&!training
     cmd('restart').hidden=!state.done||training
@@ -113,13 +114,16 @@ function createBuilder(){
   }
   function paintProbe(){
     render(get('#model-result'),prediction(meta,state,position))
-    const a=state.answer
+    const point=position==null?null:state.prefixes[position]
+    const a=point?{...point,label:meta.labels[point.top],score:point.probabilities[point.top]}:state.answer
     const caution=!a.used?'No known words':a.truncated?'Input truncated':
       a.matched*2<a.words?'Too few known words':reviewLabel===a.label?'Review label':a.score<threshold?'Low score':''
-    const detail=position==null?'': ' · Earlier prefix selected'
+    const detail=point?' · Through word '+point.length:''
     get('#model-caveat').textContent=a.words?a.matched+' of '+a.words+' words recognized'+
       (caution?' · Review: '+caution:'')+detail:''
-    cmd('why').disabled=training||locking||!a.used
+    const why=point?'Explain full message':'Why this label?'
+    if(cmd('why').textContent!==why)cmd('why').innerHTML=icon('target')+why
+    cmd('why').disabled=training||locking||!state.answer.used
   }
   function paint(){
     if(!state)return
@@ -139,9 +143,10 @@ function createBuilder(){
       training?'Learning from training rows only.':s.batch?'Paused inside epoch '+(s.trained+1)+'. Showing the last completed epoch.':
         s.step?'Paused at epoch '+s.trained+'.':'Runs on this device. No model download.')
     paintProbe()
-    render(get('#model-curve'),progressChart(meta,s,metric))
-    cmd('accuracy').setAttribute('aria-pressed',String(metric==='accuracy'))
-    cmd('loss').setAttribute('aria-pressed',String(metric==='loss'))
+    const mode=s.algorithm==='bayes'&&metric==='message'?'accuracy':metric
+    render(get('#model-curve'),progressChart(meta,{...s,pending:training},mode))
+    for(const key of ['message','accuracy','loss'])cmd(key).setAttribute('aria-pressed',String(mode===key))
+    cmd('message').disabled=s.algorithm==='bayes'
     const seek=get('#model-time')
     seek.max=s.available.length-1
     seek.value=Math.max(0,s.available.indexOf(s.index))
@@ -318,7 +323,8 @@ function createBuilder(){
       position=i===position?null:i
       return paintProbe()
     }
-    if(key==='accuracy'||key==='loss'){metric=key;return paint()}
+    if(['message','accuracy','loss'].includes(key)){metric=key;return paint()}
+    if(key==='event')return inspect(Number(el.dataset.epoch),'transformer')
     if(key==='example'){
       prompt.value=examples[example=(example+1)%examples.length]
       return inputChanged()

@@ -13,6 +13,7 @@ export class TextSession {
     this.run=run
     this.control=control
     this.view={epoch:run.epoch,threshold:.65,algorithm:'transformer',testUsed:false,reviewLabel:'',...view}
+    this.probes=new WeakMap()
     this.reports=new WeakMap()
   }
   static async load({rows,settings,project}){
@@ -62,6 +63,19 @@ export class TextSession {
     this.view.epoch=epoch
     this.view.algorithm=algorithm
   }
+  trajectory(message){
+    const series=[]
+    for(const [epoch,state] of this.run.states){
+      let row=this.probes.get(state)
+      if(!row||row.message!==message){
+        const {top,probabilities}=this.run.predict(message,epoch)
+        row={message,point:{epoch,top,probabilities}}
+        this.probes.set(state,row)
+      }
+      series.push(row.point)
+    }
+    return series
+  }
   snapshot({text='',epoch,algorithm='transformer',live=false,explain=false}={}){
     const {run,control}=this
     const index=epoch??run.epoch
@@ -81,12 +95,14 @@ export class TextSession {
     }
     const prefixes=lengths.map(length=>{
       const p=length===words.length?answer:predict(words.slice(0,length).join(' '))
-      return {length,word:words[length-1],probabilities:p.probabilities,top:p.top}
+      return {length,word:words[length-1],probabilities:p.probabilities,top:p.top,
+        matched:p.matched,words:p.words,truncated:p.truncated,used:p.used}
     })
     const point=run.history[index]
     const reference=control?.states.has(index)?control.predict(text,index):null
     const latest=run.history.at(-1)
-    return {index,algorithm,answer,prefixes,best:run.best,available:[...run.states.keys()],
+    const probes=words.length&&!bayes?this.trajectory(text):[]
+    return {index,algorithm,answer,prefixes,probes,best:run.best,available:[...run.states.keys()],
       trained:run.epoch,batch:run.batch,step:run.state.step,done:run.done,history:run.history,
       orderStep:point.step,backend:run.trace.at(-1)?.backend??run.backend,warning:run.warning,
       baseline:simple(report.baseline),validation:simple(report),point,reference,

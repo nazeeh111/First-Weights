@@ -1,3 +1,4 @@
+import {messageEvents, progressChart} from '../docs/lab/classifier-view.js'
 import {TextSession} from '../docs/engine/text-session.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
@@ -223,5 +224,33 @@ test('always-review labels survive projects, both exported algorithms and the of
     await assert.rejects(()=>session.artifact({kind:'app',threshold:0,reviewLabel:'missing'}),/label/)
     reopened.close()
   }
+  session.close()
+})
+
+test('message history matches every stored forward pass and jumps only to observed epochs',async()=>{
+  const run=await finish(tiny()),session=new TextSession(run)
+  const text='night sky'
+  const view=session.snapshot({text,epoch:1})
+  const rows=view.probes
+  assert.deepEqual(rows.map(r=>r.epoch),[...run.states.keys()])
+  for(const row of rows){
+    const p=run.predict(text,row.epoch)
+    assert.equal(row.top,p.top)
+    assert.deepEqual(row.probabilities,p.probabilities)
+  }
+  const points=[
+    {epoch:0,top:0,probabilities:[.6,.4]},
+    {epoch:3,top:1,probabilities:[.4,.6]},
+    {epoch:4,top:0,probabilities:[.95,.05]}]
+  const {first,largest}=messageEvents(points)
+  assert.equal(first.before.epoch,0)
+  assert.equal(first.after.epoch,3)
+  assert.equal(largest.after.epoch,4)
+  assert.ok(Math.abs(largest.change-.55)<1e-10)
+  assert.equal(messageEvents(rows.slice(0,1)).first,null)
+  assert.ok(!progressChart(session.metadata(),view,'message').includes('NaN'))
+  assert.deepEqual(session.snapshot({text:'other',epoch:0,algorithm:'bayes'}).probes,[])
+  assert.deepEqual(session.snapshot({text,epoch:0}).probes,rows)
+  assert.deepEqual(session.snapshot({text:''}).probes,[])
   session.close()
 })

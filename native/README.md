@@ -4,6 +4,8 @@
 
 The browser lab trains small character transformers directly. The optional Python trainer adapts a larger, frozen model on your computer. Both adapters see identical token windows and start with identical factors. The experiment changes the learning rate. An adapter-off check measures what happens when the learned additions are removed.
 
+For labeled messages, use the [sequence classifier](CLASSIFY.md). It pairs internal attention adapters with a new classification head and accepts the same examples as [Build](https://nazeeh111.github.io/First-Weights/#build).
+
 ## Start with a local checkpoint
 
 Use Python 3.12 and a trusted, local, **unquantized** decoder in Transformers format. The folder must have a tokenizer, model config and safetensors weights. The trainer expects a dense Llama-style model with separate `q_proj`, `k_proj`, `v_proj` and `o_proj` modules under numbered `layers`. Check the model's license and memory requirements. The included tests exercise Llama models, including the pinned pretrained SmolLM2 example below. Mistral, Qwen2, other pretrained models, MPS and CUDA remain unverified. Remote model code is disabled.
