@@ -183,7 +183,7 @@ function compress(row,vector,logits,tokenizer,labels){
     scores:labels.map(v=>logits[v.id]),other,top}
 }
 
-export async function runDecoder(task,onProgress=()=>{}){
+export async function runDecoder(task,onProgress=()=>{},observe){
   const {source,plan,tokenizer,nodes,last}=task
   const {shape,parameters}=source
   const {depth,width,tied,vocab}=shape
@@ -200,6 +200,7 @@ export async function runDecoder(task,onProgress=()=>{}){
   for(let i=0;i<depth;i++){
     progress(i+1,'Decoder layer '+(i+1)+' of '+depth)
     await layer(source,nodes,state,i)
+    if(observe)observe(state.slice(last[0]*width,(last[0]+1)*width))
   }
   progress(depth+1,'Scoring all '+vocab.toLocaleString('en-US')+' words')
   const final=new Float32Array(width*last.length)

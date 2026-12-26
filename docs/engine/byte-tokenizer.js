@@ -30,7 +30,9 @@ export function byteTokenizer(raw,vocab){
   }
   const alphabet=bytesToCharacters()
   const bytes=new Map(alphabet.map((c,i)=>[c,i]))
-  requireThat(byWord.size===vocab&&alphabet.every(c=>byWord.has(c)),'Incomplete byte vocabulary.')
+  // SmolLM2 omits some unused control and invalid UTF-8 bytes. Require
+  // ordinary printable bytes here and every actually used byte below.
+  requireThat(byWord.size===vocab&&alphabet.slice(32,127).every(c=>byWord.has(c)),'Incomplete printable vocabulary.')
   const added=raw.added_tokens??[]
   requireThat(Array.isArray(added)&&added.length<=1024,'Unsupported added tokens.')
   for(const item of added)requireThat(item.special===true&&byId[item.id]===item.content&&item.content.length>0,
@@ -51,6 +53,7 @@ export function byteTokenizer(raw,vocab){
   function encodePiece(text){
     if(cache.has(text))return cache.get(text)
     let ids=Array.from(utf8.encode(text),n=>byWord.get(alphabet[n]))
+    requireThat(ids.every(Number.isInteger),'A character has no byte token in the selected vocabulary.')
     while(ids.length>1){
       let selected
       for(let j=0;j+1<ids.length;j++){
