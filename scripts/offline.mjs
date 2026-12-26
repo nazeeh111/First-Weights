@@ -51,6 +51,7 @@ async function include(path) {
 await include('lab/worker.js')
 await include('study/worker.js')
 await include('lab/readout-worker.js')
+await include('lab/decoder-worker.js')
 await include('lab/app.js')
 
 // File URLs have opaque origins. Give each worker a single module containing
@@ -78,7 +79,7 @@ function workerSource(entry) {
   visit(entry)
   return parts.join(';\n')
 }
-const workers = { training:workerSource('lab/worker.js'), study:workerSource('study/worker.js'), readout:workerSource('lab/readout-worker.js') }
+const workers = { training:workerSource('lab/worker.js'), study:workerSource('study/worker.js'), readout:workerSource('lab/readout-worker.js'), decoder:workerSource('lab/decoder-worker.js') }
 function launch(entries, workers) {
   const urls = new Map()
   for (const { path,text,edges } of entries) {
@@ -106,7 +107,7 @@ const csp = "default-src 'none'; script-src 'sha256-" + signature + "' blob:; st
 const enc = (id, text) => '<script type="application/json" id="' + id + '">' + safe(text) + '</script>'
 const resources = []
 // Deliberate allowlist. Never sweep local experiments or project work files.
-for (const key of ['copy','flags','conflict','sky','summary','history','mechanism','controls','novel','adapters','scale','badges','omission','transfer','routing','decision','selection','vela']) {
+for (const key of ['copy','flags','conflict','sky','summary','history','mechanism','controls','novel','adapters','scale','badges','omission','transfer','routing','decision','selection','vela','velaextra']) {
   const text = (await source('runs/' + key + '.json')).trimEnd()
   assert.deepEqual(JSON.parse(safe(text)), JSON.parse(text))
   resources.push(enc('recording-' + key,text))

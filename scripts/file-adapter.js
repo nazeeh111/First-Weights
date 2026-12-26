@@ -12,7 +12,7 @@ export async function asset(path, { signal } = {}) {
 // browsers that reject module workers from an opaque file origin.
 export const workerType = 'classic'
 export function workerURL(path) {
-  const key = { './worker.js':'training', '../study/worker.js':'study', './readout-worker.js':'readout' }[path]
+  const key = { './worker.js':'training', '../study/worker.js':'study', './readout-worker.js':'readout', './decoder-worker.js':'decoder' }[path]
   const url = key && document.getElementById('offline-lab').dataset[key]
   if (!url) throw Error('Unknown local worker.')
   return url

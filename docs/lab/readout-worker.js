@@ -1,3 +1,4 @@
+import { extraQuestions } from './verification-set.js'
 import { ReadoutRun,openLesson,saveLesson,verifyPublic } from '../engine/readout-run.js'
 import { requireThat } from '../engine/data.js'
 
@@ -29,6 +30,10 @@ async function request(type,options){
   if(type==='train'){
     lesson.train(pass)
     return lesson.trajectory.slice(options.start,pass+1)
+  }
+  if(type==='challenge'){
+    requireThat(shared,'This check only works on the public lesson.')
+    return extraQuestions(lesson,options.text,pass,options.method)
   }
   if(type==='read')return lesson.explain(side,pass,id)
   if(type==='without')return lesson.without(side,pass,omit)

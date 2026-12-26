@@ -149,6 +149,9 @@ try {
   await wait('#v-progress','64 / 64')
   await wait('#v-picks','pink')
   await wait('.v-side.B','5/8')
+  await tap('[data-studio="challenge"]')
+  await wait('#v-scores','9/16')
+  await tap('[data-studio="return"]')
   await tap('[data-studio="why"]')
   await wait('#v-delta','Where did the change')
   const report = { studio:true, selection:true, decision:true, routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',

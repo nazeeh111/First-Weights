@@ -1,3 +1,5 @@
+import { challenge,comparisonPanel } from './challenge.js'
+import { localModel } from './decoder-panel.js'
 import { Client } from './client.js'
 import { asset } from './source.js'
 import { activityDeadline } from './deadline.js'
@@ -21,7 +23,7 @@ export function mountStudio(root,notice){
   const cmd=s=>find('[data-studio="'+s+'"]')
   const abort=new AbortController()
   const {signal}=abort
-  let closed=false, serial=0, flow=0, worker, model, source, undo
+  let leaveFiles, closed=false, serial=0, flow=0, worker, model, source, undo
   let playing=false,timer,settle,locked=false,advancing=false,queued
   let prior=memory?.alternate
   root.replaceChildren(host)
@@ -154,6 +156,9 @@ export function mountStudio(root,notice){
     const reason=find('#v-delta')
     reason.hidden=true
     reason.replaceChildren()
+    const panel=find('#v-challenge')
+    panel.hidden=true
+    panel.replaceChildren()
     find('#v-share').hidden=true
     find('#v-warning').hidden=true
   }
@@ -200,13 +205,30 @@ export function mountStudio(root,notice){
     paint()
   }
   function own(){
-    const panel=find('#v-own')
-    panel.hidden=!panel.hidden
-    panel.innerHTML=`<p>Use the local feature builder under <code>native/</code> in the <a href="https://github.com/nazeeh111/First-Weights/tree/main/native" rel="noopener" target="_blank">source code ${icon('external')}</a>. It reads your own compatible checkpoint and prompt list. It never uploads your model.</p>
-      <pre>python -m native.features --base ./model --lesson native/vela.json --out work/mine.json</pre>
-      <p>Edit a copy of the lesson for your own facts. Each label must occupy one token. Choose Open above to train on the resulting JSON.</p>
-      <button type="button" class="secondary" data-studio="template">Get lesson template</button>`
-    if(!panel.hidden)panel.scrollIntoView({block:'nearest'})
+    const back=()=>{
+      leaveFiles?.()
+      leaveFiles=null
+      find('.vela').hidden=false
+      focus('[data-studio=own]')
+      window.scrollTo(0,0)
+    }
+    const panel=document.createElement('div')
+    host.prepend(panel)
+    find('.vela').hidden=true
+    const unmount=localModel(panel,{back,notify:notice,open:async text=>{
+      if(locked||closed)return
+      locked=true
+      try{
+        await load({source:{type:'open',text}},true)
+        if(closed)return
+        clearLink()
+        leaveFiles?.()
+        leaveFiles=null
+        window.scrollTo(0,0)
+        focus('[data-studio=go]')
+      }finally{locked=false}
+    }})
+    leaveFiles=()=>{unmount();panel.remove()}
   }
   function share(){
     requireThat(model.shared,'Links can only use the built-in lesson.')
@@ -231,6 +253,30 @@ export function mountStudio(root,notice){
     schedule()
   }
 
+  async function audit(){
+    const panel=find('#v-challenge')
+    const stamp=serial,pass=model.view.pass
+    panel.innerHTML=challenge(pass)
+    panel.hidden=false
+    panel.focus({preventScroll:true})
+    panel.scrollIntoView({block:'start'})
+    const rule=find('#v-rule')
+    const run=async()=>{
+      const value=rule.value
+      const scores=find('#v-scores')
+      scores.innerHTML='<p role="status">Replaying the matched histories…</p>'
+      const response=await asset('./runs/velaextra.json',{signal})
+      requireThat(response.ok,'The extra measurements could not be opened.')
+      const text=await response.text()
+      if(stamp!==serial||closed||value!==rule.value)return
+      const models=await send('challenge',{method:value,pass,text})
+      if(stamp!==serial||closed||value!==rule.value)return
+      comparisonPanel(panel,models)
+    }
+    rule.onchange=()=>run().catch(fail)
+    await run()
+  }
+
   async function operate(el){
     const key=el.dataset.studio
     if(key==='retry')return begin()
@@ -242,6 +288,8 @@ export function mountStudio(root,notice){
     const start={...view,pass:0}
     if(key!=='omit'&&key!=='copy')cleanDetail()
     switch(key){
+      case 'challenge':return audit()
+      case 'return':return focus('[data-studio=challenge]')
       case 'prev':return seek(pass-1)
       case 'next':return seek(pass+1)
       case 'end':return seek(steps)
@@ -392,6 +440,7 @@ export function mountStudio(root,notice){
   guard(begin)
   return ()=>{
     closed=true
+    leaveFiles?.()
     remember()
     stop()
     abort.abort()

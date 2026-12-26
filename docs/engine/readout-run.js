@@ -16,7 +16,9 @@ export class ReadoutRun {
   constructor(pack,config={},omit=-1) {
     const data=features(pack)
     this.pack=pack
-    this.config=recipeFor(pack,config)
+    // The high-rate Vela recipe is sensitive to tiny forward differences
+    // on short lessons. Keep the published case and use a smaller step there.
+    this.config=recipeFor(pack,{rate:data.indices.teach.length<12?.05:.3,...config})
     this.omit=integer(omit,-1,data.indices.teach.length-1,'Masked example')
     this.indices=data.indices
     this.A=prepareReadout(data,false)

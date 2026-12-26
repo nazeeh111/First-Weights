@@ -1,5 +1,6 @@
 // Browser-native integration tests on a disposable origin. Interact through
 // the same controls a reader uses. There is no test mode in the shipped app.
+import {smallFiles,smallLesson} from './decoder-fixture.js'
 import { checkDevice } from './engine/diagnostics.js'
 import { recover, save } from './engine/archive.js'
 import { lastState } from './engine/experiment.js'
@@ -696,6 +697,17 @@ async function worldWalk(){
     'the image reflects the four learned next tokens')
   check(find('.v-side.B').textContent.includes('5/8')&&find('.v-side.A').textContent.includes('8/8'),
     'novel Vela prompts reveal a transfer cost')
+  await press('challenge')
+  await until(()=>find('#v-matched .v-match'),'32 extra questions')
+  check(find('#v-scores').textContent.includes('15/16')&&find('#v-scores').textContent.includes('9/16'),
+    'eight-prompt intervention changes held-out predictions')
+  set('#v-rule','parallel')
+  await until(()=>find('#v-scores').textContent.includes('Skip everyone'),'third model from same seed')
+  set('#v-question',15)
+  await paint()
+  check(find('#v-matched').textContent.includes('snow'),'switch between paired transfer questions')
+  await audit('phone transfer')
+  await press('return')
   await press('test')
   await press('test')
   check(words()==='blue,blue,green,white','B keeps the four protected predictions')
@@ -757,6 +769,47 @@ async function worldWalk(){
   await press('previous')
   await until(()=>value()===64&&!s('share'),'return to private lesson')
   check(!find('#v-now')&&!find('#v-address'),'custom imports do not inherit public artwork or links')
+  await press('own')
+  const tool=k=>find('[data-decoder="'+k+'"]')
+  await until(()=>find('#decoder-form'),'open local checkpoint panel')
+  await audit('local model')
+  const loadLocal=(fixture)=>{
+    const selection=new DataTransfer()
+    for(const [id,name] of [['weights','model.safetensors'],['config','config.json'],['tokenizer','tokenizer.json']])
+      selection.items.add(new File([fixture[id]],name))
+    const files=find('#decoder-files')
+    files.files=selection.files
+    files.dispatchEvent(new Event('change',{bubbles:true}))
+  }
+  set('#decoder-mode','file')
+  upload('#decoder-lesson','lesson.json',JSON.stringify(smallLesson()))
+  loadLocal(smallFiles({hidden:64}))
+  find('#decoder-check').click()
+  await until(()=>!find('#decoder-alert').hidden,'reject incompatible checkpoint')
+  check(!find('#decoder-form').inert,'rejected upload unlocks model inputs')
+  loadLocal(smallFiles({dtype:'BF16'}))
+  find('#decoder-check').click()
+  await until(()=>!tool('run').hidden&&!find('#decoder-review').hidden,'local checkpoint preflight')
+  check(find('#decoder-ready').textContent.includes('3,272'),'file inspection counts actual tensors')
+  tool('cancel').click()
+  check(find('#decoder-review').hidden&&!find('#decoder-form').inert,'cancel loading before inference')
+  find('#decoder-check').click()
+  await until(()=>!tool('run').hidden&&!find('#decoder-review').hidden,'repeat preflight')
+  tool('run').click()
+  await until(()=>!find('#decoder-finish').hidden,'local inference through worker')
+  check(find('#decoder-layer').max==='2'&&Number.isFinite(Number(find('#decoder-value').textContent)),
+    'read per-layer last-token activations')
+  const measured=await download(()=>tool('download').click())
+  check(JSON.parse(measured.text).rows.length===8,'save portable private measurements')
+  await audit('measured model')
+  tool('use').click()
+  await until(()=>find('h1').textContent==='Tiny'&&s('go'),'load local prompts into same trainer')
+  check(find('#v-config [name=rate]').value==='0.05'&&!s('share'),'smaller rate and no link for private lesson')
+  await press('end')
+  await until(()=>value()===64,'local dual training after forward pass')
+  check(!frame.contentWindow.location.href.includes('cat'),'model prompt stays out of the address')
+  await press('previous')
+  await until(()=>!find('#v-now')&&value()===64&&find('h1').textContent==='Vela','retained earlier local lesson')
   frame.style.width='1280px'
 }
 

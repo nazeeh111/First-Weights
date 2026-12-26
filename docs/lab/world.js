@@ -69,6 +69,7 @@ function readoutStory({pack,config,indices,scales,guards,shared,omit}){
 
 function tools(m){
   return `<div class="v-tools">
+    ${action('own','Local model','cpu','secondary')}
     ${action('open','Open','import','secondary','title="Open a lesson or local measurements"')}
     <input type="file" id="v-file" accept=".json,application/json" hidden>
     ${action('save','Save','save','secondary','title="Download a resumable lesson"')}
@@ -128,6 +129,7 @@ export function designStudio(m){
         ${shared?'<canvas class="v-land" width="432" height="176" role="img" id="v-now"></canvas>':''}
         <div class="v-words" id="v-picks"></div>
       </div>
+      <div id="v-pair" class="v-pair"></div>
       ${controls(m)}
     </div>
     <div class="v-message">
@@ -136,9 +138,11 @@ export function designStudio(m){
     </div>
     <div class="v-live sr-only" role="status" aria-atomic="true"></div>
     ${omit>=0?`<div class="v-mask"><p>Both branches omit the loss for “${esc(pack.rows[indices.teach[omit]].prompt)}”.</p>${action('restore','Restore example','undo')}</div>`:''}
+    <section id="v-challenge" tabindex="-1" hidden></section>
     <div class="v-methods">
       <span title="Cached features, local CPU updates">${icon('cpu')}${sourceName(m)} · output adapter</span>
-      <span>Frozen model · ${num(pack.rows.length)} cached prompts</span>${settings(m)}
+      <span>Frozen model · ${num(pack.rows.length)} cached prompts</span>
+      ${shared&&omit===-1?action('challenge','Test 32 fresh prompts','study'):''}${settings(m)}
     </div>
     <div id="v-inspect" class="v-inspect" tabindex="-1">
       <section class="v-focus">
@@ -164,7 +168,7 @@ export function designStudio(m){
         ${!shared?action('public','Back to Vela','undo'):''}
         <button type="button" data-action="lora" class="link">Train attention layers ${icon('arrow')}</button>
       </div>
-      <div id="v-own" hidden></div></div>
+      </div>
     </section>
   </section>`
 }
@@ -298,7 +302,17 @@ export function paintStudio(root,m,playing,undo){
   }
   const live=trajectory.length===pass+1
   const {A,B}=trajectory[pass]
+  const shown=m.trajectory[pass][side].answers
+  const unassigned=shared&&ids.some(j=>shown[j].best<0)
   put('view',`${side} · ${names[side]}`)
+  put('pair',`<span class="v-question">${esc(row.prompt)} …</span>
+    <div class="v-responses" role="group" aria-label="Switch prediction">${sides.map(s=>{
+      const q=trajectory[pass][s].answers[id]
+      return action('side',chip(s)+printed(answer(pack,id,q))+' <span>'+esc(percent(q.p))+'</span>','','v-response '+s,
+        `data-side="${s}" aria-pressed="${s===side}"`)
+    }).join('')}</div>${unassigned?'<span class="small">Gray means a different word won.</span>':''}`)
+  const challenge=find('[data-studio=challenge]')
+  if(challenge)challenge.disabled=!pass
   put('roles',pickButtons(m))
   put('picks',ids.map(i=>wordCell(m,i)).join(''))
   put('compare',comparison(m))

@@ -41,7 +41,7 @@ export function serve(port = 0, test = false, report, axe=null) {
           return
         }
         if (path === '/') path = '/index.html'
-        const testFile = test && ['/workflow.html', '/workflow.js'].includes(path)
+        const testFile = test && ['/workflow.html', '/workflow.js', '/decoder-fixture.js'].includes(path)
         const base = testFile ? resolve(here, '../tests') : root
         const real = await realpath(resolve(base, '.' + path))
         const type = types[extname(real)]
