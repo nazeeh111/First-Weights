@@ -175,14 +175,6 @@ jobs:
           done
 
       - name: Measure frozen states on the public Vela prompts
-        run: python -m native.vela
-      - name: Preserve public Vela measurements 1 of 4
-        run: python -m native.vela --public-part 0
-      - name: Preserve public Vela measurements 2 of 4
-        run: python -m native.vela --public-part 1
-      - name: Preserve public Vela measurements 3 of 4
-        run: python -m native.vela --public-part 2
-      - name: Preserve public Vela measurements 4 of 4
-        run: python -m native.vela --public-part 3
+        run: python -m native.vela --report
       - name: Compare matched adapters, repeat from step 12 and verify both PEFT exports
         run: python -m native.pretrained --base work/pretrained-base --out work/badges

@@ -17,8 +17,8 @@ def collect():
     prepare(base, Path(__file__).with_name('vela.json'), destination, "cpu", MODEL, public=True)
 
 
-def emit(part):
-    # Annotations are for these public observations only. The private feature
+def emit():
+    # The public bootstrap log is for these observations only. The private feature
     # builder has no path to this step or to the CI log.
     data = destination.read_bytes()
     pack = json.loads(data)
@@ -28,21 +28,19 @@ def emit(part):
         "Only the public prompt set can be reported.")
     encoded = base64.b64encode(gzip.compress(data, mtime=0)).decode()
     require(len(encoded)<=4*8*12000, 'Unexpected public pack size.')
-    if not part:
-        print('::notice::Vela sha256 '+hashlib.sha256(data).hexdigest())
-    for i in range(part*8*12000, min(len(encoded),(part+1)*8*12000), 12000):
-        print('::notice::Vela vector '+str(i)+' '+encoded[i:i+12000])
+    print('::notice::Vela sha256 '+hashlib.sha256(data).hexdigest())
+    for i in range(0, len(encoded), 3000):
+        print('Vela vector '+str(i)+' '+encoded[i:i+3000])
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--public-part',type=int,choices=range(4))
+    parser.add_argument('--report', action='store_true')
     args=parser.parse_args()
     try:
-        if args.public_part is None:
-            collect()
-        else:
-            emit(args.public_part)
+        collect()
+        if args.report:
+            emit()
     except Exception as exc:
         import traceback
         where=traceback.extract_tb(exc.__traceback__)[-1]
