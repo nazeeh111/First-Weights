@@ -12,6 +12,8 @@ Move forward one step. They agree. Choose **Reproduce both** to rerun the compar
 
 [![The support classifier started at Account, 41.8%. At the selected epoch it predicts Billing at 97.4%. Colored bands show how each new word changes its scores.](results/inbox.jpg)](https://nazeeh111.github.io/First-Weights/#build)
 
+Built by [Nazeeh Abdul-Hadi](https://nazeeh111.github.io/).
+
 ### Make one for your own data
 
 1. [Open Build](https://nazeeh111.github.io/First-Weights/#build). Start with the support inbox or select **Use my data** and load a CSV with `text,label` columns.
