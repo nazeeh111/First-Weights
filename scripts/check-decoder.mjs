@@ -23,12 +23,11 @@ async function check(){
   const usage=process.cpuUsage(cpu)
   const time=performance.now()-start
   const expected=reference.pack
-  const [a,b]=[pack,expected].map(p=>new ReadoutRun(p))
   const [x,y]=[pack,expected].map(p=>features(p).vectors)
   assert.equal(pack.model.parameters,expected.model.parameters)
   assert.deepEqual(pack.labels,expected.labels)
   assert.deepEqual(pack.subjects,expected.subjects)
-  let state=0,logit=0,probability=0,unchanged=0
+  let state=0,logit=0,unchanged=0
   for(const [i,row] of pack.rows.entries()){
     const other=expected.rows[i]
     assert.equal(row.length,other.length)
@@ -39,25 +38,41 @@ async function check(){
     assert.equal(row.top[0].text,other.top[0].text)
     unchanged++
   }
-  const initialDiff=performance.now()
-  let winners=0
-  for(const step of [0,12,64]){
-    a.train(step);b.train(step)
-    for(const side of ['A','B'])for(const i of pack.rows.keys()){
-      const answer=run=>scoreReadout(run[side],run.states[side][step],i)
-      const u=answer(a),v=answer(b)
-      if(u.top===v.top)winners++
-      probability=Math.max(probability,Math.abs(u.p-v.p),...u.probs.map((p,j)=>Math.abs(p-v.probs[j])))
+  const compare=rate=>{
+    const aa=new ReadoutRun(pack,{rate})
+    const bb=new ReadoutRun(expected,{rate})
+    let winners=0,probability=0,peak=0,first=null
+    const trace=[]
+    for(let step=0;step<=64;step++){
+      aa.train(step);bb.train(step)
+      let maximum=0
+      for(const side of ['A','B'])for(const i of pack.rows.keys()){
+        const answer=run=>scoreReadout(run[side],run.states[side][step],i)
+        const u=answer(aa),v=answer(bb)
+        if(u.top===v.top)winners++
+        const delta=Math.max(Math.abs(u.p-v.p),...u.probs.map((p,j)=>Math.abs(p-v.probs[j])))
+        if(delta>maximum)maximum=delta
+        if(delta>.005&&!first)first={step,side,i,delta}
+      }
+      if(maximum>probability){probability=maximum;peak=step}
+      if([0,12,32,48,64].includes(step))trace.push([step,maximum,aa.trajectory[step].A.metrics.teach.hits,aa.trajectory[step].B.metrics.teach.hits])
     }
+    return {rate,probability,peak,first,winners,total:pack.rows.length*2*65,trace}
   }
-  const total=pack.rows.length*2*3
+  const initialDiff=performance.now()
+  const pilot=compare(.3)
+  console.log('::notice::Decoder sensitivity '+JSON.stringify({size:name,pilot}))
+  const selected=compare(.05)
+  const {winners,total,probability}=selected
   const report={parameters:pack.model.parameters,depth:shape.depth,groups:shape.groups,
     prompts:pack.rows.length,nodes:plan.nodes.length,work:plan.work,encodings:reference.encodings.length,
     hiddenError:state,logitError:logit,probabilityError:probability,unchanged,winners,total,seconds:time/1000,
     cpuSeconds:(usage.user+usage.system)/1e6,trainingSeconds:(performance.now()-initialDiff)/1000,
-    modelIdentity:pack.model.identity,weightsHash:reference.weightsHash,node:process.version}
+    selected,modelIdentity:pack.model.identity,weightsHash:reference.weightsHash,node:process.version}
   console.log('::notice::Decoder comparison '+JSON.stringify(report))
   assert.ok(state<.01&&logit<.01&&probability<.005&&winners===total,JSON.stringify(report))
+  assert.ok(pilot.trace[0][1]<.001,'Base prediction mismatch')
+  await writeFile('work/decoder-'+name+'-browser.json',JSON.stringify(pack),{flag:'wx'})
   await writeFile('work/decoder-'+name+'-verified.json',JSON.stringify(report)+'\n',{flag:'wx'})
 }
 try{await check()}catch(error){

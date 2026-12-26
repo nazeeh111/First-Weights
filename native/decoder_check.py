@@ -19,7 +19,7 @@ def check(name):
     if name=='pretrained':
         assert digest==WEIGHTS
     elif name=='compact':
-        assert (base/'model.safetensors').stat().st_size<300*1024**2
+        assert digest=='80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1'
     model,tok=load_local(base)
     revision=REVISION if name=='pretrained' else SMALL_REVISION
     pack=measure(model,tok,lesson,name,revision,digest)

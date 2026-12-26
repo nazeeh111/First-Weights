@@ -197,6 +197,7 @@ jobs:
           python -m native.decoder_check compact
           node scripts/check-decoder.mjs compact
       - name: Verify full 1.7B file inference and local edits
+        if: ${{ !cancelled() && hashFiles('work/pretrained-base/config.json') != '' }}
         run: |
           python -m native.decoder_check pretrained
           node scripts/check-decoder.mjs pretrained
