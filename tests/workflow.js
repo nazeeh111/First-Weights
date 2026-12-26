@@ -801,6 +801,16 @@ async function classifierWalk(){
   await press('native')
   check(find('#scale-compare')?.textContent.includes('SmolLM2-1.7B')&&find('#scale-comparison')?.textContent.includes('Adapters off'),'public adapter intervention compares with the same label head')
   await audit('pretrained comparison phone')
+  for(const w of [320,390,768,1366]){
+    frame.style.width=w+'px'
+    await paint()
+    const modal=find('#model-dialog')
+    const boxes=[...doc().querySelectorAll('#scale .scale-tabs button')].map(b=>b.getBoundingClientRect())
+    const prediction=find('#scale-comparison .scale-pair').getBoundingClientRect()
+    check(modal.scrollWidth<=modal.clientWidth+1&&Math.max(...boxes.map(b=>b.top))-Math.min(...boxes.map(b=>b.top))<3&&
+      prediction.bottom<modal.getBoundingClientRect().bottom,'adapter comparison fits at '+w+'px with all actions in view')
+  }
+  frame.style.width='390px'
   const priorEpoch=find('#scale-comparison').textContent
   check(priorEpoch.includes('Returns')&&priorEpoch.includes('Billing'),'recorded joint intervention reproduces a changed label')
   find('#scale [data-size="1"]').click()

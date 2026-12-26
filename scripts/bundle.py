@@ -81,7 +81,7 @@ def build():
         require(p.parts[0] in allowed and ".." not in p.parts and not p.is_absolute(), "Unexpected path " + path)
         require(not any(part.startswith(".env") or part in {"work", "node_modules", "__pycache__"}
                         for part in p.parts), "Unexpected local path")
-        require(not re.search(r"(?:private|local|\.fw|\.lesson|\.features)\.|(?:^|/)(?:probes|trace)\.json$|\.(?:pt|bin|pth|gguf|safetensors)$",
+        require(not re.search(r"(?:private|local|\.fw|\.lesson|\.features|\.fwproject|\.fwmodel|\.fwsequence|\.examples|\.predict)\.|(?:^|/)(?:probes|trace)\.json$|\.(?:pt|bin|pth|gguf|safetensors)$",
                               path, re.I), "Possible private fixture " + path)
         source = root / p
         require(source.is_file() and source.resolve() == source, "Only regular files may ship")
@@ -126,11 +126,25 @@ def build():
     for name, text in lessons.items():
         require(json.loads(text)["format"] == "first-weights/lesson-1", "Invalid adapter checkpoint")
         recordings[name] = text.encode()
+    # Generate only the authored inbox examples from the committed fixture.
+    # Refuse any per-user artifact in the source tree, even if force-added.
+    examples = json.loads(subprocess.check_output(
+        ["node", "scripts/export-inbox.mjs"], cwd=root, input=files["results/inbox.json"]))
+    names = {"inbox.fwproject.json", "support-inbox.csv", "inbox-metrics.csv"}
+    names.update(f"inbox-{model}.{suffix}" for model in ("transformer", "bayes")
+                 for suffix in ("html", "fwmodel.json", "predict.mjs"))
+    require(set(examples) == names, "Unknown starter file")
+    for name, text in examples.items():
+        recordings["inbox/"+name] = text.encode("utf-8")
     recordings["README.txt"] = (b"Open *.fw.json in Files to restore a complete browser run.\n"
         b"Select Teach 1.7B > Open for *.lesson.json. These include both adapters and optimizer state.\n"
         b"Vela opens the reworded Earth sky question. Lunar files use the same question on both model sizes.\n"
         b"Use LoRA > Open trace for *.trace.json. Traces contain observations only.\n"
-        b"To train or resume local adapters see native/README.md in the lab source.\n")
+        b"To train or resume local adapters see native/README.md in the lab source.\n\n"
+        b"In inbox, double-click either HTML to classify your own messages offline.\n"
+        b"Use Build > Open with inbox.fwproject.json to rewind the transformer or fork a checkpoint.\n"
+        b"The CSV contains the 144 invented support messages and the split assignments.\n"
+        b"Import predict from a .predict.mjs module, or run classify.mjs predict on a .fwmodel.json file.\n")
     packages[f"recordings-{version}.zip"] = pack(recordings, stamp)
     require(run("git", "rev-parse", "HEAD") == sha and
             not run("git", "status", "--porcelain", "--untracked-files=no"), "Source changed during the build")

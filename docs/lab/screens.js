@@ -214,6 +214,7 @@ export function guide() {
           <p>Save the project to resume. <strong>Export model</strong> makes a working HTML app or a JavaScript module. Both run offline. Labels and learned patterns can reveal private information.</p>`)}
         ${topic('What can I train on a larger model?',`
           <p><strong>Teach 1.7B</strong> trains low-rank changes to the output layer over 49,152 tokens. The public lessons supply measured inputs to that layer. The base model stays fixed.</p>
+          <p><a href="#build/scale">Compare two trained classifiers</a>. Switch the learned attention adapters off, keeping the head fixed. A change in the top label is one possible effect.</p>
           <p>Select <strong>Local model</strong> to read your own SmolLM2-135M or 1.7B checkpoint and use private prompts. Save both histories as a lesson or export one adapter for PEFT.</p>
           <p>Open <a href="#badges">the internal LoRA example</a> and compare the sun badge at steps 12 and 16. Validation loss falls as this one answer gets worse. A trace contains observations. Resuming requires the numbered checkpoint directory, model and data in the local Python trainer.</p>`)}
         ${topic('How do I keep a private run?',`

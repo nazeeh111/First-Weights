@@ -10,23 +10,23 @@ import {requireThat} from '../engine/data.js'
 import {action,paintFor} from './classifier-view.js'
 
 const pick=(key,label,extra='')=>'<button type="button" class="pick" data-scale="'+key+'" '+extra+'>'+label+'</button>'
-const tabs=[['compare','Compare'],['train','Train locally'],['test','Test my adapter']]
+const tabs=[['compare','Compare'],['train','Train locally'],['test','Test adapter']]
 const help='https://github.com/nazeeh111/First-Weights/blob/main/native/CLASSIFY.md'
 function examplePanel(){
-  return `<h3>Which model fits this inbox?</h3>
-    <p>Measured on the built-in support example. Each model used the same 96 training messages. Validation uses 24 different messages.</p>
-    <div class="scale-compare"><table><thead><tr><th scope="col">Model</th><th scope="col">Trained</th><th scope="col">Validation</th></tr></thead>
-      <tbody>${scaleExample.rows.map(([name,n,hits],i)=>`<tr>
-        <th scope="row">${name}</th><td>${n?num(n):'Counts'}</td>
-        <td><span><i style="background:${paintFor(i)};width:${100*hits/24}%"></i></span>${hits}/24</td></tr>`).join('')}</tbody></table></div>
-    <p class="small">The second column counts trainable parameters. Both SmolLM2 models start pretrained. Their base weights stay frozen. One seed and four different recipes can’t establish a general ranking.</p>
-    <div class="scale-heading spread"><h3>Did the adapters change the answer?</h3>
+  return `<div class="scale-heading spread"><h3>Did the adapters change the answer?</h3>
       <div class="actions" role="group" aria-label="Recorded model size">
         ${pick('size','135M','aria-pressed="true" data-size="0"')}${pick('size','1.7B','aria-pressed="false" data-size="1"')}
       </div></div>
     <label>Recorded message<select id="scale-message">${scaleExample.messages.map((text,j)=>'<option value="'+j+'">'+esc(text)+'</option>').join('')}</select></label>
     <div id="scale-comparison"></div>
-    <p class="small">These are recorded probabilities. The classifier head stays fixed while all learned query and value adapters are switched off together. This measures their joint effect at this checkpoint.</p>
+    <p class="small">Recorded on the support inbox. Both copies use the same classifier head. Only the learned query and value adapters switch on or off.</p>
+    <h3 class="scale-table-title">Four models, one inbox</h3>
+    <p>Each model trained on the same 96 examples. A separate 24 messages measure validation accuracy.</p>
+    <div class="scale-compare"><table><thead><tr><th scope="col">Model</th><th scope="col">Trained</th><th scope="col">Validation</th></tr></thead>
+      <tbody>${scaleExample.rows.map(([name,n,hits],i)=>`<tr>
+        <th scope="row">${name}</th><td>${n?num(n):'Counts'}</td>
+        <td><span><i style="background:${paintFor(i)};width:${100*hits/24}%"></i></span>${hits}/24</td></tr>`).join('')}</tbody></table></div>
+    <p class="small">SmolLM2 keeps the pretrained base frozen. The middle column counts trained parameters. One small split can’t establish a general ranking.</p>
     <a class="link" target="_blank" rel="noopener" href="${scaleExample.url}">Verification run ${icon('external')}</a>`
 }
 
@@ -50,7 +50,7 @@ function trainingPanel(meta){
     <pre tabindex="0" id="scale-command"></pre>
     <div class="actions"><button type="button" class="secondary" data-scale="copy">${icon('share')} Copy commands</button>
       <span id="scale-copied" role="status"></span></div>
-    <p class="small">The second command packs the best epoch for <strong>Test my adapter</strong>. The base stays separate. Keep your epoch folders to resume.</p>`
+    <p class="small">The second command packs the best epoch for <strong>Test adapter</strong>. The base stays separate. Keep your epoch folders to resume.</p>`
 }
 
 function localPanel(){
@@ -89,9 +89,12 @@ export function comparison(labels,on,off,epoch){
     ${[[off,'Adapters off'],[on,'Adapters on']].map(([p,title])=>`<div>
       <span>${title}</span>
       <strong style="color:${paintFor(p.top)}"><bdi>${esc(labels[p.top])}</bdi> ${pct(p.probabilities[p.top])}</strong>
+      <div class="scale-distribution" role="img" aria-label="${esc(title+' · '+labels.map((n,i)=>n+' '+pct(p.probabilities[i])).join(', '))}">
+        ${p.probabilities.map((prob,i)=>'<i title="'+esc(labels[i])+' · '+pct(prob)+'" style="background:'+paintFor(i)+';flex:'+prob+'"></i>').join('')}
+      </div>
     </div>`).join('')}
   </div>
-  <p>Epoch ${epoch} · With adapters, <bdi>${esc(labels[on.top])}</bdi> ${delta===0?'has the same score.':'changes by '+signed(delta,1)+' percentage points.'}</p>
+  <p class="scale-delta">Epoch ${epoch} · <bdi>${esc(labels[on.top])}</bdi> ${delta===0?'has the same score.':'moves from '+pct(off.probabilities[on.top])+' to '+pct(on.probabilities[on.top])+' ('+signed(delta,1)+' points).'}</p>
   <details><summary>All label scores</summary>
     <table><thead><tr><th scope="col">Label</th><th scope="col">Off</th><th scope="col">On</th><th scope="col">Δ points</th></tr></thead>
     <tbody>${labels.map((name,i)=>'<tr><th scope="row"><bdi>'+esc(name)+'</bdi></th><td>'+pct(off.probabilities[i])+'</td><td>'+pct(on.probabilities[i])+'</td><td>'+signed(100*(on.probabilities[i]-off.probabilities[i]),2)+'</td></tr>').join('')}</tbody></table>
