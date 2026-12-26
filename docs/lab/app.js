@@ -3,7 +3,6 @@ import { mountStudio } from './teach-model.js'
 import { studioRoute } from '../engine/readout-run.js'
 import { drawPlanet } from './planet.js'
 import { recipeSheet, fillRecipe, treatmentFor, setTreatment } from './recipe-view.js'
-import { stories } from '../runs/frames.js'
 import { activityDeadline } from './deadline.js'
 import { dateRoute, caseRecipe } from './cases.js'
 import { loadDates, mountDates } from './selection-view.js'
@@ -18,7 +17,7 @@ import { coordinates, learningMap, paintLearningMap, previewSample, selection } 
 import { modelHelp, drawMaps } from './network.js'
 import { render } from './render.js'
 import { pace } from './transport.js'
-import { asset } from './source.js'
+import {asset,stories,ensureFrames} from './source.js'
 import { contrast } from './evidence.js'
 import { estimate, applyProfile, fitSteps, dataFor, readShape } from './builder.js'
 import { Client } from './client.js'
@@ -350,7 +349,7 @@ function paintMovie(scrub = false) {
   }
 }
 
-async function openRecording(key = 'copy', link) {
+async function openRecording(key = 'copy', link, thenStudy = false) {
   leaveAdapters?.()
   leaveAdapters = null
   closeDates?.()
@@ -366,6 +365,25 @@ async function openRecording(key = 'copy', link) {
   readId++
   queued = null
   page = 'lab'
+  if(isFeature(key)&&!stories[key]){
+    loading=true
+    chrome()
+    pageRoot.innerHTML='<h1>Watch a transformer learn</h1><p role="status">Opening the training recording…</p>'
+    let cancel
+    try {
+      const deadline=new Promise((_,fail)=>{cancel=activityDeadline(()=>fail(Error('Opening the recording timed out.')),45000)})
+      await Promise.race([ensureFrames(),deadline])
+      requireThat(stories[key],'Recording preview unavailable.')
+    } catch {
+      loading=false
+      chrome()
+      pageRoot.innerHTML='<h1>Recording unavailable</h1><p>The recording did not load. You can still start a new model or return to a saved project.</p>'+
+        '<div class="actions"><a class="secondary" href="./">Reload lab</a>'+button('build','Build a model','build','primary')+
+        button('files','Open a save','files','secondary')+'</div>'
+      return
+    } finally {cancel?.()}
+    loading=false
+  }
   if (isFeature(key) && link?.step == null) {
     const fresh = freshMovie(key)
     movie = fresh.movie
@@ -388,11 +406,13 @@ async function openRecording(key = 'copy', link) {
   }
   window.scrollTo(0, 0)
   try {
-    await load(async signal => {
+    const verified=load(async signal => {
       const response = await asset('./runs/' + key + '.json', { signal })
       if (!response.ok) throw Error('Recording unavailable. Choose Train live to build it here.')
       return response.text()
     }, key)
+    if(thenStudy&&importing)importing.openStudy=true
+    await verified
   } catch (err) {
     jumpOnLoad = null
     if (movie) {
@@ -892,11 +912,7 @@ async function navigate(next) {
   if (id) returnMovie = id
   if (selecting) return
   if (next === 'lab' && !data) return openRecording()
-  if (!data && next === 'study') {
-    const opening=openRecording('copy')
-    if (importing) importing.openStudy=true
-    return opening
-  }
+  if (!data && next === 'study') return openRecording('copy',undefined,true)
   stopPlayback()
   readId++
   resize.disconnect()

@@ -129,7 +129,7 @@ const html = (await source('index.html'))
   .replace('assets/mark.svg',mark)
   .replace(/(<meta http-equiv="Content-Security-Policy" content=")[^"]+/, (_,start) => start + csp)
   .replace('</head>', () => '<style>' + css + '</style>\n</head>')
-  .replace('<script type="module" src="lab/app.js"></script>', () =>
+  .replace('<script src="lab/start.js"></script>', () =>
     resources.join('\n') + '\n<script id="offline-lab">' + js + '</script>')
 assert.doesNotMatch(html, /<script[^>]+\bsrc=/)
 assert.ok(html.includes(signature) && html.includes(js))

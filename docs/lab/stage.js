@@ -6,7 +6,7 @@ import { trainingView } from './teaching.js'
 import { testStrip } from './learning-map.js'
 import { controls, quickTime } from './transport.js'
 import { atlas, network, distributionStrip } from './network.js'
-import { stories } from '../runs/frames.js'
+import { stories } from './source.js'
 import { lessons, expectedFor, recipe } from './lessons.js'
 import { button, icon, iconButton, fmt, pct, esc, chip, token, seconds, num, select, fullPrompt, signed } from './ui.js'
 

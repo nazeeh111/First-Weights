@@ -656,6 +656,22 @@ async function audit(state) {
 }
 
 
+async function startupRecovery(){
+  await fetch('/workflow-fail-startup')
+  const previous=doc()
+  frame.src='/?interrupted-start#build'
+  await until(()=>doc()!==previous&&find('#startup [role=status]')?.textContent.includes('could not finish'),'startup error message')
+  check(!find('#startup-retry').hidden,'a missing module has an explicit reload action')
+  const failed=doc()
+  find('#startup-retry').click()
+  await until(()=>doc()!==failed&&find('.model-top'),'recover the same route after a failure')
+  const frames=()=>frame.contentWindow.performance.getEntriesByType('resource').filter(e=>e.name.endsWith('/runs/frames.js'))
+  check(frame.contentWindow.location.hash==='#build'&&frames().length===0,'direct Build skips the character training previews')
+  click('lab')
+  await until(()=>find('.v-preview')&&control('guessA'),'open the recording from direct Build')
+  check(frames().length===1,'opening the lab loads the deferred training preview once')
+}
+
 async function classifierWalk(){
   const old=doc()
   frame.style.cssText='width:1366px;height:900px'
@@ -2072,6 +2088,7 @@ try {
   await recipeWalk()
   await worldWalk()
   await classifierWalk()
+  await startupRecovery()
   await decisionWalk()
   report.status = 'passed'
 } catch (error) {

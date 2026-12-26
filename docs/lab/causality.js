@@ -1,7 +1,7 @@
 import { button, pct, token, signed } from './ui.js'
 import { publicMode } from './donor.js'
 import { impacts } from '../runs/impacts.js'
-import { stories } from '../runs/frames.js'
+import { stories } from './source.js'
 import { headButtons, sideButtons } from './stage.js'
 
 const modes = [
@@ -46,7 +46,7 @@ export function causalPanel(data, items, lens, step, intervention) {
   const mode = publicMode(lens, intervention)
   const current = mode === 'view' ? 'swap' : mode
   const gap = points.swap.c - points.control.c
-  const hasCurve = !mode.startsWith('mute/') && (data.source === 'recorded' || data.match) && impacts.digest === stories.copy.digest
+  const hasCurve = !mode.startsWith('mute/') && (data.source === 'recorded' || data.match) && impacts.digest === stories.copy?.digest
   return `<section class="causality" id="causality">
     <div class="spread"><h2>Does this head carry the answer?</h2>
       <div class="actions">${sideButtons(lens.side)}${headButtons(data.config.spec, lens)}</div>

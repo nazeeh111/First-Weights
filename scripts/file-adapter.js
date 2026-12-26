@@ -1,3 +1,7 @@
+import { stories as recordedFrames } from '../runs/frames.js'
+export const stories=recordedFrames
+export const ensureFrames=async()=>stories
+
 // Used only inside the self-contained export. All keys are fixed by the
 // application. A reader's text cannot add a module or a fetch target.
 export async function asset(path, { signal } = {}) {

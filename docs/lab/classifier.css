@@ -1,3 +1,6 @@
+#startup {margin:6vh auto;max-width:760px;border-left:3px solid var(--mint);padding:8px 22px}
+#startup p {margin-block:12px 16px}
+#startup a {width:max-content}
 /* The classifier keeps editing, fitting, and testing in one workspace.
    The probability bands and their legend always share class order. */
 #rail button[data-action=build] { color:var(--mint) }
