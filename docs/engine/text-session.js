@@ -102,7 +102,7 @@ export class TextSession {
     const reference=control?.states.has(index)?control.predict(text,index):null
     const latest=run.history.at(-1)
     const probes=words.length&&!bayes?this.trajectory(text):[]
-    return {index,algorithm,answer,prefixes,probes,best:run.best,available:[...run.states.keys()],
+    return {index,live,algorithm,answer,prefixes,probes,best:run.best,available:[...run.states.keys()],
       trained:run.epoch,batch:run.batch,step:run.state.step,done:run.done,history:run.history,
       orderStep:point.step,backend:run.trace.at(-1)?.backend??run.backend,warning:run.warning,
       baseline:simple(report.baseline),validation:simple(report),point,reference,

@@ -22,27 +22,34 @@ export function modelShell(){
   <div id="model-loading" role="status">Preparing the model on this device…</div>
   <div class="model-grid" hidden>
     <aside class="model-config">
-      <div class="spread"><h2>Training data</h2>${action('edit','Edit data','controls','link')}</div>
-      <div id="model-dataset"></div>
-      <div class="actions">${action('data','Use my data','import')}${action('rows','View rows','table','link')}</div>
-      <div class="model-settings">
-        <div class="spread"><h2>Transformer</h2>${action('settings','Settings','controls','link')}</div>
-        <div id="model-description"></div>
-      </div>
       <div class="model-controls">
-        ${action('train','Train model','play','primary')}
-        <div class="spread" id="training-progress">
-          <span id="model-phase"></span>
-          ${action('step','One epoch','next','link')}
+        <div class="model-run">
+          ${action('train','Train model','play','primary')}
+          ${action('replay','Replay learning','undo','secondary','hidden')}
         </div>
-        <progress aria-label="Model training progress" value="0" max="1"></progress>
+        <div class="model-progress">
+          <div class="spread" id="training-progress">
+            <span id="model-phase"></span>
+            ${action('step','One epoch','next','link')}
+            ${action('restart','Start over','controls','link','hidden')}
+          </div>
+          <progress aria-label="Model training progress" value="0" max="1"></progress>
+        </div>
         <p class="small" id="model-notice"></p>
-        ${action('restart','Change training','undo','link','hidden')}
       </div>
-      <div class="model-links">
-        <h2>Other training options</h2>
-        <button data-action="new">${icon('new')} Next-token experiment</button>
-        <button data-action="lora">${icon('lora')} Fine-tune with LoRA</button>
+      <div class="model-source">
+        ${action('setup','Training setup','down','link','aria-controls="model-options" aria-expanded="false"')}
+        ${action('data','Use my data','import')}
+        ${action('settings','Settings','controls','link')}
+      </div>
+      <div id="model-options">
+        <div class="spread"><h2>Training data</h2>${action('edit','Edit data','controls','link')}</div>
+        <div id="model-dataset"></div>
+        ${action('rows','View training rows','table','link')}
+        <div class="model-settings">
+          <h2>Transformer</h2>
+          <div id="model-description"></div>
+        </div>
       </div>
     </aside>
     <div class="model-lab">
@@ -89,6 +96,11 @@ export function modelShell(){
       </section>
     </div>
   </div>
+  <nav class="model-links" aria-label="Other training options">
+    <h2>Other training options</h2>
+    <button type="button" data-action="new">${icon('new')} Next-token experiment</button>
+    <button type="button" data-action="lora">${icon('lora')} Fine-tune with LoRA</button>
+  </nav>
   <input type="file" id="model-file" accept=".json" hidden>
   <dialog id="model-dialog" aria-labelledby="model-dialog-title"></dialog>`
 }
@@ -169,7 +181,9 @@ export function prediction(meta,s,position){
   if(!prefixes.length)return '<p class="model-empty">Type a message to see how each word changes the prediction.</p>'
   const at=position==null?prefixes.length-1:Math.min(position,prefixes.length-1)
   const p=prefixes[at], label=meta.labels[p.top]
-  const state=algorithm==='bayes'?'Word model':!answer.step?'Random weights':'Transformer · '+num(answer.step)+' updates'
+  const first=position==null&&algorithm==='transformer'&&s.index?s.probes[0]:null
+  const state=algorithm==='bayes'?'Word model · fitted from training counts':!answer.step?'Random weights':
+    (s.live?'Training':'Epoch '+s.index)+' · '+num(answer.step)+' updates'
   return `<div class="model-probe"><div>
     ${prefixBands(prefixes,meta.labels,at)}
     <span class="prefix-description">Band height shows the score as you type. Select a word to stop there.</span>
@@ -177,6 +191,7 @@ export function prediction(meta,s,position){
       <span class="small">${state}</span>
       <div class="model-top"><strong style="color:${paintFor(p.top)}"><bdi>${esc(label)}</bdi></strong><span>${pct(p.probabilities[p.top])}</span></div>
       ${distribution(meta,p)}
+      ${first?'<p class="model-was">At the start · <bdi>'+esc(meta.labels[first.top])+'</bdi> '+pct(first.probabilities[first.top])+'</p>':''}
     </div></div>`
 }
 

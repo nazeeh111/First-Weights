@@ -681,6 +681,14 @@ async function classifierWalk(){
     frame.style.width=w+'px'
     await paint()
     check(bounds(w),'classifier fits '+w+'px, actual '+doc().documentElement.scrollWidth+'px')
+    if(w===390||w===320){
+      const bottom=find('.model-top').getBoundingClientRect().bottom
+      check(bottom>0&&bottom<640&&action('train').getBoundingClientRect().bottom<350,
+        'train action and live label fit on phone '+w+'px, label bottom '+Math.ceil(bottom))
+      await press('setup')
+      check(action('rows').getBoundingClientRect().height>0&&action('edit').getBoundingClientRect().height>0&&bounds(w),'phone training details expand without clipping at '+w)
+      await press('setup')
+    }
     if([1366,390].includes(w))await audit('new classifier '+w)
   }
   frame.style.width='1366px'
@@ -708,6 +716,15 @@ async function classifierWalk(){
   const learned=score()
   check(find('.message-legend')?.textContent.includes('97.4%')&&find('.model-lines svg').querySelectorAll('circle').length===17,
     'message history shows the measured probability at all saved epochs')
+  await press('replay')
+  await until(()=>find('#model-epoch').textContent.includes('Epoch 0 /'),'learning replay begins at initialization')
+  check(score().includes('Account')&&status().includes('Replay'),'playback restores the actual untrained classifier')
+  await until(()=>find('#model-epoch').textContent.includes('Epoch 1 /'),'advance to first saved epoch')
+  await press('replay')
+  const at=find('#model-epoch').textContent
+  await delay(620)
+  check(find('#model-epoch').textContent===at&&action('replay').getAttribute('aria-pressed')==='false'&&
+    find('progress').value===192,'pause playback leaves the full trained history available')
   const jump=Number(action('event').dataset.epoch)
   await press('event')
   await until(()=>find('#model-epoch').textContent==='Epoch '+jump+' / 16'&&!action('best').disabled,'jump to measured label change')
@@ -777,6 +794,10 @@ async function classifierWalk(){
   frame.style.width='390px'
   await paint()
   await audit('trained classifier phone')
+  await press('settings')
+  await audit('configure classifier phone')
+  check(find('#model-settings-form [name=seed]').value==='42','training settings reflect the opened project')
+  await press('close')
   await press('native')
   check(!!find('#model-dialog [data-kind=data]')&&find('#model-dialog').textContent.includes('python -m native.classify'),'a real export and command connect to the native trainer')
   await press('close')

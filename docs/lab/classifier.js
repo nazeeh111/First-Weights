@@ -33,6 +33,7 @@ function createBuilder(){
   const prompt=get('#model-message'),dialog=get('#model-dialog')
   const live=get('#model-live'),alert=get('#model-alert')
   let client,meta,state,training=false,fast=false,stop=false,locking=false,active=true
+  let playId=0,playTimer,replaying=false
   let timer,probeTimer,position=null,example=0,metric='message',sample=true,backend='cpu'
   let revision=0,probeId=0,threshold=.65,reviewLabel='',testUsed=false,job=0
   let lastRows=[],filter={},batchCSV='',attempt
@@ -61,6 +62,9 @@ function createBuilder(){
   }
   function recover(message){
     training=false
+    playId++
+    replaying=false
+    clearTimeout(playTimer)
     locking=false
     clearTimeout(timer)
     revision++
@@ -105,6 +109,11 @@ function createBuilder(){
     cmd('train').disabled=locking||stop
     cmd('train').hidden=state.done&&!training
     cmd('restart').hidden=!state.done||training
+    cmd('replay').hidden=!state.done||training
+    cmd('replay').disabled=locking
+    cmd('replay').setAttribute('aria-pressed',String(replaying))
+    const label=replaying?'Pause replay':state.algorithm==='bayes'?'Replay transformer':'Replay learning'
+    if(cmd('replay').textContent!==label)cmd('replay').innerHTML=icon(replaying?'pause':'play')+label
     cmd('step').disabled=locking||stop
     cmd('step').hidden=state.done
     cmd('step').textContent=training?(fast?'Training fast':'Finish faster'):'One epoch'
@@ -137,9 +146,10 @@ function createBuilder(){
     get('#model-phase').textContent=num(s.step)+' / '+num(meta.steps)+' updates'
     const bar=get('progress')
     bar.max=meta.steps
-    bar.value=s.step
+    bar.value=replaying?s.orderStep:s.step
+    if(replaying)get('#model-phase').textContent='Step '+s.orderStep
     const msg=get('#model-notice')
-    msg.textContent=s.warning||(s.done?'Training complete. Best validation loss at epoch '+s.best+'.':
+    msg.textContent=replaying?'Replay · epoch '+s.index+' of '+s.trained+'. Weights are unchanged.':s.warning||(s.done?'Training complete. Best validation loss at epoch '+s.best+'.':
       training?'Learning from training rows only.':s.batch?'Paused inside epoch '+(s.trained+1)+'. Showing the last completed epoch.':
         s.step?'Paused at epoch '+s.trained+'.':'Runs on this device. No model download.')
     paintProbe()
@@ -186,6 +196,8 @@ function createBuilder(){
       position=null
       close()
       render(get('#model-dataset'),datasetCard(meta,sample))
+      cmd('setup').innerHTML=icon('down')+(sample?'Support inbox':'My data')+' · '+num(meta.rows)
+      cmd('setup').setAttribute('aria-expanded','false')
       get('#model-loading').hidden=true
       get('.model-grid').hidden=false
       if(!message){
@@ -211,7 +223,44 @@ function createBuilder(){
     position=null
     paint()
     const a=state.answer
-    announce(a.used?'Epoch '+epoch+'. '+a.label+', '+pct(a.score)+'. '+state.validation.correct+' of '+meta.validation+' correct.':'Type a message with known words.')
+    if(!replaying&&active)announce(a.used?'Epoch '+epoch+'. '+a.label+', '+pct(a.score)+'. '+state.validation.correct+' of '+meta.validation+' correct.':'Type a message with known words.')
+  }
+  function stopReplay(){
+    if(!replaying)return
+    replaying=false
+    playId++
+    probeId++
+    clearTimeout(playTimer)
+    paint()
+  }
+  async function replay(){
+    if(replaying){stopReplay();return}
+    if(loading()||!state?.done)return
+    clearTimeout(probeTimer)
+    const token=++playId,steps=state.available.slice()
+    const back=state.index
+    replaying=true
+    let frame=0
+    const show=async()=>{
+      if(token!==playId||!active)return
+      if(document.hidden){stopReplay();return}
+      const finish=frame===steps.length
+      if(finish)replaying=false
+      try{
+        await inspect(finish?back:steps[frame++],'transformer')
+        if(playId!==token||!active)return
+        if(finish){
+          announce('Replay complete. Returned to epoch '+back+'.')
+          cmd('replay').focus({preventScroll:true})
+        }else playTimer=setTimeout(show,frame===1?700:500)
+      }catch(error){
+        stopReplay()
+        showProblem(error)
+      }
+    }
+    paint()
+    announce('Replaying saved epochs for the current message.')
+    await show()
   }
   async function train(single=false){
     if(training){stop=true;paint();return}
@@ -256,6 +305,7 @@ function createBuilder(){
     }
   }
   function inputChanged(){
+    stopReplay()
     clearTimeout(probeTimer)
     position=null
     probeId++
@@ -314,6 +364,12 @@ function createBuilder(){
   }
   async function doAction(el){
     const key=el.dataset.build
+    if(key==='replay')return replay()
+    if(key==='setup'){
+      el.setAttribute('aria-expanded',String(el.getAttribute('aria-expanded')!=='true'))
+      return
+    }
+    stopReplay()
     if(key==='close'){close();return}
     if(key==='train')return train()
     if(key==='step'&&training){fast=true;pending();return}
@@ -412,6 +468,7 @@ function createBuilder(){
     }
     const plot=e.target.closest('[data-plot]')
     if(plot){
+      stopReplay()
       const rect=plot.getBoundingClientRect()
       const n=state.prefixes.length
       position=Math.max(0,Math.min(n-1,Math.floor(n*(e.clientX-rect.left)/rect.width)))
@@ -454,7 +511,11 @@ function createBuilder(){
       get('#review-percent').textContent=target.value+'%'
       paintProbe()
     }
-    if(target.id==='model-time'&&!loading())inspect(state.available[target.valueAsNumber]).catch(showProblem)
+    if(target.id==='model-time'&&!loading()){
+      const epoch=state.available[target.valueAsNumber]
+      stopReplay()
+      inspect(epoch).catch(showProblem)
+    }
     if(target.id==='batch-messages'){
       job++
       cmd('predictions').disabled=true
@@ -481,6 +542,7 @@ function createBuilder(){
     else if(state)paint()
   },leave(){
     active=false
+    stopReplay()
     stop=training
     close()
     clearTimeout(probeTimer)
