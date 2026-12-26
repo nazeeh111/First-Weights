@@ -72,6 +72,8 @@ export function textRuntime(){
     check([t,d,heads,layers].every(Number.isSafeInteger)&&t>=4&&t<=64&&d>=4&&d<=64&&
       heads>=1&&heads<=4&&!(d%heads)&&layers>=1&&layers<=4,'Unsupported classifier architecture.')
     check(Number.isInteger(file.step)&&file.step>=0&&file.step<=1e6,'Check the training step.')
+    const reviewLabel=file.reviewLabel??''
+    check(reviewLabel===''||labels.includes(reviewLabel),'Choose an existing review label.')
     const threshold=file.threshold
     check(typeof threshold==='number'&&threshold>=0&&threshold<=1,'Check the review threshold.')
     const vocab=lexicon.length+2, k=labels.length, h=d/heads
@@ -148,17 +150,17 @@ export function textRuntime(){
     }
     function reviewReason(info,cutoff){
       return !info.used?'No known words':info.truncated?'Input truncated':info.matched*2<info.words?'Too few known words':
-        info.score<cutoff?'Below threshold':''
+        reviewLabel&&info.label===reviewLabel?'Review label':info.score<cutoff?'Below threshold':''
     }
     function predict(text,cutoff=threshold){
       check(typeof cutoff==='number'&&cutoff>=0&&cutoff<=1,'Choose a threshold between 0 and 1.')
       const {ids,...info}=sequence(encode(text),t)
       const {top,probabilities}=forward(ids)
       const score=probabilities[top]
-      const reason=reviewReason({...info,score},cutoff)
+      const reason=reviewReason({...info,score,label:labels[top]},cutoff)
       return {label:labels[top],score,probabilities,review:!!reason,reason,...info}
     }
-    return {predict,reviewReason,labels:labels.slice(),threshold,parameters:count,step:file.step,algorithm:file.algorithm}
+    return {predict,reviewReason,reviewLabel,labels:labels.slice(),threshold,parameters:count,step:file.step,algorithm:file.algorithm}
   }
   return {format,words,terms,dictionary,sequence,open}
 }

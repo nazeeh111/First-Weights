@@ -89,12 +89,6 @@ async function testClassifier(){
   const screenshot=async name=>{
     const data=await request('GET','/screenshot')
     await writeFile('work/classifier-'+name+'.png',Buffer.from(data,'base64'))
-    // The design branch uses the same public fixture for visual review.
-    if(process.env.GITHUB_REF==='refs/heads/codex/build-models'&&process.env.GITHUB_ACTIONS){
-      console.log('::group::Public inbox preview '+name)
-      for(let index=0;index<data.length;index+=8192)console.log('PreviewPNG '+name+' '+index+' '+data.slice(index,index+8192))
-      console.log('::endgroup::')
-    }
   }
   const action=name=>tap('[data-build="'+name+'"]')
   const read=async name=>{

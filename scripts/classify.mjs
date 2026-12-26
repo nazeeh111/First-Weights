@@ -19,7 +19,7 @@ const usage=`First Weights · text classifier (Node 22.14+)
   node scripts/classify.mjs resume PROJECT --out FILE [--stop N]
   node scripts/classify.mjs fork PROJECT --from EPOCH (--rate R | --omit ROW) --out FILE
   node scripts/classify.mjs evaluate PROJECT [--split validation|test] [--epoch best|last|N]
-  node scripts/classify.mjs export PROJECT --format app|module|model|metrics|data --out FILE
+  node scripts/classify.mjs export PROJECT --format app|module|model|metrics|data --out FILE [--review-label LABEL]
   node scripts/classify.mjs predict MODEL --in LINES --out CSV [--threshold 0.65]
 For evaluate and export, --model transformer|bayes selects an algorithm, --branch original|fork
 selects a run, and --epoch defaults to best validation loss. Row numbers are one-based
@@ -29,7 +29,7 @@ Output files must be new. The test split is for final scoring only.`
 const options={
   sample:['out'],train:['out','epochs','stop','rate','seed','batch','width','heads','layers','context'],
   resume:['out','stop'],fork:['out','from','rate','omit'],evaluate:['branch','epoch','model','split'],
-  export:['branch','epoch','model','threshold','format','out'],predict:['in','out','threshold']
+  export:['branch','epoch','model','threshold','format','out','review-label'],predict:['in','out','threshold']
 }
 function parse(argv){
   const [command,...args]=argv
@@ -124,6 +124,7 @@ export async function classifyCLI(argv){
   else if(kind==='data')data=datasetJSONL(run.data.rows)
   else{
     const model=run.exportModel(epoch,flags.threshold==null?view.threshold:number(flags.threshold),algorithm)
+    if(flags['review-label']||view.reviewLabel)model.reviewLabel=flags['review-label']??view.reviewLabel
     requireThat(['app','model','module'].includes(kind),'Choose app, model, module, data or metrics.')
     data=kind==='app'?await standaloneClassifier(model):kind==='module'?moduleFile(model):await writeModel(model)
   }

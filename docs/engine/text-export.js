@@ -35,7 +35,7 @@ export function moduleFile(model){
   textRuntime().open(model)
   return '// First Weights. This module is local and dependency-free.\n'+
     'const classifier=('+textRuntime.toString()+')().open('+safeJSON(model)+')\n'+
-    'export const {predict,labels,threshold,parameters,step,algorithm}=classifier\n'+
+    'export const {predict,labels,threshold,reviewLabel,parameters,step,algorithm}=classifier\n'+
     'export default predict\n'
 }
 
@@ -48,7 +48,7 @@ function mountClassifier(model,csv) {
   const input=get('messages'),status=get('status'),results=get('results'),cut=get('cutoff')
   let rows=[],generation=0,limit=100
   get('model').textContent=(model.algorithm==='bayes'?'Naive Bayes':'Transformer')+' · '+model.parameters.toLocaleString('en')+' parameters · '+model.labels.length+' labels'
-  get('categories').textContent=model.labels.join('  /  ')
+  get('categories').textContent=model.labels.join('  /  ')+(model.reviewLabel?' · Always review “'+model.reviewLabel+'”':'')
   cut.value=Math.round(model.threshold*100)
   function display(){
     const selected=get('review').checked?rows.filter(row=>row.review):rows

@@ -12,7 +12,7 @@ export class TextSession {
   constructor(run,control=null,view={}){
     this.run=run
     this.control=control
-    this.view={epoch:run.epoch,threshold:.65,algorithm:'transformer',testUsed:false,...view}
+    this.view={epoch:run.epoch,threshold:.65,algorithm:'transformer',testUsed:false,reviewLabel:'',...view}
     this.reports=new WeakMap()
   }
   static async load({rows,settings,project}){
@@ -41,7 +41,7 @@ export class TextSession {
       vocabulary:recipe.lexicon.length,rows:data.rows.length,
       train:sets.train.length,validation:sets.validation.length,test:sets.test.length,
       shortened:sets.train.filter(i=>run.rows[i].truncated).length,
-      treatment:run.treatment,threshold:this.view.threshold,testUsed:this.view.testUsed}
+      treatment:run.treatment,reviewLabel:this.view.reviewLabel,threshold:this.view.threshold,testUsed:this.view.testUsed}
   }
   // The worker yields between bounded groups of updates. Pause stops sending
   // groups, so an in-flight update commits either completely or not at all.
@@ -132,23 +132,26 @@ export class TextSession {
     integer(from,0,list.length,'Page')
     return {from,count:list.length,rows:list.slice(from,from+40).map(i=>({...data.rows[i],row:i}))}
   }
-  async artifact({kind,threshold=.65}){
+  async artifact({kind,threshold=this.view.threshold,reviewLabel=this.view.reviewLabel}){
     const {run,view}=this
     requireThat(Number.isFinite(threshold)&&threshold>=0&&threshold<=1,'Use a review threshold from 0 to 100%.')
+    requireThat(!reviewLabel||run.labels.includes(reviewLabel),'Select a label for review.')
+    view.reviewLabel=reviewLabel
     view.threshold=threshold
     if(kind==='project')return saveProject(run,this.control,view)
     if(kind==='data')return datasetJSONL(run.data.rows)
     if(kind==='metrics')return metricsTable(run)
     const model=run.exportModel(view.epoch,threshold,view.algorithm)
+    if(reviewLabel)model.reviewLabel=reviewLabel
     if(kind==='model')return writeModel(model)
     if(kind==='module')return moduleFile(model)
     requireThat(kind==='app','Choose an export format.')
     return standaloneClassifier(model)
   }
-  batchPredict({lines,threshold}){
+  batchPredict({lines,threshold,reviewLabel=this.view.reviewLabel}){
     const {run,view}=this
     requireThat(Array.isArray(lines)&&lines.length<=50,'Process up to 50 messages at a time.')
-    const model=tokenizer.open(run.exportModel(view.epoch,threshold,view.algorithm))
+    const model=tokenizer.open({...run.exportModel(view.epoch,threshold,view.algorithm),reviewLabel})
     const results=lines.map(text=>({text,...model.predict(text)}))
     return {results,csv:predictedCSV(results)}
   }

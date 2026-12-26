@@ -1,3 +1,4 @@
+import {TextSession} from '../docs/engine/text-session.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdir,mkdtemp,writeFile,readFile } from 'node:fs/promises'
@@ -192,4 +193,35 @@ test('CLI round trip with non-default architecture and local text, never overwri
   await classifyCLI(['export',project,'--format','model','--out',model])
   await classifyCLI(['predict',model,'--in',dir+'/questions.txt','--out',dir+'/scores.csv'])
   assert.ok((await readFile(dir+'/scores.csv','utf8')).includes('No known words'))
+})
+
+test('always-review labels survive projects, both exported algorithms and the offline runtime',async()=>{
+  const run=await finish(tiny())
+  const session=new TextSession(run)
+  for(const algorithm of ['transformer','bayes']){
+    const text='night sky'
+    const source=session.snapshot({text,epoch:run.best,algorithm}).answer
+    const args={threshold:0,reviewLabel:source.label}
+    const model=await readModel(await session.artifact({kind:'model',...args}))
+    const before=model.predict(text)
+    assert.equal(before.review,true)
+    assert.equal(before.reason,'Review label')
+    const batch=session.batchPredict({...args,lines:[text,'###']})
+    assert.deepEqual(batch.results[0],{text,...before})
+    const js=await session.artifact({kind:'module',...args})
+    const esm=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'))
+    assert.deepEqual(esm.predict(text),before)
+    assert.equal(esm.reviewLabel,source.label)
+    const project=await session.artifact({kind:'project',...args})
+    const reopened=await TextSession.load({project})
+    assert.equal(reopened.view.reviewLabel,source.label)
+    assert.equal(reopened.view.algorithm,algorithm)
+    assert.deepEqual(reopened.batchPredict({lines:[text],threshold:0}).results[0],batch.results[0])
+    const other=await readModel(await session.artifact({kind:'model',threshold:0,reviewLabel:''}))
+    assert.equal(other.predict(text).review,false)
+    assert.deepEqual(other.predict(text).probabilities,before.probabilities)
+    await assert.rejects(()=>session.artifact({kind:'app',threshold:0,reviewLabel:'missing'}),/label/)
+    reopened.close()
+  }
+  session.close()
 })

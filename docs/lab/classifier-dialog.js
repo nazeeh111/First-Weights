@@ -47,10 +47,14 @@ export function settingsPanel(meta,device){
   </form>`
 }
 
-export function modelExports(meta,s,threshold){
+export function modelExports(meta,s,threshold,reviewLabel){
   return `<p>Use the ${s.algorithm==='bayes'?'word model trained with Naive Bayes':'transformer from epoch '+s.index} outside First Weights. No server, runtime installation or API key needed.</p>
     <label>Flag predictions below <output id="review-percent">${Math.round(100*threshold)}%</output>
       <input type="range" id="model-cutoff" aria-label="Review threshold" value="${Math.round(100*threshold)}" min="0" max="100" step="1"></label>
+    <label>Always send one label for review
+      <select id="review-label"><option value="">No extra rule</option>${meta.labels.map(label=>'<option '+(label===reviewLabel?'selected':'')+' value="'+esc(label)+'">'+esc(label)+'</option>').join('')}</select>
+    </label>
+    <p class="small">For example, train an “Other” label on examples outside your usual categories and select it here.</p>
     <p class="small">Messages also need review when fewer than half their words are recognized or when text is cut short. High scores can still be wrong.</p>
     <div class="model-downloads">
     ${[['app','Offline app','A single HTML file to classify messages and download results.'],
@@ -81,12 +85,12 @@ export function forkPanel(meta,s,selected){
   </form>`
 }
 
-export function batchPanel(threshold){
+export function batchPanel(threshold,reviewLabel){
   return `<form id="model-batch">
     <p>One message per line. Paste up to 2,000 messages or select a UTF-8 text file.</p>
     <label>Local text file<input type="file" id="batch-file" accept=".txt,text/plain"></label>
     <label>Messages<textarea id="batch-messages" required rows="5" maxlength="1000000" autocomplete="off" spellcheck="false" autocorrect="off"></textarea></label>
-    <p class="small">Scores below ${pct(threshold)}, messages with low word coverage and truncated inputs are flagged. The CSV includes the text you supplied.</p>
+    <p class="small">Scores below ${pct(threshold)}, messages with low word coverage and truncated inputs are flagged. ${reviewLabel?'Predictions of “'+esc(reviewLabel)+'” always need review. ':''}The CSV includes the text you supplied.</p>
     <div class="actions"><button class="primary">Classify messages</button>${action('predictions','Download CSV','export','secondary','disabled')}</div>
   </form><p id="batch-status" role="status"></p><div id="batch-preview"></div>`
 }

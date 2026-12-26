@@ -6,7 +6,9 @@ import assert from 'node:assert/strict'
 import {TextTrainer} from '../docs/engine/text-trainer.js'
 import {textRuntime} from '../docs/engine/text-runtime.js'
 import {scoreLabels} from '../docs/engine/text-data.js'
-const [file,out]=process.argv.slice(2)
+const [file,out,mode]=process.argv.slice(2)
+assert(mode===undefined||mode==='--other')
+const other=mode==='--other'
 assert(file&&out,'Supply the pinned CLINC data_full.json and a new report path')
 const intents=['book_flight','flight_status','lost_luggage','carry_on','book_hotel','car_rental','restaurant_reservation','restaurant_suggestion','directions','traffic']
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
@@ -20,9 +22,15 @@ for(const name of ['research/text-protocol.md','research/text-benchmark.mjs',...
   sources[name]=hash(await readFile(name))
 assert.equal(rows.length,1500)
 assert.equal(all.oos_test.length,1000)
+if(other){
+  sources['research/text-review.md']=hash(await readFile('research/text-review.md'))
+  assert.equal(all.oos_train.length,100)
+  rows.push(...all.oos_train.map(([text])=>({text,label:'Other',split:'train'})))
+  intents.push('Other')
+}
 const runtime=textRuntime()
 const report={fileSHA256:hash(raw),sources,device:{cpu:cpus()[0]?.model,node:process.version,os:process.platform,arch:process.arch},
-  intents:intents.slice().sort(),columns:['label','winner','score','matched','words','truncated','scoreReview','coverageReview'],runs:[]}
+  intents:intents.slice().sort(),columns:['label','winner','score','matched','words','truncated','scoreReview','coverageReview',...(other?['policyReview']:[]),'targetProbability'],runs:[]}
 function summarize(data,key){
   const accept=data.slice(0,300).filter(row=>!row[key])
   const good=accept.filter(([a,b])=>a===b).length
@@ -36,7 +44,7 @@ for(const seed of [17,42,151]){
   const t=new TextTrainer(rows,{seed})
   assert.deepEqual(t.labels,report.intents)
   assert.deepEqual(t.settings,{context:24,width:24,heads:3,layers:1,batch:8,seed,epochs:16,rate:.006})
-  assert.deepEqual(Object.values(t.data.sets).map(ids=>ids.length),[1000,200,300])
+  assert.deepEqual(Object.values(t.data.sets).map(ids=>ids.length),[other?1100:1000,200,300])
   assert.equal(t.data.duplicates,0)
   const compiled=performance.now(),t1=process.cpuUsage()
   while(!t.done){
@@ -50,6 +58,7 @@ for(const seed of [17,42,151]){
   for(const kind of ['transformer','bayes']){
     const then=performance.now()
     const model=t.exportModel(t.best,.65,kind)
+    if(other)model.reviewLabel='Other'
     const api=runtime.open(model)
     const test=t.data.sets.test
     const data=[]
@@ -66,12 +75,15 @@ for(const seed of [17,42,151]){
         loss-=Math.log(pred.probabilities[label])
       }
       const scoreReview=!pred.used||pred.truncated||pred.score<.65
-      assert.equal(pred.review,scoreReview||pred.matched*2<pred.words)
-      data.push([label,id,pred.score,pred.matched,pred.words,+pred.truncated,+scoreReview,+pred.review])
+      const coverageReview=scoreReview||pred.matched*2<pred.words
+      assert.equal(pred.review,coverageReview||(other&&pred.label==='Other'))
+      data.push([label,id,pred.score,pred.matched,pred.words,+pred.truncated,+scoreReview,+coverageReview,
+        ...(other?[+pred.review]:[]),j<300?pred.probabilities[label]:null])
     }
     const selected=data.slice(0,300)
     const {accuracy,macroF1,correct,matrix}=scoreLabels(selected.map(r=>r[0]),selected.map(r=>r[1]),t.labels.length)
     const item={accuracy,macroF1,loss:loss/300,correct,matrix,agreement,score:summarize(data,6),coverage:summarize(data,7),
+      ...(other?{policy:summarize(data,8)}:{}),
       scoreAndVerifyMs:performance.now()-then,modelBytes:Buffer.byteLength(JSON.stringify(model))}
     console.log(seed,kind,JSON.stringify({...item,matrix:undefined}))
     result.algorithms[kind]={...item,data}

@@ -44,7 +44,9 @@ function settingsFor(view,run){
   requireThat(Number.isFinite(threshold)&&threshold>=0&&threshold<=1,'Invalid review threshold.')
   const epoch=view.epoch??run.epoch
   run.select(epoch)
-  return {algorithm,threshold,epoch,testUsed:view.testUsed===true}
+  const reviewLabel=view.reviewLabel??''
+  requireThat(reviewLabel===''||run.labels.includes(reviewLabel),'Choose an existing label for review.')
+  return {algorithm,threshold,epoch,testUsed:view.testUsed===true,...(reviewLabel?{reviewLabel}:{})}
 }
 
 export async function saveProject(run,control=null,view={}){

@@ -34,7 +34,7 @@ function createBuilder(){
   const live=get('#model-live'),alert=get('#model-alert')
   let client,meta,state,training=false,fast=false,stop=false,locking=false,active=true
   let timer,probeTimer,position=null,example=0,metric='accuracy',sample=true,backend='cpu'
-  let revision=0,probeId=0,threshold=.65,testUsed=false,job=0
+  let revision=0,probeId=0,threshold=.65,reviewLabel='',testUsed=false,job=0
   let lastRows=[],filter={},batchCSV='',attempt
   function announce(text){live.textContent=text}
   function showProblem(error){
@@ -115,7 +115,7 @@ function createBuilder(){
     render(get('#model-result'),prediction(meta,state,position))
     const a=state.answer
     const caution=!a.used?'No known words':a.truncated?'Input truncated':
-      a.matched*2<a.words?'Too few known words':a.score<threshold?'Low score':''
+      a.matched*2<a.words?'Too few known words':reviewLabel===a.label?'Review label':a.score<threshold?'Low score':''
     const detail=position==null?'': ' · Earlier prefix selected'
     get('#model-caveat').textContent=a.words?a.matched+' of '+a.words+' words recognized'+
       (caution?' · Review: '+caution:'')+detail:''
@@ -173,6 +173,7 @@ function createBuilder(){
       meta=result.meta
       sample=isDemo
       backend=defaults.backend??'cpu'
+      reviewLabel=meta.reviewLabel
       threshold=meta.threshold
       testUsed=meta.testUsed||!!defaults.testUsed
       prompt.value=message
@@ -257,7 +258,7 @@ function createBuilder(){
   }
   async function exportFile(kind){
     const source=client
-    const data=await send('export',{kind,threshold})
+    const data=await send('export',{kind,threshold,reviewLabel})
     if(!active||source!==client)return
     const [name,type]=types[kind]
     download(name,data,type)
@@ -293,7 +294,7 @@ function createBuilder(){
     const shown=[]
     cmd('predictions').disabled=true
     for(let i=0;i<lines.length;i+=32){
-      const item=await send('predict',{lines:lines.slice(i,i+32),threshold})
+      const item=await send('predict',{lines:lines.slice(i,i+32),threshold,reviewLabel})
       if(id!==job||!dialog.open)return
       if(i===0)csv=item.csv
       else csv+=item.csv.slice(item.csv.indexOf('\n')+1)
@@ -348,9 +349,9 @@ function createBuilder(){
           const result=await send('inspect',{text:prompt.value,epoch:state.index,algorithm:state.algorithm,explain:true})
           return open('Why this label?',scoreChanges(meta,result))
         }
-        case 'export':return open('Export model',modelExports(meta,state,threshold))
+        case 'export':return open('Export model',modelExports(meta,state,threshold,reviewLabel))
         case 'download':return exportFile(el.dataset.kind)
-        case 'batch':return open('Classify a list',batchPanel(threshold),'#batch-messages')
+        case 'batch':return open('Classify a list',batchPanel(threshold,reviewLabel),'#batch-messages')
         case 'predictions':return download('predictions.csv',batchCSV,'text/csv')
         case 'algorithm':return inspect(state.index,el.dataset.algorithm)
         case 'best':return inspect(state.best)
@@ -441,9 +442,11 @@ function createBuilder(){
       clearTimeout(probeTimer)
       probeTimer=setTimeout(()=>{if(dialog.open&&get('#model-query'))showRows().catch(showProblem)},140)
     }
+    if(target.id==='review-label'){reviewLabel=target.value;paintProbe()}
     if(target.id==='model-cutoff'){
       threshold=target.valueAsNumber/100
       get('#review-percent').textContent=target.value+'%'
+      paintProbe()
     }
     if(target.id==='model-time'&&!loading())inspect(state.available[target.valueAsNumber]).catch(showProblem)
     if(target.id==='batch-messages'){
