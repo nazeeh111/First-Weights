@@ -3,7 +3,7 @@ import {render} from './render.js'
 
 export function channelLayout(m){
   const count=m.pack.model.width
-  return `<details class="channels" id="v-channels" ${m.shared?'':'open'}>
+  return `<details id="v-channels" ${m.shared?'':'open'}>
     <summary>Inside the adapter <span>Inspect ${num(count)} channels</span></summary>
     <div class="spread"><div id="v-channel-title"></div>
       <button type="button" class="secondary" data-channel="peak">${icon('target')} Largest term</button></div>

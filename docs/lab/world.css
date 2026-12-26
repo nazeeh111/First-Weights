@@ -433,10 +433,10 @@
   .v-response .key { flex:none }
 }
 
-.vela .channels { padding:15px 0; margin:0; border-block:1px solid var(--line); color:var(--body) }
-.channels summary { padding-block:8px; font-size:18px; color:var(--text); font-weight:560 }
-.channels summary span { margin-left:14px; font-size:13px; color:var(--muted); font-weight:400 }
-.channels h3 { color:var(--text); font-size:17px }
+.vela #v-channels { padding:15px 0; margin:0; border-block:1px solid var(--line); color:var(--body) }
+#v-channels summary { padding-block:8px; font-size:18px; color:var(--text); font-weight:560 }
+#v-channels summary span { margin-left:14px; font-size:13px; color:var(--muted); font-weight:400 }
+#v-channels h3 { color:var(--text); font-size:17px }
 .v-grids { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-block:12px 15px; gap:var(--gap) }
 .v-grids figure { margin:0 }
 .v-grids figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; margin-bottom:6px; gap:6px }
@@ -450,11 +450,11 @@
 .channel-outcome button { min-height:39px }
 .channel-outcome button[aria-pressed=true] { border-color:var(--mint) }
 .channel-outcome p { font-size:15px; line-height:1.5 }
-.channels .small { max-width:90ch }
+#v-channels .small { max-width:90ch }
 @media(max-width:630px) {
   .v-grids { grid-template-columns:minmax(0,1fr) }
   #v-component code { text-align:left; font-size:13px }
-  .channels summary span { display:block; margin:4px 0 0 }
+  #v-channels summary span { display:block; margin:4px 0 0 }
   .channel-cursor { gap:12px }
 }
 

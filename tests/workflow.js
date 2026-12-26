@@ -709,7 +709,9 @@ async function worldWalk(){
   check(find('#v-muted').textContent===beforeMute,'restoring a channel returns the original readout')
   set('#v-channel-range',2048)
   await until(()=>find('#v-channel').value==='2048','last channel by keyboard')
-  check(doc().documentElement.scrollWidth<=391,'channel grids fit the phone')
+  check(doc().documentElement.scrollWidth<=391&&drawer.scrollWidth<=drawer.clientWidth+1&&
+    find('#v-channels canvas').clientWidth>=drawer.clientWidth*.94&&mute.getBoundingClientRect().height<60,
+    'channel grids fit the phone without hidden horizontal overflow or stretched controls')
   await audit('channel inspector')
   drawer.open=false
   await press('challenge')
@@ -838,6 +840,11 @@ async function worldWalk(){
   await press('share')
   check(find('#v-address').value.endsWith('#studio/lunar/1700/20/42/8/0.125/0.8/96/96/B/0/-1'),
     'model size is pinned in the public link')
+  frame.style.width='1280px'
+  await paint()
+  const channels=find('#v-channels')
+  check(channels.scrollWidth<=channels.clientWidth+1&&find('.v-grids').clientWidth>=channels.clientWidth*.96&&
+    find('[data-channel="peak"]').getBoundingClientRect().height<60,'the two channel maps span the desktop inspector')
   await audit('badge comparison')
   frame.style.width='320px'
   await paint()
