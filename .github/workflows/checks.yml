@@ -201,6 +201,8 @@ jobs:
         run: |
           python -m native.decoder_check pretrained
           node scripts/check-decoder.mjs pretrained
+      - name: Collect public calibration inputs for the two badge problems
+        run: node scripts/lunar-measurements.mjs
       - name: Train on real files in offline Chrome and load both downloaded adapters per model
         timeout-minutes: 15
         run: |

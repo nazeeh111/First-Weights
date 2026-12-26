@@ -85,28 +85,26 @@ for(const [a,b] of [...methods.map(k=>[k]),...contrasts]){
   }
 }
 const summary={seeds:raw.trials.length,lessons:4,updates:64,attempted:count,failures,estimates,cpuMs:cpu,wallMs:wall}
-const reference=await (async()=>{
-  if(process.argv.includes('--write')){
-    assert.equal(root,'work/vela-study/')
-    await writeFile(root+'summary.json',JSON.stringify(summary)+'\n')
-  }else{
-    const record=await read('results/vela/summary.json')
-    if(!process.argv.includes('--compare'))assert.deepEqual(summary,record)
-    else{
-      const original=await read('results/vela/results.json')
-      for(const [i,t] of raw.trials.entries())for(const [j,o] of t.observations.entries()){
-        const expected=original.trials[i].observations[j]
-        assert.equal(o.failure,expected.failure)
-        if(o.failure)continue
-        for(const [k,row] of o.answers.entries())row.forEach((v,l)=>assert.ok(
-          Math.abs(v-expected.answers[k][l])<1e-7,`Drift ${t.seed}/${o.method}/${o.lesson}/${k}/${l}`))
-      }
-    }
+if(process.argv.includes('--compare')){
+  assert.equal(root,'work/vela-study/')
+  const original=await read('results/vela/results.json')
+  for(const [i,t] of raw.trials.entries())for(const [j,o] of t.observations.entries()){
+    const expected=original.trials[i].observations[j]
+    assert.equal(o.failure,expected.failure)
+    if(o.failure)continue
+    for(const [k,row] of o.answers.entries())row.forEach((v,l)=>assert.ok(
+      Math.abs(v-expected.answers[k][l])<1e-7,`Drift ${t.seed}/${o.method}/${o.lesson}/${k}/${l}`))
   }
-  return summary
-})()
+}
+if(root==='work/vela-study/'){
+  // The independent Python check reads the recomputed summary even when
+  // the checkout has never been used to prepare a published dataset.
+  await writeFile(root+'summary.json',JSON.stringify(summary)+'\n')
+}else{
+  assert.deepEqual(summary,await read('results/vela/summary.json'))
+}
 for(const [label,row] of Object.entries(estimates)){
   console.log(label,...metrics.map(field=>row[field].mean.toFixed(5)))
 }
-console.log('::notice::Vela transfer '+JSON.stringify({trials:reference.attempted,failures:failures.length,
+console.log('::notice::Vela transfer '+JSON.stringify({trials:summary.attempted,failures:failures.length,
   prompts:prompts.length,novel:32,cpuMs:cpu,wallMs:wall,paired:estimates['eight minus protected'].earthTV.n}))
