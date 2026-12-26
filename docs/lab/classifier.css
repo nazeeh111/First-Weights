@@ -35,6 +35,15 @@
 .model-builder .small { font-size:13px; color:var(--sub) }
 .model-heading { margin-bottom:24px; align-items:center }
 .model-heading p { font-size:15px; margin-top:5px }
+.model-intro>div {display:flex;gap:4px 18px;align-items:center;flex-wrap:wrap}
+.model-intro button.link {color:var(--mint);gap:6px;padding-inline:0}
+@media(max-width:680px){
+  .model-intro {width:100%}
+  .model-intro>div {justify-content:space-between;gap:2px 7px}
+  .model-intro button.link {font-size:12px}
+}
+@media(max-width:390px){.model-intro button.link .icon {display:none}}
+@media(max-width:360px){.model-intro h1 {font-size:22px}}
 .model-grid { display:grid; grid-template-columns:clamp(248px,24%,320px) minmax(0,1fr); border-block:1px solid var(--rule) }
 .model-config { padding:20px clamp(18px,2.1vw,30px) 24px 0; border-right:1px solid var(--rule); min-width:0 }
 .model-config .spread { gap:6px }
@@ -274,7 +283,7 @@
 .model-links h2 {margin:0;color:var(--sub)}
 .model-was {font-size:12px;color:var(--sub);margin-top:10px;overflow-wrap:anywhere}
 .model-was bdi {color:var(--ink)}
-.model-run button[aria-pressed=true] {color:var(--mint);border-color:currentColor}
+.model-run button[data-playing=true] {color:var(--mint);border-color:currentColor}
 .model-controls [data-build=step],.model-controls [data-build=restart] {padding-inline:0}
 .model-builder :is(input,textarea,button,select) {scroll-margin-block:86px 94px}
 .model-builder .message-legend {margin:9px 0 15px}

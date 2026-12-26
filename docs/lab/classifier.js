@@ -46,6 +46,7 @@ function createBuilder(){
     target.scrollIntoView({block:'nearest'})
   }
   function close(){
+    if(leaveScale&&location.hash==='#build/scale'&&location.protocol!=='file:')window.history.replaceState(null,'','#build')
     leaveScale?.()
     leaveScale=null
     if(dialog.open)dialog.close()
@@ -114,7 +115,7 @@ function createBuilder(){
     cmd('restart').hidden=!state.done||training
     cmd('replay').hidden=!state.done||training
     cmd('replay').disabled=locking
-    cmd('replay').setAttribute('aria-pressed',String(replaying))
+    cmd('replay').dataset.playing=String(replaying)
     const label=replaying?'Pause replay':state.algorithm==='bayes'?'Replay transformer':'Replay learning'
     if(cmd('replay').textContent!==label)cmd('replay').innerHTML=icon(replaying?'pause':'play')+label
     cmd('step').disabled=locking||stop
@@ -184,6 +185,8 @@ function createBuilder(){
     try{
       const result=await send('prepare',{...input,prompt:message,testUsed:defaults.testUsed},next)
       if(ticket!==revision){next.close();return}
+      clearTimeout(probeTimer)
+      probeId++
       client?.close()
       client=next
       attempt=input
@@ -203,11 +206,9 @@ function createBuilder(){
       cmd('setup').setAttribute('aria-expanded','false')
       get('#model-loading').hidden=true
       get('.model-grid').hidden=false
-      if(!message){
-        const rows=await send('rows')
-        const first=rows.rows[0]
-        prompt.placeholder=first?'Try a message like “'+short(first.text,56)+'”':'Try a new message'
-      }else prompt.placeholder='Try a new message'
+      // Commit a complete UI snapshot in the same turn. Leave private
+      // training examples out of the placeholder, including on restoration.
+      prompt.placeholder='Try a new message'
       alert.hidden=true
       paint()
       announce('Ready. '+meta.train+' examples for training, '+meta.validation+' for validation and '+meta.test+' for testing.')
@@ -443,6 +444,7 @@ function createBuilder(){
           close()
           return inspect(meta.settings.epochs,'transformer')
         case 'native':
+          if(location.protocol!=='file:'&&location.hash==='#build')window.history.replaceState(null,'','#build/scale')
           open('Larger classifiers',scalePanel(meta))
           leaveScale=setupScale(get('#scale'))
           return
@@ -539,8 +541,11 @@ function createBuilder(){
   dialog.oncancel=e=>{e.preventDefault();close()}
   return {host,enter(){
     active=true
-    if(!client&&!locking)lock(()=>prepare({rows:inboxCSV}))
-    else if(state)paint()
+    const showScale=()=>{
+      if(active&&location.hash==='#build/scale'&&state&&!dialog.open&&!loading())cmd('native').click()
+    }
+    if(!client&&!locking)lock(()=>prepare({rows:inboxCSV})).then(showScale)
+    else if(state){paint();showScale()}
   },leave(){
     active=false
     stopReplay()

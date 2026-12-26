@@ -10,7 +10,10 @@ export const short=(s,n=55)=>s.length>n?Array.from(s).slice(0,n).join('')+'…':
 
 export function modelShell(){
   return `<div class="model-heading spread">
-    <div><h1>Build a text classifier</h1><p>Teach it with examples. Use it on new messages, even offline.</p></div>
+    <div class="model-intro">
+      <div><h1>Build a text classifier</h1>${action('native','Larger models','lora','link','aria-label="Larger models · compare, train and test SmolLM2"')}</div>
+      <p>Train on examples. Export a working app or use the model in JavaScript.</p>
+    </div>
     <div class="actions">
       ${action('open','Open','files','secondary','title="Open a saved training project"')}
       ${action('save','Save project','save','secondary','disabled')}
@@ -97,7 +100,6 @@ export function modelShell(){
   </div>
   <nav class="model-links" aria-label="Other training options">
     <h2>Other training options</h2>
-    ${action('native','Use a larger model','lora','link')}
     <button type="button" data-action="new">${icon('new')} Next-token experiment</button>
     <button type="button" data-action="lora">${icon('lora')} Fine-tune with LoRA</button>
   </nav>

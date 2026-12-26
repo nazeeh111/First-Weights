@@ -723,7 +723,7 @@ async function classifierWalk(){
   await press('replay')
   const at=find('#model-epoch').textContent
   await delay(620)
-  check(find('#model-epoch').textContent===at&&action('replay').getAttribute('aria-pressed')==='false'&&
+  check(find('#model-epoch').textContent===at&&action('replay').dataset.playing==='false'&&
     find('progress').value===192,'pause playback leaves the full trained history available')
   const jump=Number(action('event').dataset.epoch)
   await press('event')
@@ -826,9 +826,17 @@ async function classifierWalk(){
   set('#model-input','text,label\napple red,fruit\napple crisp,fruit\nbook blue,object\nbook cover,object')
   find('#model-input-form button.primary').click()
   await until(()=>!find('#model-dialog').open&&find('#model-dataset').textContent.includes('4 messages'),'custom CSV prepared')
+  check(!find('.model-top')&&!find('#model-message').value&&!find('#model-message').placeholder.includes('apple'),
+    'a fresh dataset clears the stale prediction and keeps training text out of the placeholder')
   set('#model-message','apple book')
-  await until(()=>find('.model-top'),'probe new dataset')
+  await until(()=>find('.model-top')&&find('.model-bars')?.textContent.includes('fruit'),'probe new dataset')
   check(doc().querySelectorAll('.model-bars li').length===2&&action('test').disabled,'custom labels replace the inbox and small splits omit the test')
+  const buildDocument=doc()
+  frame.src='/?recorded-inbox#build/scale'
+  await until(()=>doc()!==buildDocument&&find('#model-dialog[open] #scale-comparison'),'direct larger classifier link')
+  check(find('#scale-comparison').textContent.includes('Billing'),'shared model comparison opens at the measured intervention')
+  await press('close')
+  check(frame.contentWindow.location.hash==='#build','dismiss comparison without leaving the builder')
   frame.style.width='1366px'
 }
 
