@@ -158,6 +158,7 @@ jobs:
         run: |
           python -m unittest native.test_recipe native.test_features native.test_classify
           python -m native.check_classifier --out work/sequence-tiny
+          python -m native.check_signal
           python -m native.demo --output work/lora-demo
       - name: Train and resume paired adapters on a random billion-parameter base
         run: python -m native.demo --output work/scale-check --scale
