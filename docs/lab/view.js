@@ -10,9 +10,9 @@ import { spark, scoreAt, catalogue, guided, stageTitle, playbackBar, stageBody, 
 import { attentionPanel, editStatus, weightPanel, updateGroups, testsPanel, examplesPanel } from './inspectors.js'
 
 function navigation(page) {
-  return `<nav id="rail" aria-label="Laboratory">${[['lab', 'Lab'], ['new', 'New run'], ['lora', 'LoRA'], ['study', 'Research'], ['files', 'Files'], ['guide', 'Guide']]
+  return `<nav id="rail" aria-label="Laboratory">${[['lab', 'Lab'], ['studio', 'Teach 1.7B'], ['new', 'New run'], ['lora', 'LoRA'], ['study', 'Research'], ['files', 'Files'], ['guide', 'Guide']]
     .map(([id, text]) => `<button data-action="${id}" title="${text}" aria-label="${text}"
-      ${page === id ? 'aria-current="page"' : ''}>${icon(id)}<span>${text}</span></button>`).join('')}</nav>`
+      ${page === id ? 'aria-current="page"' : ''}>${icon(id)}<span>${id==='studio'?'Teach<span class="v-scale"> 1.7B</span>':text}</span></button>`).join('')}</nav>`
 }
 
 export function header(page, data, busy, hidden, movie) {
@@ -27,7 +27,7 @@ export function header(page, data, busy, hidden, movie) {
       <span class="sr-only">${esc(movie?.config.title || data.config.title)}</span>
       ${ready && !busy ? iconButton('save', 'Save on this device', 'save') + iconButton('export', 'Export experiment', 'export') : ''}
       ${busy ? button('pause', 'Pause', 'pause', 'primary') + iconButton('stop', 'Stop worker and discard unsaved changes', 'close') :
-        movie || data.source === 'recorded' ? button('reproduce', 'Train live', 'play', 'primary', 'title="Reproduce live from random weights on this device"') :
+        movie || data.source === 'recorded' ? button('reproduce', 'Train live', 'play', movie?.hidden?'secondary':'primary', 'title="Reproduce live from random weights on this device"') :
         !data.done ? button('train','Resume','play','primary') : button('fork', 'Fork here', 'fork', 'primary', !data.pairs.length ? 'disabled' : '')}` :
       '<a class="secondary" href="https://github.com/nazeeh111/First-Weights" rel="noopener" target="_blank">GitHub ' + icon('external') + '</a>'}
     </div>

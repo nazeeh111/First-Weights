@@ -1,3 +1,6 @@
+import { mountStudio } from './teach-model.js'
+import { studioRoute } from '../engine/readout-run.js'
+import { drawPlanet } from './planet.js'
 import { recipeSheet, fillRecipe, treatmentFor, setTreatment } from './recipe-view.js'
 import { stories } from '../runs/frames.js'
 import { activityDeadline } from './deadline.js'
@@ -104,6 +107,7 @@ function focusFirst(...targets) {
 }
 
 function visitControls() {
+  if(page==='studio')return focusFirst('[data-studio=go]')
   focusFirst('.quick-time button:not(:disabled)','#film-scrub','#scrub','#top')
 }
 
@@ -335,6 +339,8 @@ function cancelImport(silent = false) {
 
 function paintMovie(scrub = false) {
   if (movie) {
+    const preview=pageRoot.querySelector('#v-preview')
+    if(preview)drawPlanet(preview,[6,7,3,5],'The four target colors of Vela')
     const identity=focusIdentity(pageRoot)
     stepMovie(movie, lens, fieldShown, scrub)
     recoverFocus(pageRoot,identity)
@@ -477,9 +483,9 @@ function lesson(key) {
 // link, malformed URL or pending edit must never replace an experiment.
 window.addEventListener('hashchange', event => {
   if (event.newURL !== location.href) return
-  const destination=dateRoute(location.hash)?'selection':location.hash==='#answers'?'findings':
+  const destination=studioRoute(location.hash)?'studio':dateRoute(location.hash)?'selection':location.hash==='#answers'?'findings':
     ['#lora','#scale','#badges'].includes(location.hash)?'lora':null
-  const toStart=!location.hash && (route(new URL(event.oldURL).hash,null) || page==='lora' || page==='findings' || page==='selection')
+  const toStart=!location.hash && (route(new URL(event.oldURL).hash,null) || page==='lora' || page==='findings' || page==='selection' || page==='studio')
   const link=route(location.hash,toStart?{key:'copy'}:null)
   if(!destination && !link)return
   // Read-only result sheets may yield to a link. Leave a form in progress
@@ -835,6 +841,8 @@ async function navigate(next) {
   }
   if (busy || loading || study.busy || selecting) return
   if (page==='new' && next==='new') return
+  if (page==='studio' && next!=='studio' && studioRoute(location.hash)&&location.protocol!=='file:')
+    window.history.replaceState(null,'',location.pathname+location.search)
   if (page==='new' && $('#new-form')) {
     draftScroll = window.scrollY
     draftForm = Array.from(pageRoot.childNodes)
@@ -887,6 +895,7 @@ async function navigate(next) {
     } else { pageRoot.innerHTML=newRun(); draftScroll=0 }
     estimate()
   }
+  if (page==='studio') leaveAdapters=mountStudio(pageRoot,notice)
   if (page==='lora') leaveAdapters=mountAdapters(pageRoot)
   if (page === 'guide') pageRoot.innerHTML = guide()
   if (page==='selection') {
@@ -1260,7 +1269,7 @@ const actions = {
     return navigate('selection')
   },
   toHistory: visitControls,
-  toInspector: () => focusFirst('.analysis','#inspector'),
+  toInspector: () => focusFirst('#v-prompt','.analysis','#inspector'),
   keys: () => show('Keyboard controls',keyGuide),
   numbers: () => {
     const frame=snapshot()
@@ -1733,7 +1742,7 @@ document.addEventListener('click', event => {
       if (['close', 'cancelCheck'].includes(key)) cancelImport()
       return
     }
-    if (['lab', 'new', 'study', 'files', 'guide','lora'].includes(key)) return navigate(key)
+    if (['lab', 'new', 'study', 'files', 'guide','lora','studio'].includes(key)) return navigate(key)
     if (busy && !['pause','teach','confirmStop','stop','dismiss','close','aboutHeads','perspective','readModel','toHistory','keys','head','side','point','tempo','breakpoint','toggleScore','chartField'].includes(key)) return
     if (el.closest('#inspector[aria-busy], #spotlight[aria-busy], #labScope[aria-busy]')) return
     if (['tokens', 'attention', 'update', 'changes', 'examples', 'tests', 'generate'].includes(key)) {
@@ -1928,7 +1937,7 @@ document.addEventListener('change', ({ target }) => {
 chrome()
 const start = route(location.hash)
 results.answersFirst=location.hash==='#answers'
-const opening = dateRoute(location.hash)?navigate('selection'):results.answersFirst ? navigate('findings') : ['#lora','#scale','#badges'].includes(location.hash) ? navigate('lora') : openRecording(start.key, start)
+const opening = studioRoute(location.hash)?navigate('studio'):dateRoute(location.hash)?navigate('selection'):results.answersFirst ? navigate('findings') : ['#lora','#scale','#badges'].includes(location.hash) ? navigate('lora') : openRecording(start.key, start)
 opening.catch(err => {
   failed()
   error(err.message + ' Serve the docs directory on localhost or HTTPS.')

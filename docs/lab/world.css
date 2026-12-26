@@ -1,0 +1,310 @@
+/* First visit. A working experiment and the next model you can train. */
+#bar .actions .secondary[data-action=reproduce] { background:#151d20; color:var(--mint); border-color:#42665d }
+#bar .actions .secondary[data-action=reproduce]:hover { background:#223639; color:white }
+#rail [data-action=studio] span { white-space:nowrap }
+#rail [data-action=studio] .v-scale { display:inline }
+.opening-title { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4.5%; align-items:center; margin-bottom:14px }
+.opening-title .stage-title { margin:0 }
+.opening-title .stage-intro { gap:4px 18px }
+.v-preview { display:flex; align-items:center; text-align:left; gap:14px; padding:0 16px 0 0; overflow:hidden;
+  border:1px solid var(--border); border-radius:9px; color:var(--text); background:#101418 }
+.v-preview canvas { width:clamp(116px,11.5vw,190px); aspect-ratio:1.98; object-fit:cover; height:76px; image-rendering:pixelated }
+.v-preview:hover { border-color:#879198; background:#151a1f }
+.v-preview strong { display:block; letter-spacing:-.023em; font-size:16px; line-height:1.4 }
+.v-preview small { display:block; font-size:13px; font-weight:400 }
+.v-preview .icon { width:19px }
+.opening-title:has(+ #movie .watching) .v-preview { display:none }
+.opening-title:has(+ #movie .watching) { display:block }
+.read-out .wager-bottom button.primary { min-height:39px; padding:8px 16px; color:#102018; font-weight:650 }
+.read-out .wager-bottom button.link { color:var(--body) }
+.read-out .wager-bottom { gap:10px; align-items:center }
+
+/* Vela. Matching palettes use a fixed, pixel-aligned drawing surface. */
+.vela { --gap:clamp(13px,1.55vw,24px); --sheet:#101419; --line:#2b343d; padding:5px 0 60px }
+.vela :is(section,div,span,button,label,select) { min-width:0 }
+.vela .icon-only { width:38px; height:40px; justify-content:center; border-radius:6px }
+.vela .link { font-size:13px; font-weight:500; gap:6px; padding:4px 0 }
+.v-intro,.v-message,.v-cap,.v-tools,.v-key,.v-time,.v-buttons,.v-tabs,.v-mask,.v-caption,.v-methods,#v-share,.v-jumps {
+  display:flex; align-items:center; flex-wrap:wrap; gap:12px; justify-content:space-between
+}
+.v-intro { align-items:center; margin:0 0 20px }
+.v-intro h1 { font-size:clamp(29px,2.85vw,43px); font-weight:620; line-height:1.15 }
+.v-intro p { margin-top:7px; font-size:15px; line-height:1.5 }
+.v-tools { gap:7px; justify-content:flex-start }
+.v-tools button { padding-inline:12px; font-size:13px; gap:7px }
+.v-tools button .icon { width:16px }
+.v-board { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:hidden;
+  background:var(--sheet); border:1px solid var(--line); border-radius:13px }
+.v-design,.v-predict { padding:8px var(--gap) 14px }
+.v-design { border-right:1px solid var(--line) }
+.v-cap { min-height:42px; margin-bottom:6px; gap:6px }
+.v-cap h2 { font-size:18px; font-weight:570; letter-spacing:-.03em }
+.v-cap .link { color:var(--body); min-height:35px }
+.v-cap .actions { gap:18px }
+.v-land { display:block; width:100%; max-width:100%; height:auto; aspect-ratio:432/176; image-rendering:pixelated;
+  background:#151c27; border-radius:5px }
+.v-tabs { gap:clamp(10px,1.4vw,22px); font-size:13px }
+.v-tab { position:relative; padding:0; color:var(--muted); border:0; border-radius:0; font-size:13px; line-height:1.4; font-weight:470 }
+.v-tab:hover { background:none; color:white }
+.v-tab[aria-pressed=true] { color:var(--text) }
+.v-tab[aria-pressed=true]::after { content:""; position:absolute; height:1px; inset:auto 0 0; background:var(--mint) }
+.v-words { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(5px,1vw,16px); margin-top:14px }
+.v-personal .v-words { grid-template-columns:repeat(auto-fit,minmax(108px,1fr)) }
+.v-pick { margin:0; gap:5px; font-size:13px; color:var(--body) }
+.v-pick>span:first-child,.v-cell>span:first-child { overflow-wrap:anywhere; line-height:18px; text-transform:capitalize }
+.v-pick>span:last-child { display:block; position:relative }
+.pigment { display:inline-block; width:14px; height:14px; background:var(--ink); border-radius:3px;
+  outline:1px solid #ffffff40; outline-offset:-1px; flex:none }
+.v-pick .pigment { position:absolute; left:11px; top:50%; transform:translateY(-50%); pointer-events:none }
+.v-pick select { margin:0; height:42px; padding:6px 8px; font:14px var(--mono); cursor:pointer }
+.v-public .v-pick select { padding-left:31px }
+.v-pick select:hover { border-color:var(--muted) }
+.v-cell { display:grid; align-content:start; justify-content:stretch; text-align:left; padding:0 0 6px;
+  gap:2px; font-weight:460; border:0; border-bottom:1px solid transparent; border-radius:0; color:var(--body) }
+.v-cell>span:first-child { display:flex; align-items:center; font-size:13px; gap:6px }
+.v-cell .icon { width:15px; height:15px; color:var(--mint) }
+.v-cell[aria-pressed=true] { border-color:var(--mint); color:white }
+.v-cell strong { color:white; font:16px/1.45 var(--mono); display:flex; align-items:center; gap:7px }
+.v-cell bdi,.v-metrics b { overflow-wrap:anywhere }
+.v-prob { color:var(--body); font:13px/1.25 var(--mono) }
+.v-training { display:grid; grid-column:1/-1; border-top:1px solid var(--line);
+  grid-template-columns:auto minmax(210px,1fr) minmax(340px,.94fr);
+  gap:clamp(16px,2.3vw,40px); align-items:center; padding:15px var(--gap) 17px; background:#0d1116 }
+.v-buttons { gap:1px; justify-content:flex-start; flex-wrap:nowrap }
+.v-buttons button.primary { width:139px; min-height:44px; font-size:15px; font-weight:650; margin-right:7px; padding-inline:10px }
+.v-buttons button.icon-only { width:33px }
+.v-buttons button[data-studio=end] .icon { width:20px }
+.v-time { margin-top:15px; font:14px var(--mono); color:var(--body) }
+.v-time label { margin:0 }
+.v-time select { padding:2px 7px; height:32px; font:12px var(--mono); border-color:var(--line); width:68px; cursor:pointer }
+.v-caption { color:var(--text); font:12px var(--mono); gap:6px }
+#v-key { display:flex; gap:12px; flex-wrap:wrap }
+#v-key span { display:flex; align-items:center; gap:6px }
+#v-key span::before { content:""; width:14px; border-top:2px solid var(--series) }
+#v-key .B::before { border-top-style:dashed }
+#v-plot { display:grid; grid-template-columns:35px minmax(0,1fr); align-items:stretch; margin:7px 8px 0 0; cursor:crosshair }
+#v-plot svg { width:100%; height:56px; overflow:visible }
+.v-axis,.v-ticks { display:flex; justify-content:space-between; color:var(--muted); font:11px var(--mono) }
+.v-axis { flex-direction:column; align-items:flex-start }
+.v-ticks { margin-left:29px }
+#v-scrub { display:block; padding:0; margin:0 0 0 27px; width:calc(100% - 27px); height:20px; accent-color:var(--mint);
+  background:none; border:0; cursor:ew-resize }
+.v-compare { display:grid; gap:4px }
+.v-thead,.v-side { display:grid; grid-template-columns:1.75fr 1fr .65fr 1fr; align-items:center; gap:4px; text-align:right; padding:1px 8px }
+.v-thead { font-size:12px; color:var(--muted) }
+.v-side { min-height:40px; font-size:14px; border-radius:0; border:0; border-left:1px solid transparent }
+.v-thead span:first-child,.v-side>span { display:flex; align-items:center; justify-content:flex-start; gap:9px; text-align:left }
+.v-side[aria-pressed=true] { border-color:var(--series); background:#171d24; color:white }
+.v-side b { font:14px var(--mono) }
+.v-message { margin:4px 0; min-height:44px; font-size:14px; font-weight:460; line-height:1.55; gap:2px 12px }
+.v-message .actions { gap:20px }
+.v-message .link { color:var(--mint); min-height:36px }
+.v-message [data-studio=test] { flex-direction:row-reverse }
+.v-message bdi { font:14px var(--mono); color:white }
+.v-methods { color:var(--muted); font:12px var(--mono); border-bottom:1px solid var(--border); padding:0 0 12px; justify-content:flex-start; gap:6px 25px }
+.v-methods>span { display:inline-flex; align-items:center; gap:7px; overflow-wrap:anywhere }
+.v-options { border:none; margin:0 0 0 auto; padding:0; font:500 13px "Public Sans",system-ui,sans-serif }
+.v-options summary { display:inline-flex; gap:8px; align-items:center; min-height:36px }
+.v-options[open] { width:100%; margin:0 }
+.v-config { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); align-items:end; gap:14px; margin-bottom:12px }
+.v-config label,.v-config button { margin:0 }
+.v-config button { min-height:40px }
+/* The word, probability and gradient all follow the same selected step. */
+.v-inspect,#v-help { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:calc(2*var(--gap)); padding:20px 0 25px }
+.v-inspect .v-cap h2,#v-help h2 { font-size:22px }
+.vela label.v-probe { margin:0 0 10px }
+.v-probe select { font-size:14px; width:100%; text-overflow:ellipsis; font-weight:460 }
+.v-example,.v-change { font-size:16px; padding:9px 0; color:var(--text); line-height:1.55; overflow-wrap:anywhere }
+.v-example strong { font:17px var(--mono); color:var(--mint) }
+.v-change { display:flex; flex-wrap:wrap; gap:10px; align-items:center; font-size:14px; color:var(--body) }
+.v-change bdi { font:16px var(--mono); color:white }
+.v-candidates { margin:5px 0 12px }
+.v-candidates>div { display:grid; grid-template-columns:minmax(90px,1fr) 2fr 72px; align-items:center; gap:8px; min-height:26px }
+.v-candidates bdi { font:14px var(--mono) }
+.v-candidates small { font:12px "Public Sans",system-ui,sans-serif; margin-left:7px }
+.v-candidates .v-prob { text-align:right }
+.v-meter { width:100%; background:var(--raised) }
+.v-meter i { display:block; height:6px }
+.v-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px }
+.v-metrics>div { border-block-end:1px solid var(--border); min-height:38px; padding:7px 0; display:flex; align-items:center;
+  justify-content:space-between; gap:3px 10px; flex-wrap:wrap; color:var(--body); font-size:13px }
+.v-metrics b,.v-parts b,.v-equation { font:13px var(--mono); color:var(--text) }
+.v-jumps { margin:10px 0 8px; color:var(--muted); font-size:13px }
+.v-jumps button.link,#v-replay .link,.v-parts button.link,#v-help a { color:var(--mint) }
+#v-delta,#v-help,.v-mask { border-top:1px solid var(--border); padding-top:18px }
+#v-delta,#v-inspect,#v-replay { scroll-margin-block:20px 80px }
+#v-delta { padding-bottom:18px }
+#v-delta p,.v-options p { max-width:86ch }
+#v-delta .v-equation { font-size:15px }
+#v-replay:not(:empty),#v-share,.v-mask { padding:15px 19px; margin:10px 0; background:var(--surface); border-left:1px solid var(--mint) }
+#v-replay p { margin-bottom:8px }
+#v-replay small { margin-left:10px }
+#v-share label { margin:0; flex:1 }
+#v-warning { color:#ffd0b8; padding:12px 0; overflow-wrap:anywhere; scroll-margin-block:100px }
+.v-parts { margin-top:14px }
+.v-parts>div { display:grid; grid-template-columns:minmax(220px,1fr) minmax(100px,.75fr) 76px 125px;
+  align-items:center; gap:12px; min-height:46px; padding:4px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere }
+.v-parts b { text-align:right }
+.v-parts .link { justify-self:end }
+.v-diverge { display:block; position:relative; width:100%; height:10px; background:#161b22 }
+.v-diverge::before { content:""; position:absolute; left:50%; top:-4px; height:18px; width:1px; background:var(--muted) }
+.v-diverge i { background:var(--series); position:absolute; height:100% }
+#v-help p { font-size:14px; color:var(--body); max-width:70ch }
+#v-help .actions { margin-top:17px; gap:14px }
+#v-own { padding-top:16px }
+#v-delta:focus,#v-inspect:focus { outline:none }
+#v-delta:focus-visible,#v-inspect:focus-visible { outline:2px solid var(--focus); outline-offset:5px }
+.v-failure button { margin:18px 12px 0 0 }
+
+@media(min-width:821px) and (max-width:1190px) {
+  .header-inner { gap:15px }
+  #rail button { padding-inline:7px }
+  #rail { gap:0 }
+  .header-inner .brand { font-size:18px }
+  .v-preview { gap:10px; padding-right:10px }
+  .v-preview strong { font-size:15px }
+  .v-preview .icon { display:none }
+  .opening-title { gap:3% }
+  .opening-title .stage-title>.spread { margin-bottom:5px }
+  .v-words { gap:6px }
+  .v-pick .pigment { left:7px; width:12px; height:12px }
+  .v-pick select { font-size:13px; padding:6px 0 }
+  .v-public .v-pick select { padding-left:22px }
+}
+@media(min-width:821px) and (max-width:1050px) {
+  #rail button { font-size:13px; padding-inline:6px }
+  .header-inner { gap:10px }
+  #bar .actions { gap:4px }
+  #bar .state { display:none }
+  .opening-title .stage-title .actions { display:none }
+  .v-preview canvas { width:110px; height:72px }
+  .v-preview small { display:none }
+  .v-preview strong { max-width:100px }
+  .v-cap h2 { font-size:17px }
+  .v-tabs { gap:10px }
+  .v-tab { font-size:12px }
+  .v-intro { margin-bottom:12px }
+  .v-compare { grid-column:1/-1 }
+  .v-training { grid-template-columns:auto minmax(0,1fr); gap:12px 26px }
+  .v-compare { border-top:1px solid var(--line); padding-top:7px }
+  .v-metrics>div { flex-direction:column; align-items:flex-start }
+}
+@media(max-width:920px) {
+  #rail button .v-scale { display:none }
+  #rail button[data-action=studio] .v-scale { display:none }
+  .v-tools button { min-height:36px }
+  .v-config { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .v-intro { gap:10px }
+}
+@media(max-width:820px) {
+  #rail button[data-action=lora] { display:none }
+  #rail button[data-action=studio] .v-scale { display:inline }
+  .opening-title { display:block; margin-bottom:10px }
+  .v-preview { display:none }
+  .opening-title:has(+ #movie .watching) .stage-intro { display:none }
+  .v-intro { align-items:baseline; margin-bottom:10px }
+  .v-intro p { font-size:14px; line-height:1.45; margin-top:5px }
+  .vela { padding:4px 0 30px; --gap:13px }
+  .v-board { grid-template-columns:minmax(0,1fr) }
+  .v-design { display:grid; grid-template-columns:1fr auto; align-items:center; gap:6px 16px;
+    border-right:0; border-bottom:1px solid var(--line); padding:6px var(--gap) 12px }
+  .v-design .v-cap { grid-column:1; grid-row:1; margin:0; min-height:35px }
+  .v-design .v-words { grid-column:1; grid-row:2; margin:0 }
+  .v-design .v-land { grid-column:2; grid-row:1/3; width:clamp(130px,22vw,208px) }
+  .v-personal .v-design { grid-template-columns:minmax(0,1fr) }
+  .v-predict { padding-top:6px; padding-bottom:8px }
+  .v-predict .v-cap { margin-bottom:5px; min-height:35px }
+  .v-predict .v-words { margin-top:9px }
+  .v-predict .v-land { max-height:265px; object-fit:cover }
+  .v-cap h2 { font-size:16px }
+  .v-words { gap:8px }
+  .v-pick select { height:38px; padding:3px 1px; font-size:14px }
+  .v-public .v-pick select { padding-left:24px }
+  .v-pick .pigment { left:6px; width:13px; height:13px }
+  .v-training { grid-template-columns:minmax(0,1fr); gap:9px; padding:10px var(--gap) 14px }
+  .v-transport { display:flex; align-items:center; justify-content:space-between; gap:10px }
+  .v-time { margin:0; gap:8px; font-size:13px }
+  .v-buttons button.primary { min-height:42px }
+  .v-compare { margin-top:3px }
+  .v-message { margin:12px 0 6px }
+  .v-methods { gap:0 20px }
+  .v-inspect,#v-help { grid-template-columns:1fr; gap:16px }
+  .v-parts>div { grid-template-columns:1fr 70px 124px; gap:6px 10px; padding-block:10px }
+  .v-parts>div>span:first-child { grid-column:1/-1 }
+  #v-share { padding:10px }
+  .v-options { margin:0 }
+}
+@media(max-width:636px) {
+  .v-design { grid-template-columns:minmax(0,1fr); gap:0 }
+  .v-design .v-land { display:none }
+  .v-cap .link { min-height:34px }
+  .v-tabs { gap:12px; width:100%; flex-wrap:nowrap }
+  .v-tabs .v-tab { font-size:13px; min-height:35px }
+  .v-predict .v-cap h2 { display:none }
+  .v-predict .v-land { max-height:none }
+  .v-pick { gap:1px; font-size:12px }
+  .v-pick select { font-size:13px; height:37px }
+  .v-words { gap:6px }
+  .v-intro h1 { font-size:27px }
+  .v-tools { width:100%; gap:6px }
+  .v-tools button { min-height:34px; padding:3px 7px; font-size:12px; gap:5px }
+  .v-tools button .icon { width:14px; height:14px }
+  .v-time label { display:none }
+  #v-plot svg { height:46px }
+  .v-config { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .v-config button { padding-inline:7px }
+  .v-side,.v-thead { grid-template-columns:1.8fr 1fr .6fr 1fr; padding-inline:5px }
+  .v-side,.v-side b { font-size:13px }
+  .v-side>span { gap:6px }
+  .v-side .key { width:22px; height:22px; font-size:12px }
+  .v-cell strong { font-size:14px; gap:5px }
+  .v-cell .pigment { width:12px; height:12px }
+  .v-metrics>div { flex-direction:column; align-items:flex-start }
+  .v-buttons button.primary { width:119px; font-size:14px }
+  .v-buttons button.icon-only { width:33px; padding:2px }
+  .v-caption { font-size:11px }
+  .v-cap { gap:5px }
+  .v-inspect .v-cap h2,#v-help h2 { font-size:19px }
+  .v-parts button.link { min-height:40px }
+  #v-replay small { display:block; margin:8px 0 0 }
+  .read-out .wager-bottom button.primary { min-height:36px; padding:7px 11px; font-size:13px }
+  .read-out .wager-bottom button.link { font-size:12px; gap:5px }
+  .read-out .wager-bottom { gap:6px }
+}
+@media(max-width:455px) {
+  .vela { --gap:10px }
+  .v-public .v-pick .pigment { display:none }
+  .v-public .v-pick select { padding-left:4px; font:13px "Public Sans",system-ui,sans-serif; border-left:3px solid var(--ink,var(--control)) }
+  .v-tabs { gap:5px }
+  .v-tab,.v-tabs .v-tab { font-size:12px }
+  .v-pick>.v-color { display:block }
+  .v-cell strong { font:14px "Public Sans",system-ui,sans-serif }
+  .v-transport { flex-wrap:wrap; gap:5px }
+  .v-time { font-size:12px }
+  .v-words { gap:5px }
+  .v-buttons button.primary { margin-right:2px }
+  .v-jumps { gap:4px }
+  .v-thead span { font-size:11px }
+}
+@media(max-width:374px) {
+  .v-tools button { font-size:12px; padding-inline:6px }
+  .v-tools button .icon { display:none }
+  .v-time { font-size:11px }
+  .v-buttons button.primary { width:104px; padding:5px; font-size:13px }
+  .v-buttons button.icon-only { width:28px }
+  .v-tabs .v-tab { font-size:11px }
+  .v-cell .pigment { width:9px; height:9px }
+  .v-cell .icon { width:12px; height:12px }
+  .v-side>span { gap:4px }
+  .v-side,.v-side b { font-size:12px }
+  .v-public .v-pick select { font-size:12px; padding-left:1px }
+  .read-out .wager-bottom button.primary { min-height:34px; padding-inline:6px; font-size:12px; gap:4px }
+  .read-out .wager-bottom button.link { font-size:11px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .vela * { transition:none }
+}
+@media(forced-colors:active) {
+  .v-land,.pigment,#v-plot svg,.v-diverge,.v-meter { forced-color-adjust:none }
+  .v-tab[aria-pressed=true],.v-cell[aria-pressed=true],.v-side[aria-pressed=true] { outline:2px solid Highlight }
+}

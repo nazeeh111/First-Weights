@@ -22,6 +22,7 @@ export const seconds = ms => fmt(ms / 1000, 2) + ' s'
 export const kb = bytes => num(Math.ceil(bytes / 1024)) + ' KiB'
 
 const paths = {
+  studio:'M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0Zm1 1C2 15-1 18 2 18c4 1 20-7 20-11 0-2-3-1-5.5 0',
   lora:'M4 7l8-4 8 4-8 4-8-4Zm0 5 8 4 8-4M4 17l8 4 8-4',
   table: 'M3 4h18v16H3zM3 9h18M3 14h18M10 9v11',
   keys: 'M2 5h20v14H2zM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',

@@ -654,6 +654,112 @@ async function audit(state) {
 }
 
 
+async function worldWalk(){
+  const old=doc()
+  frame.style.width='1280px'
+  frame.style.height='900px'
+  frame.src='/?vela'
+  await until(()=>doc()!==old&&find('.v-preview'),'Vela from first visit')
+  find('.v-preview').click()
+  const s=k=>find('[data-studio="'+k+'"]')
+  const value=()=>Number(find('#v-scrub')?.value)
+  const words=()=>[...doc().querySelectorAll('#v-picks bdi')].map(el=>el.textContent).join(',')
+  const press=async key=>{
+    const b=s(key)
+    if(!b||b.disabled||b.hidden)throw Error('Unavailable Studio command '+key)
+    b.click()
+    await paint()
+  }
+  await until(()=>find('#v-progress')?.textContent.includes('0 / 64'),'1.7B training panel')
+  check(words()==='a,a,a,a'&&find('#v-now').dataset.colors==='-1,-1,-1,-1',
+    'all initial winning tokens come from the full vocabulary')
+  await audit('Vela start')
+  for(const w of [1440,1130,1024,900,821,768,600,430,390,360,320]){
+    frame.style.width=w+'px'
+    await paint()
+    check(doc().documentElement.scrollWidth<=w+1 && s('go').getBoundingClientRect().right<=w+1,
+      'world editor fits '+w)
+    if(w===390)check(s('go').getBoundingClientRect().bottom<find('#rail').getBoundingClientRect().top,
+      'train action stays visible on the first phone screen')
+  }
+  frame.style.width='390px'
+  await audit('Vela phone')
+  await press('go')
+  await until(()=>value()>1,'adapter training underway')
+  await press('go')
+  const at=value()
+  await delay(280)
+  check(value()===at&&at<64,'local adapter training pauses')
+  await press('end')
+  await until(()=>value()===64,'full adapter train')
+  check(words()==='pink,purple,yellow,black'&&find('#v-want').dataset.colors===find('#v-now').dataset.colors,
+    'the image reflects the four learned next tokens')
+  check(find('.v-side.B').textContent.includes('5/8')&&find('.v-side.A').textContent.includes('8/8'),
+    'novel Vela prompts reveal a transfer cost')
+  await press('test')
+  await press('test')
+  check(words()==='blue,blue,green,white','B keeps the four protected predictions')
+  await press('side')
+  check(words()!=='blue,blue,green,white','A changes the Earth prompts')
+  await press('test')
+  find('.v-side.B').click()
+  await paint()
+  check(find('#v-progress-note').textContent.includes('4 unseen'),'new Earth prompts expose failure')
+  set('#v-prompt',0)
+  await paint()
+  await press('why')
+  await until(()=>s('omit'),'explain adapter margin')
+  await press('omit')
+  await until(()=>s('adopt'),'matched adapter omission')
+  check(find('#v-replay').textContent.includes('percentage points'),'quantified leave-one-out response')
+  await audit('Vela replay')
+  await press('adopt')
+  await until(()=>find('.v-mask'),'keep omission')
+  await press('undo')
+  await until(()=>!find('.v-mask'),'undo omission')
+  await press('split')
+  await until(()=>value()>0&&value()<64,'visit first different guesses')
+  const split=value()
+  const current=words()
+  await press('share')
+  const url=find('#v-address').value
+  check(url.includes('#studio/1/6735/')&&url.endsWith('/'+split+'/B/0/-1'),'bounded replay coordinates')
+  const file=await download(()=>s('save').click())
+  const zip=await download(()=>s('download').click())
+  check(zip.name.endsWith('.zip')&&zip.text.startsWith('PK')&&zip.text.includes('adapter_model.safetensors')
+    &&!zip.text.includes('On Vela,'),'standard adapter ZIP with no raw prompt text')
+  set('[data-lesson="0"]',1)
+  await until(()=>value()===0,'reconfigure Vela')
+  check(find('#v-want').dataset.colors.startsWith('1,'),'changing sky resets training')
+  upload('#v-file','damaged.json',file.text.replace('On Vela','On Earth'))
+  await until(()=>find('#v-warning')?.textContent.includes('damaged'),'reject modified lesson')
+  check(value()===0&&find('[data-lesson="0"]').value==='1','failed lesson opening leaves current session intact')
+  upload('#v-file',file.name,file.text)
+  await until(()=>value()===split&&!s('share'),'restore saved adapter lesson')
+  check(words()===current&&!frame.contentWindow.location.href.includes('On Vela'),'file restores without exposing prompt text')
+  await press('end')
+  await until(()=>value()===64,'resume trained adapter')
+  click('guide')
+  await paint()
+  click('studio')
+  await until(()=>value()===64,'restore in-tab adapter after navigation')
+  check(words()==='pink,purple,yellow,black','continued adapter matches before and after navigation')
+  frame.contentWindow.location.hash=new URL(url).hash
+  await until(()=>value()===split&&s('share'),'open public link while retaining previous local work')
+  check(words()===current,'public coordinates reproduce the same predictions')
+  find('.v-options').open=true
+  set('#v-config [name="steps"]',14)
+  set('#v-config [name="rank"]',3)
+  find('#v-config button').click()
+  await until(()=>find('#v-scrub')?.max==='14','rank and step controls')
+  await press('end')
+  await until(()=>value()===14,'custom 1.7B lesson')
+  await press('previous')
+  await until(()=>value()===64&&!s('share'),'return to private lesson')
+  check(!find('#v-now')&&!find('#v-address'),'custom imports do not inherit public artwork or links')
+  frame.style.width='1280px'
+}
+
 async function recipeWalk() {
   const old=doc()
   frame.style.width='1280px'
@@ -1633,6 +1739,7 @@ try {
   await run()
   await firstVisit()
   await recipeWalk()
+  await worldWalk()
   await decisionWalk()
   report.status = 'passed'
 } catch (error) {

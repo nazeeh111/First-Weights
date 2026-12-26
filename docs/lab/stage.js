@@ -289,7 +289,7 @@ function wager(key, config) {
       '<span><b>'+lesson.labels[i]+'</b>'+(key==='copy'?'<code>'+config['rate'+s]+'</code>':'')+'</span>'+
       '<span class="sr-only"> and play recording</span>'+icon('arrow'),null,'guess '+s,'aria-describedby="wager-rule"')).join('')}</div>
     <div class="wager-bottom">
-      ${button('reveal','Play without a guess','play','link')}
+      ${button('reveal','Watch it learn','play','primary','title="Play the recording without a guess"')}
       ${button('inspectSplit','First disagreement','fork','link','aria-label="Jump to first disagreement"')}</div>
   </section>`
 }
