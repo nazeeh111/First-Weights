@@ -114,6 +114,12 @@ export async function verifyPublic(text){
   return JSON.parse(text)
 }
 
+// JSON serialization changes the last few characters of some Python
+// float literals. Pin the parsed, reserialized public data independently.
+export async function matchesVela(pack){
+  return await sha256(JSON.stringify(pack))==='6f1a2500d8bbbe6a9d939e520aec8996cb24dae9fd3519fac36cd466057b95d8'
+}
+
 // v1 URLs carry only bounded numbers and branch letters for the pinned
 // public fixture. No feature file, arbitrary string or network destination.
 export function studioRoute(hash){

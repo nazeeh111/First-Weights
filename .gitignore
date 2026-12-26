@@ -25,6 +25,11 @@ checkpoints/
 *.lora.json
 *.trace.json
 *.recipe.json
+*.lesson.json
+*.features.json
+local-features.json
+my-lesson.json
+first-weights-*.zip
 # Local trainer outputs and probe lists can contain private examples.
 probes.json
 trace.json

@@ -15,11 +15,11 @@ export const guided = data => !!data && !!data.readings && ['copy', 'flags', 'co
   !data.config.tests && data.active === 0
 
 const copy = {
-  title: 'Can it learn to copy?',
+  title: 'Watch a transformer learn',
   lead: 'A transformer practices repeating patterns. Watch it learn what comes after BEACHBE.',
   wager: 'Which branch learns faster?',
-  why: 'After 128 steps, two copies train on identical letters. Pick a rate to play.',
-  judge: 'Lower mean loss on new text wins.',
+  why: 'At step 128 the model splits in two. Both copies practice the same text.',
+  judge: 'Lower test loss wins.',
   labels: ['Smaller updates', 'Larger updates'],
   short: ['Rate 0.001', 'Rate 0.005']
 }
@@ -67,7 +67,7 @@ export function movieFor(key) {
 export function stageTitle(key, actions, disabled = false, prompt=recipe(key).prompt) {
   const lesson = scenarios[key]
   const loop=key==='copy' && expectedFor(key,prompt)
-  const lead=loop?('The loop is <b>'+esc(prompt.slice(0,loop.size))+'</b>. After <b>'+esc(prompt)+'</b>, the next letter should be <strong>'+esc(loop.answer)+'</strong>.'):
+  const lead=loop?('Repeat <b>'+esc(prompt.slice(0,loop.size))+'</b>. After <b>'+esc(prompt)+'</b>, look for <strong>'+esc(loop.answer)+'</strong>.'):
     key==='copy'?'Watch the model’s predictions as it trains on repeating patterns.':lesson.lead
   return `<div class="stage-title">
     <div class="spread">${catalogue(key, disabled)}<div class="actions">${actions}</div></div>
@@ -284,13 +284,13 @@ export function describeEdit(e) {
 function wager(key, config) {
   const lesson = scenarios[key]
   return `<section class="wager-panel">
+    <div class="wager-bottom">
+      ${button('reveal','Play recording','play','primary','title="Play the recording without a guess"')}
+      ${button('inspectSplit','First disagreement','fork','link','aria-label="Jump to first disagreement"')}</div>
     <div><h2>${lesson.wager}</h2><p id="wager-rule">${lesson.why} ${lesson.judge}</p></div>
     <div class="guess-options">${tracks.map((s,i)=>button('guess'+s,chip(s)+
       '<span><b>'+lesson.labels[i]+'</b>'+(key==='copy'?'<code>'+config['rate'+s]+'</code>':'')+'</span>'+
       '<span class="sr-only"> and play recording</span>'+icon('arrow'),null,'guess '+s,'aria-describedby="wager-rule"')).join('')}</div>
-    <div class="wager-bottom">
-      ${button('reveal','Watch it learn','play','primary','title="Play the recording without a guess"')}
-      ${button('inspectSplit','First disagreement','fork','link','aria-label="Jump to first disagreement"')}</div>
   </section>`
 }
 
@@ -298,19 +298,47 @@ export function scoreAt(readings, side, step) {
   return readings[side].points.findLast(p => p.step <= step)
 }
 
-function scorePanel({ key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed, observedTokens, canFollow, canReplay }) {
+// Each chapter describes a measured event on the recorded prompt. The
+// onset is announced only once three successive tests have confirmed it.
+export function copyChapter(m){
+  if(!m || m.hidden || m.key!=='copy')return null
+  const {frames,index,config,score,trail,readings,vocab}=m
+  const {step}=frames[index]
+  const fork=config.warmup, split=score.first==null?null:fork+score.first
+  const hit=trail.B.findIndex(([id],n)=>n>fork&&id===trail.target)
+  const onset=readings.B.onset
+  const answer=s=>token(vocab[trail[s][step][0]])
+  const goal=token(vocab[trail.target])
+  const chapter=(heading,message,hold=0)=>({heading,message,hold})
+  if(!step)return chapter('A random guess','Watch the chance of '+goal+' as the model practices other loops.',560)
+  if(step<fork)return chapter('One model is practicing','At '+fork+', we copy the model and change one learning rate.')
+  if(step===fork)return chapter('One model becomes two','The weights and memory are identical. B now takes larger steps.',1250)
+  if(step===split)return chapter('The first disagreement',
+    'A picks '+answer('A')+'. B picks '+answer('B')+'. '+([answer('A'),answer('B')].includes(goal)?
+      'The target is '+goal+'.':'Neither gets '+goal+' yet.'),1750)
+  if(step===hit)return chapter('B gets it right once','One correct '+goal+' is a start. Watch the score on 32 new loops.',1750)
+  if(step===onset?.confirmed)return chapter('Copying holds up',
+    'Since '+onset.step+', B has passed three checks in a row with at least 24 of 32 new loops correct.',1600)
+  if(step>onset?.confirmed)return chapter('A pattern worth testing','Try muting an attention head when the run ends.')
+  if(step>hit&&hit>=0)return chapter('Can it copy new loops?',
+    'Each square is another loop. A filled square means the next letter was right.')
+  return chapter('Two rates, the same examples','Watch for the first time the two branches choose different letters.')
+}
+
+function scorePanel({ movie, key, config, step, readings, lens, score, guess, end, busy, film, vocab, a, b, edited, elapsed, observedTokens, canFollow, canReplay }) {
   const shared = step <= config.warmup
   const line = scenarios[key]
   const chosen = lens.side
   const selected = scoreAt(readings,chosen,step)
   const ready = !film && !busy && score?.done
   const verdict = score?.winner === 'tie' ? 'Both branches tied' : 'Branch '+score?.winner+(key==='copy' ? ' learned faster' : ' kept the old code better')
-  const heading = ready && step===end ? verdict : shared ? (step ? 'Training together' : 'Random weights') : 'Two training paths'
+  const beat=copyChapter(movie)
+  const heading = beat?.heading ?? (ready && step===end ? verdict : shared ? (step ? 'Training together' : 'Random weights') : 'Two training paths')
   return `<section class="score-panel">
     <div class="spread result-row"><h2>${heading}</h2>
       ${guess?'<span class="small">You picked '+esc(guess)+'</span>':busy?'<span class="small rate-now">'+(elapsed>0 && observedTokens ? num(Math.round(observedTokens*1000/elapsed))+' tokens/s · ':'')+seconds(elapsed)+'</span>':''}</div>
-    <p>${ready && step===end ? (key==='copy'?'Mean held-out loss':'Mean old-code loss')+' · A '+fmt(score.meanA)+' / B '+fmt(score.meanB)+'. Lower wins.' :
-      shared ? 'Both branches share the first '+config.warmup+' updates.' : line.judge}</p>
+    <p>${beat?.message ?? (ready && step===end ? (key==='copy'?'Mean held-out loss':'Mean old-code loss')+' · A '+fmt(score.meanA)+' / B '+fmt(score.meanB)+'. Lower wins.' :
+      shared ? 'Both branches share the first '+config.warmup+' updates.' : line.judge)}</p>
     <div class="scores">
       <div class="score-label"><span>${key==='copy'?'Branch · rate':'Branch'}</span><span>${edited?'Before':'Pick'}</span><span>${readings.label}</span><span>${readings.other}</span></div>
       ${tracks.map((s,j)=>{
@@ -404,7 +432,7 @@ function reel({ movie, config, trail, vocab, step, end, playing, readings, score
       ${timeline}
       <span class="timeline-fill" aria-hidden="true" style="width:${step * 100 / Math.max(1, max)}%"></span>
       <input type="range" id="${film ? 'film-scrub' : 'scrub'}" aria-label="Training step" aria-valuetext="${showTrail||hidden?stepLabel(trail,vocab,step,config.warmup):'Step '+step+(hidden?', shared model':'')}" min="0" max="${limit}"
-        step="${film ? readings.interval : 1}" value="${step}" style="width:${limit * 100 / Math.max(1, max)}%" ${busy ? 'disabled' : ''}>
+        step="${film && (hidden||movie.key!=='copy') ? readings.interval : 1}" value="${step}" style="width:${limit * 100 / Math.max(1, max)}%" ${busy ? 'disabled' : ''}>
       <span class="tick-left">0 <span>· Random weights</span></span><span class="tick-right">${hidden ? 'Fork · ' : ''}${max}</span>
     </div>
     ${headTest?headTest.readout:byPrompt?recentPicks(trail,vocab,step,config.warmup,choose):''}
@@ -443,7 +471,7 @@ export function filmView(movie, lens, field) {
   const before = lens.side==='B' && b ? b : a
   const panel = hidden ? wager(key,config) : scorePanel(args)
   const loading=waiting?`<div class="movie-wait" role="status"><progress aria-label="Opening weights"></progress>Opening ${movie.stopStep!=null?'step '+movie.stopStep:'the full checkpoint'} on this device…</div>`:''
-  return loading+(hidden?'':quickTime({step,end,finish:end,playing:running,film:true,interval:readings.interval}))+`<div class="deck ${hidden?'opening':'watching'}">
+  return loading+(hidden?'':quickTime({step,end,finish:end,playing:running,film:true,interval:key==='copy'?1:readings.interval}))+`<div class="deck ${hidden?'opening':'watching'}">
     ${signal({ ...args, spec: config.spec, prompt: config.prompt, before, shared: !b, lens:{...lens,playing:running},
       target:expectedFor(key,config.prompt),panel })}
   </div>${!hidden?liveStats(before,vocab,step):''}${reel(args)}${metadata(movie,true)}`

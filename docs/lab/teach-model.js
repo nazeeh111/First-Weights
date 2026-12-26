@@ -231,7 +231,7 @@ export function mountStudio(root,notice){
     leaveFiles=()=>{unmount();panel.remove()}
   }
   function share(){
-    requireThat(model.shared,'Links can only use the built-in lesson.')
+    requireThat(model.linkable,'Links can only use the built-in lesson.')
     const url=publicBase()+studioHash(model.config,model.view,model.omit)
     const panel=find('#v-share')
     panel.innerHTML=`<label>Replay this public lesson at step ${model.view.pass}

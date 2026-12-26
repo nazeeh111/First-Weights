@@ -25,7 +25,7 @@ import { example } from './example.js'
 import { limits, requireThat, corpus } from '../engine/data.js'
 import { stored, download } from './storage.js'
 import { $, esc, button, iconButton, icon, select, field, number, kb, num, pct, fmt, token } from './ui.js'
-import { lens as makeLens, guided, playbackBar, stageBody, customStage, isFeature } from './stage.js'
+import { lens as makeLens, copyChapter, guided, playbackBar, stageBody, customStage, isFeature } from './stage.js'
 import { freshMovie, filmLayout, stepMovie, stepFrame, nudge, route, publicBase, shareForm, interventionFor, arcsHelp, design } from './guided.js'
 import { mathRows } from './softmax.js'
 import { findings, findingsView } from './findings.js'
@@ -461,15 +461,24 @@ function toggleMovie() {
   if (movie.frames[movie.index].step >= limit) movie.index = 0
   movie.running = true
   paintMovie()
-  playTimer = setInterval(() => {
-    if (!movie || !movie.running) return clearInterval(playTimer)
+  const current=movie
+  function advance(){
+    if(movie!==current||!movie.running)return
     const first = movie.score?.first
     const split = first == null ? null : movie.config.warmup+first
     if (!movie.hidden && pace.stop && split != null && movie.frames[movie.index].step < split &&
       movie.frames[movie.index+1]?.step >= split) return finishMovie(split)
-    if (!nudge(movie, finishMovie)) clearInterval(playTimer)
+    if(!nudge(movie, finishMovie))return
     paintMovie()
-  }, (movie.hidden ? 340 : 225) / pace.speed)
+    schedule()
+  }
+  function schedule(){
+    const beat=copyChapter(current)
+    if(beat?.hold)$('#checkpoint-status').textContent='Step '+current.frames[current.index].step+'. '+beat.heading+'. '+beat.message
+    const delay=beat?.hold || (current.hidden ? 340 : 225)
+    playTimer=setTimeout(advance,delay/pace.speed)
+  }
+  schedule()
 }
 
 function lesson(key) {
@@ -793,7 +802,7 @@ function go(index, scrub = false) {
   read()
 }
 function stopPlayback() {
-  clearInterval(playTimer)
+  clearTimeout(playTimer)
   if (movie) movie.running = false
   clearInterval(playback)
   playing = false
@@ -1195,7 +1204,8 @@ function applyEdit(edit) {
 function quickStep(delta) {
   stopPlayback()
   if(movie) {
-    movie.index=Math.min(movie.frames.length-1,Math.max(0,movie.index+delta))
+    const end=movie.hidden?movie.frames.findLastIndex(row=>row.step<=movie.config.warmup):movie.frames.length-1
+    movie.index=Math.min(end,Math.max(0,movie.index+delta))
     paintMovie()
   } else go(pos+delta)
 }
@@ -1644,6 +1654,12 @@ dialog.addEventListener('cancel', event => {
 })
 document.addEventListener('keydown', event => {
   if(event.defaultPrevented||toolbarMove(event))return
+  if(movie&&!movie.waiting&&['quick-scrub','film-scrub'].includes(event.target.id)&&
+    !event.altKey&&!event.ctrlKey&&!event.metaKey&&['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(event.key)){
+    event.preventDefault()
+    quickStep(['ArrowLeft','ArrowDown'].includes(event.key)?-1:1)
+    return
+  }
   if (event.altKey || event.metaKey || event.ctrlKey || !['ArrowLeft','ArrowRight',' '].includes(event.key) ||
       event.target.closest('input,button,textarea,select,dialog,summary,a,[contenteditable]') || dialog.open || page !== 'lab' || busy || selecting) return
   if(event.key===' '){
@@ -1658,10 +1674,7 @@ document.addEventListener('keydown', event => {
   const dir = event.key === 'ArrowRight' ? 1 : -1
   if (movie && !movie.waiting) {
     event.preventDefault()
-    stopPlayback()
-    const last = movie.hidden ? movie.config.warmup : movie.frames.at(-1).step
-    stepFrame(movie, Math.min(last, movie.frames[movie.index].step + dir * movie.readings.interval))
-    paintMovie()
+    quickStep(dir)
   } else if (!hidden && data && !loading) {
     event.preventDefault()
     stopPlayback()

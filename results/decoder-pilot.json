@@ -1,0 +1,301 @@
+{
+  "commit": "4a8e09429eb3ada20550a9f60af0f74c2a27b0f2",
+  "run": "https://github.com/nazeeh111/First-Weights/actions/runs/51911472012",
+  "job": "https://github.com/nazeeh111/First-Weights/actions/runs/51911472012/job/160497531053",
+  "version": "2.10.0+cpu 4.57.6 0.18.1",
+  "lesson": "8584df245515ad2eb2f8fd25bea875d54c6380f028008c06983bec295b41c9b3",
+  "entries": {
+    "compact": {
+      "proof": {
+        "parameters": 134515008,
+        "depth": 30,
+        "groups": 3,
+        "prompts": 8,
+        "nodes": 32,
+        "work": 3625003008,
+        "encodings": 20,
+        "hiddenError": 0.00001576542854309082,
+        "logitError": 0.000011444091796875,
+        "probabilityError": 0.000001770260597500073,
+        "unchanged": 8,
+        "winners": 1040,
+        "total": 1040,
+        "seconds": 5.219450285,
+        "cpuSeconds": 5.988072,
+        "trainingSeconds": 0.04952432099999987,
+        "selected": {
+          "rate": 0.05,
+          "probability": 0.000001770260597500073,
+          "peak": 34,
+          "first": null,
+          "winners": 1040,
+          "total": 1040,
+          "trace": [
+            [
+              0,
+              3.004849840615442e-7,
+              0,
+              0
+            ],
+            [
+              12,
+              2.996334676486079e-7,
+              0,
+              0
+            ],
+            [
+              32,
+              0.0000014657466609890868,
+              1,
+              1
+            ],
+            [
+              48,
+              0.0000013428180470898,
+              0,
+              1
+            ],
+            [
+              64,
+              0.0000016592175848262336,
+              0,
+              0
+            ]
+          ]
+        },
+        "modelIdentity": "f29c73cd1e9b59da2a63bcae65b4a6fa0bedb344d299dcda22d27c24bd0a0bcf",
+        "weightsHash": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+        "node": "v24.24.0"
+      },
+      "sensitivity": {
+        "rate": 0.3,
+        "probability": 0.5472122774291763,
+        "peak": 40,
+        "first": {
+          "step": 29,
+          "side": "A",
+          "i": 0,
+          "delta": 0.008290703711698266
+        },
+        "winners": 983,
+        "total": 1040,
+        "trace": [
+          [
+            0,
+            3.004849840615442e-7,
+            0,
+            0
+          ],
+          [
+            12,
+            0.000003935612604588634,
+            0,
+            1
+          ],
+          [
+            32,
+            0.056821865141389205,
+            1,
+            1
+          ],
+          [
+            48,
+            0.36078797268675206,
+            1,
+            2
+          ],
+          [
+            64,
+            0.1752001988767108,
+            2,
+            2
+          ]
+        ]
+      },
+      "browser": {
+        "name": "compact",
+        "parameters": 134515008,
+        "chrome": "159.0.8154.58",
+        "standalone": true,
+        "totalToReadyMs": 7277.4499909999995,
+        "measureMs": 6344.854905999999,
+        "trainAndPaintMs": 69.65895300000011,
+        "layerSample": -31.27532196044922,
+        "matchedRestoration": true,
+        "artifacts": [
+          {
+            "side": "B",
+            "bytes": 1593005
+          },
+          {
+            "side": "A",
+            "bytes": 1593005
+          }
+        ],
+        "throughChecksMs": 8483.548053
+      },
+      "exported": {
+        "name": "compact",
+        "parameters": 134515008,
+        "A": {
+          "maxLogitError": 0.000015886915029739157,
+          "maxProbabilityError": 9.94646340068961e-7,
+          "winners": 8,
+          "total": 8
+        },
+        "B": {
+          "maxLogitError": 0.0000152587890625,
+          "maxProbabilityError": 0.0000012694818390945883,
+          "winners": 8,
+          "total": 8
+        }
+      }
+    },
+    "pretrained": {
+      "proof": {
+        "parameters": 1711376384,
+        "depth": 24,
+        "groups": 32,
+        "prompts": 8,
+        "nodes": 32,
+        "work": 52348125184,
+        "encodings": 20,
+        "hiddenError": 0.0000247955322265625,
+        "logitError": 0.00000762939453125,
+        "probabilityError": 0.000001303286706222373,
+        "unchanged": 8,
+        "winners": 1040,
+        "total": 1040,
+        "seconds": 67.792023692,
+        "cpuSeconds": 73.334547,
+        "trainingSeconds": 0.058769564999995055,
+        "selected": {
+          "rate": 0.05,
+          "probability": 0.000001303286706222373,
+          "peak": 28,
+          "first": null,
+          "winners": 1040,
+          "total": 1040,
+          "trace": [
+            [
+              0,
+              6.159780421843841e-7,
+              0,
+              0
+            ],
+            [
+              12,
+              6.11300677050286e-7,
+              0,
+              0
+            ],
+            [
+              32,
+              8.879230083413958e-7,
+              1,
+              1
+            ],
+            [
+              48,
+              9.212793070645375e-7,
+              2,
+              2
+            ],
+            [
+              64,
+              9.098398770501781e-7,
+              2,
+              2
+            ]
+          ]
+        },
+        "modelIdentity": "d69bdb09d8b50cd8c17f40a177585857872e986050d2949d708536924af7445e",
+        "weightsHash": "1193528982f4ac0c0b707ce36fd7dc03a0ef6f3e1a432deb886dce2e90c300c0",
+        "node": "v24.24.0"
+      },
+      "sensitivity": {
+        "rate": 0.3,
+        "probability": 0.9425979080206373,
+        "peak": 34,
+        "first": {
+          "step": 24,
+          "side": "A",
+          "i": 0,
+          "delta": 0.005558564579568381
+        },
+        "winners": 893,
+        "total": 1040,
+        "trace": [
+          [
+            0,
+            6.159780421843841e-7,
+            0,
+            0
+          ],
+          [
+            12,
+            0.00000316363166880107,
+            1,
+            1
+          ],
+          [
+            32,
+            0.4851867280291068,
+            1,
+            2
+          ],
+          [
+            48,
+            0.549464243935876,
+            1,
+            2
+          ],
+          [
+            64,
+            0.5545081172262486,
+            1,
+            2
+          ]
+        ]
+      },
+      "browser": {
+        "name": "pretrained",
+        "parameters": 1711376384,
+        "chrome": "159.0.8154.58",
+        "standalone": true,
+        "totalToReadyMs": 71573.209063,
+        "measureMs": 70931.044401,
+        "trainAndPaintMs": 62.061272999999346,
+        "layerSample": 6.799072265625,
+        "matchedRestoration": true,
+        "artifacts": [
+          {
+            "side": "B",
+            "bytes": 1640109
+          },
+          {
+            "side": "A",
+            "bytes": 1640109
+          }
+        ],
+        "throughChecksMs": 72767.191111
+      },
+      "exported": {
+        "name": "pretrained",
+        "parameters": 1711376384,
+        "A": {
+          "maxLogitError": 0.00000770828351903674,
+          "maxProbabilityError": 9.326549523791527e-7,
+          "winners": 8,
+          "total": 8
+        },
+        "B": {
+          "maxLogitError": 0.000008002279866303752,
+          "maxProbabilityError": 4.5455691455309477e-7,
+          "winners": 8,
+          "total": 8
+        }
+      }
+    }
+  }
+}

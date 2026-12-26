@@ -1,8 +1,8 @@
 import { extraQuestions } from './verification-set.js'
-import { ReadoutRun,openLesson,saveLesson,verifyPublic } from '../engine/readout-run.js'
+import { ReadoutRun,openLesson,saveLesson,verifyPublic,matchesVela } from '../engine/readout-run.js'
 import { requireThat } from '../engine/data.js'
 
-let lesson,shared=false
+let lesson,shared=false,linkable=false
 async function request(type,options){
   if(['public','open','configure'].includes(type)){
     let run,view
@@ -17,12 +17,15 @@ async function request(type,options){
       view=run.view(options.view)
     }
     lesson=run
-    if(type!=='configure')shared=type==='public'
+    if(type!=='configure'){
+      linkable=type==='public'
+      shared=linkable||await matchesVela(run.pack)
+    }
     const {pack,indices,config,omit,A,B,trajectory}=run
     // The view needs prompts and scores only. Keep the vectors and weights
     // on the worker for the lifetime of the lesson.
     const rows=pack.rows.map(({prompt,length,subject,role,scores,top,other})=>({prompt,length,subject,role,scores,top,other}))
-    return {shared,pack:{name:pack.name,model:pack.model,subjects:pack.subjects,labels:pack.labels,rows},
+    return {shared,linkable,pack:{name:pack.name,model:pack.model,subjects:pack.subjects,labels:pack.labels,rows},
       indices,config,omit,trajectory,view,scales:{A:A.scale,B:B.scale},guards:B.basis}
   }
   requireThat(lesson,'Open a lesson before training.')

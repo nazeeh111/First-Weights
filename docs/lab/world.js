@@ -73,7 +73,7 @@ function tools(m){
     ${action('open','Open','import','secondary','title="Open a lesson or local measurements"')}
     <input type="file" id="v-file" accept=".json,application/json" hidden>
     ${action('save','Save','save','secondary','title="Download a resumable lesson"')}
-    ${m.shared?action('share','Share','share','secondary'):''}
+    ${m.linkable?action('share','Share','share','secondary'):''}
     ${action('download','Export adapter','export','secondary')}
     </div>`
 }
@@ -163,7 +163,7 @@ export function designStudio(m){
       <div>${readoutStory(m)}</div>
       <div><h2>Take it further</h2>
       <p>Save a file to reopen both branches at this step. Export the selected adapter to try it with your local model in PEFT. Keep it separate from tied input embeddings.</p>
-      <p>${shared?'Change a color to restart both copies. Share a link to this exact lesson.':'This local file can contain private prompts. Share links are disabled.'} All updates run here.</p>
+      <p>${m.linkable?'Change a color to restart both copies. Share a link to this exact lesson.':'Sharing is disabled for local imports. Use Save for a portable lesson.'} All updates run here.</p>
       <div class="actions">${action('own','Use your own model','import','secondary')}
         ${!shared?action('public','Back to Vela','undo'):''}
         <button type="button" data-action="lora" class="link">Train attention layers ${icon('arrow')}</button>

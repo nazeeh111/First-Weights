@@ -59,7 +59,10 @@ for (const name of names) {
     measurePrediction(exp)
     const step = exp.pair ? lastState(exp.pair.B).step : lastState(exp.stem).step
     const interval = name === 'copy' ? 16 : name === 'sky' ? 4 : 8
-    if (step % interval === 0 || exp.done) {
+    // The public copying run changes its answer between samples. Preserve
+    // the two decision boundaries at single-update resolution in playback.
+    const boundary = name === 'copy' && [136,137,145,146,147].includes(step)
+    if (step % interval === 0 || exp.done || boundary) {
       frames.push(currentFrame(exp,previous))
     }
   }

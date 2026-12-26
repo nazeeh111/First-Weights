@@ -17,7 +17,14 @@
 .opening-title:has(+ #movie .watching) { display:block }
 .read-out .wager-bottom button.primary { min-height:39px; padding:8px 16px; color:#102018; font-weight:650 }
 .read-out .wager-bottom button.link { color:var(--body) }
-.read-out .wager-bottom { gap:10px; align-items:center }
+.read-out .wager-bottom { gap:10px; align-items:center; margin:0 0 16px }
+.read-out .wager-panel .guess-options { margin-bottom:0 }
+.opening-title:has(+ #movie .opening) .stage-intro p { font-size:15px }
+@media(max-width:820px) {
+  .read-out .wager-panel .wager-bottom { margin:0 0 10px }
+  .opening-title:has(+ #movie .opening) .stage-intro p { font-size:14px }
+  .read-out .wager-panel #wager-rule { font-size:13px; line-height:1.35 }
+}
 
 /* Vela. Matching palettes use a fixed, pixel-aligned drawing surface. */
 .vela { --gap:clamp(13px,1.55vw,24px); --sheet:#101419; --line:#2b343d; padding:5px 0 60px }

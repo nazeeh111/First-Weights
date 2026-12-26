@@ -768,7 +768,7 @@ async function worldWalk(){
   await until(()=>value()===14,'custom 1.7B lesson')
   await press('previous')
   await until(()=>value()===64&&!s('share'),'return to private lesson')
-  check(!find('#v-now')&&!find('#v-address'),'custom imports do not inherit public artwork or links')
+  check(find('#v-now')&&!find('#v-address'),'verified Vela import recovers its artwork without opening sharing')
   await press('own')
   const tool=k=>find('[data-decoder="'+k+'"]')
   await until(()=>find('#decoder-form'),'open local checkpoint panel')
@@ -807,9 +807,10 @@ async function worldWalk(){
   check(find('#v-config [name=rate]').value==='0.05'&&!s('share'),'smaller rate and no link for private lesson')
   await press('end')
   await until(()=>value()===64,'local dual training after forward pass')
-  check(!frame.contentWindow.location.href.includes('cat'),'model prompt stays out of the address')
+  check(!frame.contentWindow.location.href.includes('cat')&&!find('#v-now')&&!s('share'),
+    'local prompts never appear in the URL or public illustration')
   await press('previous')
-  await until(()=>!find('#v-now')&&value()===64&&find('h1').textContent==='Vela','retained earlier local lesson')
+  await until(()=>find('#v-now')&&value()===64&&!s('share'),'retained earlier local lesson')
   frame.style.width='1280px'
 }
 

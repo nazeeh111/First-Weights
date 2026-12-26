@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 import { stories } from '../docs/runs/frames.js'
 import { recipe } from '../docs/lab/lessons.js'
-import { filmView, lens, movieFor, stageBody } from '../docs/lab/stage.js'
+import { filmView, copyChapter, lens, movieFor, stageBody } from '../docs/lab/stage.js'
 import { route, permalink, interventionFor } from '../docs/lab/guided.js'
 import { inspector, viewer, header } from '../docs/lab/view.js'
 import { inspect } from '../docs/lab/instrument.js'
@@ -34,6 +34,27 @@ test('opening conceals the outcome and renders all measured public frames', () =
       assert.ok(html.includes('id="step">' + frame.step + '<'))
     }
   }
+})
+
+test('Guided playback includes the real boundaries and waits for confirmation',()=>{
+  const m=movieFor('copy')
+  assert.equal(copyChapter(m),null)
+  m.hidden=false
+  function chapter(n){
+    m.index=m.frames.findIndex(f=>f.step===n)
+    assert.ok(m.index>=0,'Missing sample '+n)
+    const frame=m.frames[m.index]
+    for(const [side,record] of [['A',frame.a],['B',frame.b??frame.a]]){
+      assert.deepEqual([record.top,record.probs[m.trail.target]],m.trail[side][n])
+    }
+    return copyChapter(m)
+  }
+  assert.notEqual(chapter(136).heading,'The first disagreement')
+  assert.match(chapter(137).message,/A picks B\. B picks H/)
+  assert.ok(chapter(145).hold===0&&chapter(146).hold>0)
+  assert.notEqual(chapter(432).heading,'Copying holds up')
+  assert.match(chapter(464).message,/Since 432/)
+  assert.equal(m.trail.B.findIndex(([k],step)=>step>m.config.warmup&&k===m.trail.target),146)
 })
 
 test('public links have bounded coordinates and cannot contain user text', () => {

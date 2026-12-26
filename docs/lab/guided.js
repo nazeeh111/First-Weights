@@ -105,6 +105,7 @@ export function stepMovie(m, lens, field, scrub = false) {
     }
     drawMaps(box)
     const input = box.querySelector('#film-scrub')
+    input.value=m.frames[m.index].step
     input.setAttribute('aria-valuetext',template.content.querySelector('#film-scrub').getAttribute('aria-valuetext'))
   }
 }

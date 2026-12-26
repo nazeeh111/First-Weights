@@ -178,11 +178,13 @@ test('Public link parser has a bounded, numeric-only grammar',()=>{
   }
 })
 
-import {verifyPublic,lessonSteps} from '../docs/engine/readout-run.js'
+import {verifyPublic,lessonSteps,matchesVela} from '../docs/engine/readout-run.js'
 
 test('The pinned 1.7B fixture reveals an exact-prompt win and a transfer failure',async()=>{
   const raw=readFileSync('docs/runs/vela.json','utf8')
   const pack=await verifyPublic(raw)
+  assert.equal(await matchesVela(pack),true)
+  assert.equal(await matchesVela({...pack,name:'My lesson'}),false)
   const run=new ReadoutRun(pack)
   assert.equal(pack.model.parameters,1711376384)
   assert.equal(pack.model.vocab,49152)
