@@ -1,0 +1,195 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdir,mkdtemp,writeFile,readFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { prepareDataset,parseDataset,datasetJSONL,scoreLabels,csvCell } from '../docs/engine/text-data.js'
+import { textRuntime } from '../docs/engine/text-runtime.js'
+import { TextTrainer,supervisedBatch,classifierOrder } from '../docs/engine/text-trainer.js'
+import { openProject,saveProject } from '../docs/engine/text-project.js'
+import { readModel,writeModel,metricsTable,moduleFile,standaloneClassifier,predictedCSV } from '../docs/engine/text-export.js'
+import { classifyCLI } from '../scripts/classify.mjs'
+import { workspace } from '../docs/engine/cpu.js'
+import { sha256 } from '../docs/engine/archive.js'
+import { ignoredLabel } from '../docs/engine/data.js'
+
+const settings={width:8,heads:2,context:12,layers:1,batch:3,epochs:4,rate:.015}
+const example=[
+  ['quiet night','late'],['late tonight','late'],['moon and stars','late'],['night sky','late'],['my quiet room','late'],
+  ['bright morning','early'],['new day','early'],['morning sunrise','early'],['up early','early'],['today at dawn','early'],
+  ['sunrise today','early','validation'],['at night','late','validation'],
+  ['test only word midnight','late','test'],['clear sky at sunrise','early','test']
+].map(([text,label,split='train'])=>({text,label,split}))
+const tiny=()=>new TextTrainer(example,settings)
+const finish=async run=>{while(!run.done)await run.advance();return run}
+
+test('spreadsheets, TSV, JSONL, duplicate and holdout handling',()=>{
+  const text='\uFEFFlabel,text\r\n"A","Test, ""yes"""\r\nB,"One\ntwo"\r\nA,Lunch\r\nB,Evening'
+  const data=prepareDataset(text)
+  assert.equal(data.rows[0].text,'Test, "yes"')
+  assert.equal(data.rows[1].text,'One\ntwo')
+  assert.equal(data.auto,true)
+  assert.deepEqual(prepareDataset(datasetJSONL(data.rows)).sets,data.sets)
+  assert.deepEqual(prepareDataset('text\tlabel\na\tX\nb\tX\nc\tY\nd\tY').labels,['X','Y'])
+  assert.equal(prepareDataset([...example,example[1]]).duplicates,1)
+  assert.throws(()=>prepareDataset([...example,{...example[1],text:'  LaTe   tonight ',split:'test'}]),/overlap/)
+  assert.throws(()=>prepareDataset([...example,{...example[1],label:'early'}]),/conflicts/)
+  assert.throws(()=>parseDataset('label,text\na,"broken'),/quotation/)
+  assert.throws(()=>prepareDataset(example.map(x=>({...x,split:'train'}))),/validation/)
+  assert.throws(()=>prepareDataset([{},{},{},{}]),/Example 1/)
+  assert.throws(()=>prepareDataset('a,b\none,2'),/column names/)
+  assert.equal(csvCell('=1+1'),'"\'=1+1"')
+  assert.match(predictedCSV([{text:'+cmd',label:'=x',score:.8,review:false,reason:''}]),/"'\+cmd","'=x"/)
+  assert.equal(scoreLabels([0,0,1,1],[0,0,1,0],2).accuracy,.75)
+  assert.deepEqual(classifierOrder(4,471,1).sort(),[0,1,2,3])
+})
+
+test('one class loss per row and exact final-query gradient including a short batch',()=>{
+  const t=tiny(), {spec}=t.recipe
+  const batch=supervisedBatch(t.examples().slice(0,2),spec)
+  assert.equal(batch.y.filter(v=>v!==ignoredLabel).length,2)
+  const reference=workspace(t.plan,Float64Array)
+  const w=Float64Array.from(t.state.w)
+  const exact=reference(w,batch.x,batch.y,true).gradient.slice()
+  for(const tensor of t.plan.weights.tensors){
+    let at=tensor.start
+    for(let j=at;j<tensor.start+tensor.size;j++)if(Math.abs(exact[j])>Math.abs(exact[at]))at=j
+    const h=1e-5
+    w[at]+=h
+    const up=reference(w,batch.x,batch.y).loss
+    w[at]-=2*h
+    const down=reference(w,batch.x,batch.y).loss
+    w[at]+=h
+    assert.ok(Math.abs((up-down)/(2*h)-exact[at])<1e-7,tensor.name)
+  }
+  const out=t.evaluate('validation')
+  for(const {row,top,score} of out.results){
+    const p=t.predict(example[row].text)
+    assert.equal(top,p.top)
+    assert.equal(score,p.score)
+  }
+})
+
+test('held-out messages, inspection and evaluation never enter training or sampler state',async()=>{
+  const t=tiny(), twin=new TextTrainer(example.map(row=>row.split==='train'?row:{...row,text:row.text+' qzqz'}),settings)
+  assert.deepEqual(t.recipe.lexicon,twin.recipe.lexicon)
+  assert.ok(t.rows[12].matched<t.rows[12].words)
+  while(!t.done){
+    t.predict('quiet morning',null,true)
+    t.evaluate('test')
+    await t.advance()
+    await twin.advance()
+    assert.deepEqual(t.order,twin.order)
+    assert.deepEqual(t.state,twin.state)
+  }
+  assert.throws(()=>t.fork(0,{kind:'omit',row:12}),/Only training/)
+  assert.throws(()=>t.fork(t.epoch,{kind:'rate',rate:.01}),/earlier/)
+})
+
+test('projects resume inside an epoch and fork with independent optimizer state and identical row order',async()=>{
+  const t=tiny()
+  for(let i=0;i<6;i++)await t.advance()
+  const paused=await saveProject(t)
+  const {run}=await openProject(paused)
+  assert.deepEqual(t.state,run.state)
+  while(!run.done){
+    await t.advance()
+    await run.advance()
+    assert.deepEqual(t.state,run.state)
+  }
+  assert.deepEqual(t.history,run.history)
+  const fork=run.fork(1,{kind:'omit',row:0})
+  const original=structuredClone(run.state)
+  const equal=run.fork(1,{kind:'rate',rate:settings.rate})
+  while(!fork.done){
+    assert.deepEqual(fork.order,equal.order)
+    await fork.advance()
+    await equal.advance()
+  }
+  assert.deepEqual(original,run.state)
+  assert.deepEqual(equal.state,original)
+  assert.notDeepEqual(fork.state.w,original.w)
+  assert.notEqual(fork.select(1).m.buffer,run.select(1).m.buffer)
+  const receipt=await saveProject(fork,run,{epoch:2,testUsed:true,threshold:.7})
+  const pair=await openProject(receipt)
+  assert.deepEqual(pair.control.state,run.state)
+  assert.deepEqual(pair.run.state,fork.state)
+  assert.deepEqual(pair.view,{epoch:2,testUsed:true,threshold:.7,algorithm:'transformer'})
+  const data=JSON.parse(receipt)
+  data.body.runs[0].states[0].w=''
+  await assert.rejects(openProject(JSON.stringify(data)),/checksum/)
+  data.digest=await sha256(JSON.stringify(data.body))
+  await assert.rejects(openProject(JSON.stringify(data)),/parameter count/)
+})
+
+test('WebGPU loss before a batch retries from the same state on CPU',async()=>{
+  const a=tiny(), b=tiny()
+  let calls=0
+  await a.enableGPU(async engine=>({close(){},gradient(w,x,y){
+    if(calls++)throw Error('Device lost')
+    return workspace(engine.plan)(w,x,y,true)
+  }}))
+  assert.equal(a.backend,'webgpu')
+  await a.advance()
+  await b.advance()
+  assert.equal(a.backend,'cpu')
+  assert.deepEqual(a.state,b.state)
+  assert.match(a.warning,/GPU stopped/)
+  assert.equal(await a.enableGPU(async()=>{throw Error()}),'cpu')
+})
+
+test('portable model and generated JS reproduce every label score for unseen messages',async()=>{
+  for(const config of [settings,{...settings,heads:3,width:12,layers:2}]){
+    const t=await finish(new TextTrainer(example,config))
+    for(const algorithm of ['transformer','bayes']){
+      const model=t.exportModel(t.best,.67,algorithm)
+      const serialized=await writeModel(model)
+      const app=await standaloneClassifier(model)
+      const module=moduleFile(model)
+      const api=await import('data:text/javascript;base64,'+Buffer.from(module).toString('base64'))
+      const deploy=await readModel(serialized)
+      for(const output of [app,module,serialized])assert.doesNotMatch(output,/my quiet room|test only word midnight/)
+      assert.match(app,/connect-src 'none'/)
+      for(const text of ['unknown unknown','today at night',...example.map(r=>r.text),'パーティー','early '.repeat(50)]){
+        const p=algorithm==='bayes'?t.predictBaseline(text):t.predict(text,t.best)
+        const other=deploy.predict(text)
+        assert.deepEqual(api.predict(text),other)
+        assert.deepEqual(other.probabilities,p.probabilities)
+        assert.equal(other.label,p.label)
+        assert.ok(Math.abs(other.probabilities.reduce((v,n)=>v+n,0)-1)<1e-12)
+      }
+      assert.ok(deploy.predict('xxxyyy').review)
+      assert.ok(deploy.predict('night '.repeat(40)).review)
+      assert.equal(deploy.predict('night zzzyyy zqwzz xzzz',0).reason,'Too few known words')
+      assert.equal(deploy.predict('night',1).review,true)
+      assert.throws(()=>textRuntime().open({...model,weights:model.weights.slice(1)}))
+      await assert.rejects(readModel(serialized.replace('"threshold":0.67','"threshold":0.04')),/checksum/)
+    }
+    assert.equal(metricsTable(t).trim().split('\n').length,t.history.length+1)
+  }
+})
+
+test('label strings stay data, including in the offline HTML and module',async()=>{
+  const t=await finish(new TextTrainer(example.map(o=>({...o,label:o.label==='late'?'</script><script>nan()':'early'})),settings))
+  const app=await standaloneClassifier(t.exportModel(t.best))
+  assert.equal((app.match(/<\/script>/g)??[]).length,1)
+  assert.equal(app.includes('</script><script>nan()'),false)
+  const raw=app.match(/<script>([\s\S]+)<\/script>/)[1]
+  const hash=Buffer.from(await sha256(raw),'hex').toString('base64')
+  assert.ok(app.includes("'sha256-"+hash+"'"))
+})
+
+test('CLI round trip with non-default architecture and local text, never overwriting an artifact',async()=>{
+  await mkdir('work',{recursive:true})
+  const key=randomUUID()
+  const dir=await mkdtemp('work/classify-'+key)
+  const src=dir+'/data.jsonl',project=dir+'/out.fwproject.json',model=dir+'/router.fwmodel.json'
+  await writeFile(src,datasetJSONL(example))
+  await writeFile(dir+'/questions.txt','early morning\npiano concerto')
+  const train=['train',src,'--width','8','--heads','2','--context','12','--epochs','2','--out',project]
+  const receipt=await classifyCLI(train)
+  assert.doesNotMatch(JSON.stringify(receipt),/night|morning|early|late/)
+  await assert.rejects(classifyCLI(train),/never replaced/)
+  await classifyCLI(['export',project,'--format','model','--out',model])
+  await classifyCLI(['predict',model,'--in',dir+'/questions.txt','--out',dir+'/scores.csv'])
+  assert.ok((await readFile(dir+'/scores.csv','utf8')).includes('No known words'))
+})

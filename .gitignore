@@ -39,3 +39,11 @@ adapter_config.json
 /text.txt
 /model/
 /experiment/
+# Text classifier projects, private messages and deployable model packages.
+*.fwproject.json
+*.fwmodel.json
+*.predict.mjs
+*-classifier.html
+predictions.csv
+*.examples.jsonl
+/clinc.json
