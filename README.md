@@ -2,7 +2,7 @@
 
 **Train a transformer in your browser. Rewind to the moment its answer changed. Try a different history.**
 
-[**Watch a transformer learn**](https://nazeeh111.github.io/First-Weights/) · [**Teach a 1.7B model**](https://nazeeh111.github.io/First-Weights/#studio) · [Printable workshop](docs/assets/workshop.pdf) · [Use it offline](https://github.com/nazeeh111/First-Weights/releases/latest) · [Run from a terminal](research/developer-lab.md)
+[**Watch a transformer learn**](https://nazeeh111.github.io/First-Weights/) · [**Teach a 1.7B model**](https://nazeeh111.github.io/First-Weights/#studio) · [Printable workshop](docs/assets/workshop.pdf) · [Build an offline copy](#run-and-verify) · [Run from a terminal](research/developer-lab.md)
 
 Can you teach a language model that the sky on Vela is pink without changing the sky on Earth? Choose four colors and press **Train both**. One adapter learns freely. The other protects four Earth questions. Every color on the right is a winning next word.
 
@@ -20,7 +20,7 @@ Can you teach a language model that the sky on Vela is pink without changing the
 | Train on my own prompts | **Teach 1.7B → Local model** · [Choose a checkpoint](native/STUDIO.md) | Run a compatible local 135M or 1.7B decoder in the browser. Inspect layer values, train adapters and export PEFT files. |
 | Change internal attention projections | [Configure LoRA](https://nazeeh111.github.io/First-Weights/#lora) · [Local Python trainer](native/README.md) | Train matched adapters on a private corpus with saved Adam states. Bring traces back into the browser. |
 
-No sign-in or API key. Public lessons need no model download. The large-model paths keep the base weights frozen. The illustrated landscape is a chart of text predictions. The [standalone HTML](https://github.com/nazeeh111/First-Weights/releases/latest) works without network connections.
+No sign-in or API key. Public lessons need no model download. The large-model paths keep the base weights frozen. The illustrated landscape is a chart of text predictions. A standalone HTML build works without network connections. Build it from source with the steps in [Run and verify](#run-and-verify). The [browser demo](https://nazeeh111.github.io/First-Weights/) needs no installation.
 
 ## Can protection survive a rephrasing?
 
@@ -166,7 +166,7 @@ Expect the original H to change to B, 1,161 replay checks with no mismatch and a
 
 ## Run and verify
 
-The [public site](https://nazeeh111.github.io/First-Weights/) needs no installation. For an offline copy, download the standalone HTML from the [release](https://github.com/nazeeh111/First-Weights/releases/latest) or build one from source. Node 22.14+ is sufficient for the lab and CPU checks. The browser lab needs no package installation. The optional native trainer has separate [Python dependencies](native/requirements.txt).
+The [public site](https://nazeeh111.github.io/First-Weights/) needs no installation. For an offline copy, build the standalone HTML from source. The latest GitHub release does not currently include that HTML file. Node 22.14+ is sufficient for the lab and CPU checks. The browser lab needs no package installation. The optional native trainer has separate [Python dependencies](native/requirements.txt).
 
 ```sh
 git clone --single-branch --branch main https://github.com/nazeeh111/First-Weights.git
