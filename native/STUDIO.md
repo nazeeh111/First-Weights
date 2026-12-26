@@ -15,6 +15,12 @@ The studio fits a low-rank edit to the last linear layer of a causal language mo
 
 The public lesson uses the exact measured final vectors and frozen token scores for [28 prompts](vela.json) from [SmolLM2-1.7B](https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B/tree/d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b). Its compressed readout is enough for real optimization. The vocabulary contains 49,152 tokens. Neither the original weights nor an inference service is involved in training the cached example.
 
+## Same lesson, two model sizes
+
+Open [Lunar badges](https://nazeeh111.github.io/First-Weights/#studio/lunar/135) or use **Compare model sizes**. These are the measured input vectors and scores from the local decoder on the public eight badge prompts. **Train both** always trains the free and protected adapters for the selected model. Switch between **135M** and **1.7B** to rerun the same lesson at your selected step. The first disagreement moves from step 11 to step 22 on the first question at the default settings. This comparison is descriptive. Model architecture, training history and other differences also change.
+
+The [offline Chrome test](../results/decoder.json) ran the same prompts from full local model files and reopened both exported adapters for each model. See [the file selection test](../scripts/model-file.mjs) and [PEFT comparison](browser_check.py) for the exact checks.
+
 ## Your own prompts in the browser
 
 Open **Teach 1.7B → Local model**. On a desktop, obtain **config.json**, **tokenizer.json** and **model.safetensors** from the same trusted revision. Check the model license and file size. The two tested base checkpoints are

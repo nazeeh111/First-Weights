@@ -151,7 +151,17 @@ async function testApplication(session){
   await tap('[data-studio="return"]')
   await tap('[data-studio="why"]')
   await wait('#v-delta','Where did the change')
-  const report = { studio:true, selection:true, decision:true, routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
+  phase = 'comparing the same badge lesson on two checkpoints'
+  await tap('#v-delta [data-studio="hide"]')
+  await tap('[data-studio="badge"]')
+  await wait('#v-progress','0 / 96')
+  await tap('[data-studio="end"]')
+  await wait('#v-progress','96 / 96')
+  await wait('[data-studio="split"]','11')
+  await tap('[data-size="1700"]')
+  await wait('[data-studio="split"]','22')
+  await wait('#v-channel-title','96')
+  const report = { studio:true, modelSwitch:true, selection:true, decision:true, routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
     openAndUndoMs:ready-started, liveMs:reproduced-ready }
   console.log('::notice::Offline file passed ' + JSON.stringify(report))
 }

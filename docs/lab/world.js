@@ -59,7 +59,7 @@ function readoutStory({pack,config,indices,scales,guards,shared,omit}){
   const active=config.rank*(width+pack.labels.length)
   const factorCount=config.rank*(width+vocab)
   return `<h2>What’s actually training?</h2>
-    <p>The browser trains two small LoRA adapters on the final word predictor of ${shared?'SmolLM2-1.7B':'your local model'}. The decoder’s ${num(parameters)} parameters stay frozen. Each prompt has a measured vector of ${num(width)} numbers and its original scores. A step uses all ${indices.teach.length} practice prompts${omit<0?'':' with one loss term set to zero'}.</p>
+    <p>The browser trains two small LoRA adapters on the final word predictor of ${shared?'SmolLM2-1.7B':esc(pack.model.name)}. The decoder’s ${num(parameters)} parameters stay frozen. Each prompt has a measured vector of ${num(width)} numbers and its original scores. A step uses all ${indices.teach.length} practice prompts${omit<0?'':' with one loss term set to zero'}.</p>
     <p>A and B get the same answers, optimizer and starting weights. B projects the inputs away from ${guards} independent directions measured on the protected prompts. Their scores should stay fixed up to rounding. Both branches rescale their own practice vectors. New control phrases test how far that protection extends.</p>
     <p>Each adapter has ${num(active)} adjustable entries across the hidden projection and ${pack.labels.length} output rows. The PEFT file stores ${num(factorCount)} entries including fixed zeros. Predictions compete with the entire vocabulary of ${num(vocab)} tokens. ${shared?'The picture represents words. Gray means a different token won.':''}</p>
     <details><summary>Equations and normalization</summary>
@@ -104,14 +104,15 @@ function controls(m){
 
 export function designStudio(m){
   const {shared,pack,omit,indices}=m
-  const title=shared?'Teach a 1.7B model':esc(pack.name)
+  const title=shared?'Teach a 1.7B model':m.badge?'Does a bigger model learn faster?':esc(pack.name)
   const target=shared?'Choose four colors for Vela. Can the model learn them without changing its answers about Earth?':
-    'Set one answer per subject. Compare what each adapter learns and which old predictions change.'
+    m.badge?'Give Moon and Sun a badge color. Switch model sizes at the same step, then test a new phrasing.':'Set one answer per subject. Compare what each adapter learns and which old predictions change.'
   return `<section class="vela ${shared?'v-public':'v-personal'}" style="--subjects:${pack.subjects.length}">
     <div class="v-intro">
       <div><h1>${title}</h1><p>${target}</p></div>
       ${tools(m)}
     </div>
+    ${m.badge?`<div class="v-choose-model"><strong>Frozen base</strong><div class="v-tabs" role="group" aria-label="Base model">${[135,1700].map(size=>tab('badge',size===135?'135M':'1.7B',size===m.badge,'data-size="'+size+'"')).join('')}</div><span>Same questions, settings and step. These checkpoints differ in architecture and pretraining too.</span></div>`:''}
     <div id="v-share" hidden></div>
     <aside id="v-warning" role="alert" hidden></aside>
     <div class="v-board">
@@ -143,7 +144,8 @@ export function designStudio(m){
     <div class="v-methods">
       <span title="Cached features, local CPU updates">${icon('cpu')}${sourceName(m)} · output adapter</span>
       <span>Frozen model · ${num(pack.rows.length)} cached prompts</span>
-      ${shared&&omit===-1?action('challenge','Test 32 fresh prompts','study'):''}${settings(m)}
+      ${shared&&omit===-1?action('challenge','Test 32 fresh prompts','study'):''}
+      ${shared?action('badge','Compare model sizes','lora','link','data-size="135"'):''}${settings(m)}
     </div>
     ${channelLayout(m)}
     <div id="v-inspect" class="v-inspect" tabindex="-1">
@@ -165,7 +167,7 @@ export function designStudio(m){
       <div>${readoutStory(m)}</div>
       <div><h2>Take it further</h2>
       <p>Save a file to reopen both branches at this step. Export the selected adapter to try it with your local model in PEFT. Keep it separate from tied input embeddings.</p>
-      <p>${m.linkable?'Change a color to restart both copies. Share a link to this exact lesson.':'Sharing is disabled for local imports. Use Save for a portable lesson.'} All updates run here.</p>
+      <p>${m.linkable?'Change a target to restart both copies. Share a link to this exact lesson.':'Sharing is disabled for local imports. Use Save for a portable lesson.'} All updates run here.</p>
       <div class="actions">${action('own','Use your own model','import','secondary')}
         ${!shared?action('public','Back to Vela','undo'):''}
         <button type="button" data-action="lora" class="link">Train attention layers ${icon('arrow')}</button>

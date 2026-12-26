@@ -109,7 +109,12 @@ export async function openLesson(text){
   return {run,view}
 }
 
-export async function verifyPublic(text){
+export async function verifyPublic(text,badge){
+  if(badge!=null){
+    requireThat((badge===135||badge===1700)&&bounded(text,packLimit)&&
+      await sha256(text.trimEnd()+'\n')==='ebe72a8ac1e63e1aa36500d501bb5c97f31aa2edc8e8bbd9d7529f9091906dde','Could not verify the badge measurements.')
+    return JSON.parse(text)[badge]
+  }
   requireThat(bounded(text,packLimit) && await sha256(text.trimEnd()+'\n')===publicFeatures,
     'Could not verify the built-in lesson. Refresh and try again.')
   return JSON.parse(text)
@@ -126,22 +131,26 @@ export async function matchesVela(pack){
 export function studioRoute(hash){
   if(hash==='#studio')return {}
   if(typeof hash!=='string'||hash.length>160)return null
-  const match=/^#studio\/1\/([0-8]{4})\/(\d{1,10})\/(\d{1,2})\/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)\/(\d{1,3})\/(\d{1,3})\/([AB])\/(\d{1,2})\/(-1|\d{1,2})$/.exec(hash)
+  const world=/^#studio\/lunar\/(135|1700)(?:\/|$)/.exec(hash)
+  const badge=world?Number(world[1]):null
+  if(world&&hash===world[0]&&!hash.endsWith('/'))return {badge}
+  const path=world?'#studio/1/'+hash.slice(world[0].length):hash
+  const match=/^#studio\/1\/([0-8]{2,4})\/(\d{1,10})\/(\d{1,2})\/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)\/(\d{1,3})\/(\d{1,3})\/([AB])\/(\d{1,2})\/(-1|\d{1,2})$/.exec(path)
   if(!match)return null
   const [targets,seed,rank,rate,momentum,steps,pass,side,id,omit]=match.slice(1)
   try {
-    const config=recipeFor({subjects:Array(4),labels:Array(9)},{targets:[...targets].map(Number),seed:+seed,
+    const config=recipeFor({subjects:Array(badge?2:4),labels:Array(badge?4:9)},{targets:[...targets].map(Number),seed:+seed,
       rank:+rank,rate:+rate,momentum:+momentum})
     integer(+steps,1,maxPasses,'End')
     integer(+pass,0,+steps,'Step')
-    integer(+id,0,27,'Prompt')
-    integer(+omit,-1,11,'Masked prompt')
-    return {config,view:{steps:+steps,pass:+pass,side,id:+id},omit:+omit}
+    integer(+id,0,badge?7:27,'Prompt')
+    integer(+omit,-1,badge?1:11,'Masked prompt')
+    return {...(badge?{badge}:{}),config,view:{steps:+steps,pass:+pass,side,id:+id},omit:+omit}
   } catch{return null}
 }
-export function studioHash(config,view,omit){
+export function studioHash(config,view,omit,badge){
   const {targets,seed,rank,rate,momentum}=config
-  const hash=['#studio',1,targets.join(''),seed,rank,rate,momentum,view.steps,view.pass,view.side,view.id,omit].join('/')
+  const hash=['#studio',badge?'lunar/'+badge:1,targets.join(''),seed,rank,rate,momentum,view.steps,view.pass,view.side,view.id,omit].join('/')
   requireThat(studioRoute(hash),'Use ordinary decimal settings to share a public lesson.')
   return hash
 }

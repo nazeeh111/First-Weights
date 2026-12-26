@@ -245,3 +245,32 @@ test('Channel sums and temporary mutes agree with directly deleting one dense ma
   const control=new ReadoutRun(pack)
   assert.deepEqual(run.train(21),control.train(21))
 })
+
+test('A model-size link holds the exact lesson, seed, branch and step fixed',async()=>{
+  const options={targets:[2,0],rate:.125,rank:8,momentum:.8,seed:42}
+  const view={side:'B',pass:23,steps:96,id:0}
+  const text=readFileSync('docs/runs/lunar.json','utf8')
+  const data=JSON.parse(readFileSync('results/lunar-features.json','utf8'))
+  for(const size of [135,1700]){
+    const link=studioHash(options,view,-1,size)
+    assert.deepEqual(studioRoute(link),{badge:size,config:options,view,omit:-1})
+    assert.deepEqual(studioRoute('#studio/lunar/'+size),{badge:size})
+    assert.equal(studioRoute(link.replace('/B/0/','/B/9/')),null)
+    assert.equal(studioRoute(link.replace('/20/','/24/')),null)
+    const pack=await verifyPublic(text,size)
+    const measured=data[size===135?'compact':'pretrained'].measured
+    assert.deepEqual(pack.rows,measured.rows)
+    assert.equal(pack.model.identity,measured.model.identity)
+    const run=new ReadoutRun(pack)
+    assert.deepEqual(run.config,options)
+    assert.equal(run.view().steps,96)
+    const {A,B}=run.train(96)
+    assert.equal(A.metrics.teach.hits,2)
+    assert.equal(B.metrics.teach.hits,2)
+    const step=run.trajectory.find(t=>t.A.answers[0].top!==t.B.answers[0].top).pass
+    assert.equal(step,size===135?11:22)
+  }
+  await assert.rejects(()=>verifyPublic(text,420))
+  await assert.rejects(()=>verifyPublic(text.replace('Moon','Fake'),135))
+  assert.equal(studioRoute('#studio/lunar/1355'),null)
+})

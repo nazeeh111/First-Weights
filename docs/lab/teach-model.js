@@ -99,7 +99,8 @@ export function mountStudio(root,notice){
   }
 
   function clearLink(){
-    if(location.protocol!=='file:'&&location.hash!==special)window.history.replaceState(null,'',special)
+    const path=model?.badge?'#studio/lunar/'+model.badge:special
+    if(location.protocol!=='file:'&&location.hash!==path)window.history.replaceState(null,'',path)
   }
 
   async function load(input,keepPrior=false){
@@ -110,14 +111,14 @@ export function mountStudio(root,notice){
     })
     try{
       if(!input.source){
-        const response=await asset('./runs/vela.json',{signal})
+        const response=await asset(input.badge?'./runs/lunar.json':'./runs/vela.json',{signal})
         requireThat(response.ok,'The built-in measurements could not be read.')
         const text=await response.text()
         requireThat(text.length<=lessonLimit,'The built-in measurements are too large.')
-        input={...input,source:{type:'public',text}}
+        input={...input,source:{type:'public',text,badge:input.badge}}
       }
       const {type,text}=input.source
-      const init=await send(type,{text,config:input.config,view:input.view,omit:input.omit},client)
+      const init=await send(type,{text,badge:input.source.badge,config:input.config,view:input.view,omit:input.omit},client)
       const updated=type==='open'&&input.config?
         await send('configure',{config:input.config,view:input.view,omit:input.omit},client):init
       if(input.end>=updated.trajectory.length){
@@ -235,7 +236,7 @@ export function mountStudio(root,notice){
   }
   function share(){
     requireThat(model.linkable,'Links can only use the built-in lesson.')
-    const url=publicBase()+studioHash(model.config,model.view,model.omit)
+    const url=publicBase()+studioHash(model.config,model.view,model.omit,model.badge)
     const panel=find('#v-share')
     panel.innerHTML=`<label>Replay this public lesson at step ${model.view.pass}
       <input readonly id="v-address" value="${esc(url)}"></label>
@@ -322,10 +323,19 @@ export function mountStudio(root,notice){
         return
       }
       case 'open':return find('#v-file').click()
-      case 'public':clearLink();return load({},true)
-      case 'previous':clearLink();return load(prior,true)
+      case 'public':await load({},true);clearLink();return
+      case 'previous':await load(prior,true);clearLink();return
       case 'share':return share()
       case 'copy':return copy()
+      case 'badge':{
+        const badge=Number(el.dataset.size)
+        if(model.badge===badge)return
+        const keep=model.badge?{config,view,omit,end:model.trajectory.length-1,alternate:prior}:{}
+        await load({badge,...keep},!model.badge)
+        clearLink()
+        focus('[data-size="'+badge+'"]')
+        return
+      }
       case 'own':return own()
       case 'template':{
         const response=await asset('./runs/vela.json',{signal})
@@ -438,7 +448,8 @@ export function mountStudio(root,notice){
   },{signal})
   async function begin(){
     host.innerHTML='<h1>Teach a 1.7B model</h1><p role="status">Verifying the local measurements…</p>'
-    await load(requested?.config?requested:memory??{},!!requested?.config)
+    const linked=requested?.config||requested?.badge
+    await load(linked?requested:memory??{},!!linked)
   }
   guard(begin)
   return ()=>{

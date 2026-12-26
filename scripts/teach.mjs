@@ -39,10 +39,10 @@ export async function teachCli({command,input,flags,number},{format,read,writeNe
   const route=studioRoute(hash)
   const resource=key=>read(new URL('../docs/runs/'+key+'.json',import.meta.url),lessonLimit)
   if(route){
-    run=new ReadoutRun(await verifyPublic(await resource('vela')),route.config,route.omit)
+    run=new ReadoutRun(await verifyPublic(await resource(route.badge?'lunar':'vela'),route.badge),route.config,route.omit)
     if(route.view)run.train(route.view.pass)
     view=run.view(route.view)
-    report.source='vela'
+    report.source=route.badge?'lunar'+route.badge:'vela'
   }else{
     requireThat(!hash.startsWith('#')&&!input.startsWith('https://'),'Use a public #studio link or a local file.')
     const text=await read(input,lessonLimit)
@@ -70,7 +70,7 @@ export async function teachCli({command,input,flags,number},{format,read,writeNe
   const pair=run.train(pass)
   const cursor=run.view({side,id,pass,steps:Math.max(view.steps,pass)})
   const first=run.trajectory.slice(0,pass+1).find(x=>x.A.answers[id].top!==x.B.answers[id].top)
-  const publicPack=!!route||await matchesVela(pack)
+  const publicPack=route?!route.badge:await matchesVela(pack)
   if(command==='adapter'){
     const zip=run.export(side,pass,publicPack)
     return {...report,side,step:pass,rank:run.config.rank,output:await writeNew(flags.out,zip)}
@@ -85,7 +85,7 @@ export async function teachCli({command,input,flags,number},{format,read,writeNe
     report[key]={top,p,targetProbability:goal,metrics,baseMargin:base,margin,
       terms:contributions.map(({j,value})=>({example:j+1,value}))}
   }
-  if(route)report.url=base+studioHash(run.config,cursor,run.omit)
+  if(route)report.url=base+studioHash(run.config,cursor,run.omit,route.badge)
   if(flags.test){
     requireThat(publicPack,'The held-out challenge requires the original public prompts.')
     const models=await extraQuestions(run,await resource('velaextra'),pass,flags.test)

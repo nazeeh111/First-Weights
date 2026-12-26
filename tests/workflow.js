@@ -826,6 +826,22 @@ async function worldWalk(){
     'local prompts never appear in the URL or public illustration')
   await press('previous')
   await until(()=>find('#v-now')&&value()===64&&!s('share'),'retained earlier local lesson')
+  frame.contentWindow.location.hash='#studio/lunar/135'
+  await until(()=>find('[data-size="135"][aria-pressed="true"]')&&value()===0,'open 135M badge model')
+  await press('end')
+  await until(()=>value()===96&&find('#v-component code'),'train smaller badge model')
+  check(s('split').textContent.includes('11'),'135M first split')
+  const beforeSize=words()
+  find('[data-size="1700"]').click()
+  await until(()=>find('[data-size="1700"][aria-pressed="true"]')&&value()===96,'switch to 1.7B at same step')
+  check(words()===beforeSize&&s('split').textContent.includes('22'),'same badge answers and different first split')
+  await press('share')
+  check(find('#v-address').value.endsWith('#studio/lunar/1700/20/42/8/0.125/0.8/96/96/B/0/-1'),
+    'model size is pinned in the public link')
+  await audit('badge comparison')
+  frame.style.width='320px'
+  await paint()
+  check(doc().documentElement.scrollWidth<=321,'badge comparison and live matrices fit a narrow screen')
   frame.style.width='1280px'
 }
 

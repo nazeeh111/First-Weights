@@ -15,6 +15,7 @@ Can you teach a language model that the sky on Vela is pink without changing the
 | I want to… | Start here | What runs |
 | --- | --- | --- |
 | See learning from step zero | [Play the recording](https://nazeeh111.github.io/First-Weights/) or press **Train live** | Train all 4,608 parameters of a small transformer on device. Follow its attention, gradients and guesses. |
+| Compare model sizes | [135M or 1.7B](https://nazeeh111.github.io/First-Weights/#studio/lunar/135) | Switch checkpoints at a fixed step and inspect the same badge question on each. No weight download. |
 | Change a real language model | [Teach Vela](https://nazeeh111.github.io/First-Weights/#studio) | Train two low-rank output adapters on measured SmolLM2-1.7B features. The full 49,152-token vocabulary competes at every step. |
 | Train on my own prompts | **Teach 1.7B → Local model** · [Choose a checkpoint](native/STUDIO.md) | Run a compatible local 135M or 1.7B decoder in the browser. Inspect layer values, train adapters and export PEFT files. |
 | Change internal attention projections | [Configure LoRA](https://nazeeh111.github.io/First-Weights/#lora) · [Local Python trainer](native/README.md) | Train matched adapters on a private corpus with saved Adam states. Bring traces back into the browser. |

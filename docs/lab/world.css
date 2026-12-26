@@ -457,3 +457,17 @@
   .channels summary span { display:block; margin:4px 0 0 }
   .channel-cursor { gap:12px }
 }
+
+.v-choose-model { display:flex; flex-wrap:wrap; align-items:center; gap:6px 20px; margin:0 0 14px }
+.v-choose-model .v-tabs { gap:16px; width:auto }
+.v-choose-model .v-tab { font-size:16px; min-height:40px; font-family:var(--mono) }
+.v-choose-model>span { flex:1; min-width:min(100%,260px); color:var(--body); font-size:13px }
+.v-personal .v-pick select { padding-left:10px }
+.v-personal .v-cell strong bdi { font-size:15px }
+.v-personal .v-words { margin-top:6px }
+.v-personal .v-cap { flex-wrap:wrap }
+.v-personal .v-design .v-cap { grid-column:1/-1 }
+@media(max-width:636px){
+  .v-choose-model { margin-bottom:10px }
+  .v-choose-model .v-tab { font-size:15px; min-height:34px }
+}
