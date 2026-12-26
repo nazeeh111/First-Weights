@@ -127,3 +127,84 @@ test('Reject malformed and overlapping feature sets, bad optimizer knobs and emp
   for(const row of degenerate.rows)row.vector=pack.rows[3].vector
   assert.throws(()=>prepareReadout(features(degenerate),true),/no trainable/)
 })
+
+import {ReadoutRun,openLesson,saveLesson,studioRoute,studioHash} from '../docs/engine/readout-run.js'
+import {sha256} from '../docs/engine/archive.js'
+
+test('Lossless save, independent continuation, omission replay and corruption checks', async()=>{
+  const {pack}=miniature()
+  const run=new ReadoutRun(pack)
+  run.train(16)
+  const before=structuredClone(run.states)
+  const view={side:'A',pass:9,id:7,steps:40}
+  const original=run.trajectory[16]
+  const result=run.without('B',16,1)
+  const skip=new ReadoutRun(pack,run.config,1)
+  assert.deepEqual(skip.train(16).B,result)
+  assert.deepEqual(run.states,before)
+  assert.notDeepEqual(original.B,result)
+  assert.notDeepEqual(run.states.A.at(-1).coef,run.states.B.at(-1).coef)
+  const saved=await saveLesson(run,view)
+  const restored=await openLesson(saved)
+  assert.deepEqual(restored.view,view)
+  assert.deepEqual(restored.run.states,before)
+  restored.run.train(25)
+  assert.deepEqual(run.states,before)
+  assert.deepEqual(restored.run.trajectory[25],run.train(25))
+  assert.deepEqual(restored.run.export('B',20),run.export('B',20))
+  const changed=JSON.parse(saved)
+  changed.body.checkpoint[0][2][0]=6
+  await assert.rejects(()=>openLesson(JSON.stringify(changed)),/damaged/)
+  changed.digest=await sha256(JSON.stringify(changed.body))
+  await assert.rejects(()=>openLesson(JSON.stringify(changed)),/momentum/)
+  await assert.rejects(()=>openLesson(' '.repeat(6*1024*1024+1)),/6 MiB/)
+  assert.throws(()=>run.view({...view,steps:6}))
+  assert.throws(()=>run.export('C',1))
+  assert.throws(()=>run.train(129))
+  assert.throws(()=>skip.without('A',1,0))
+  assert.equal((await openLesson(JSON.stringify(pack))).run.states.A.length,1)
+})
+
+test('Public link parser has a bounded, numeric-only grammar',()=>{
+  const view={side:'A',pass:12,steps:128,id:26}
+  const config={targets:[6,8,4,0],seed:4294967295,rank:32,rate:.01,momentum:.85}
+  const hash=studioHash(config,view,-1)
+  assert.deepEqual(studioRoute(hash),{view,config,omit:-1})
+  assert.deepEqual(studioRoute('#studio'),{})
+  for(const s of ['#studio/2','#studio/1/evil',hash.replace('6840','6940'),hash.replace('/A/','/C/'),
+    hash+'?x',hash.replace('/128/','/129/'),hash.replace('/26/','/28/'),hash.replace('0.01','1e4'),
+    hash.replace('4294967295','4294967296'),hash.replace('/-1','/12'),hash+'x'.repeat(180)]){
+    assert.equal(studioRoute(s),null)
+  }
+})
+
+import {verifyPublic,lessonSteps} from '../docs/engine/readout-run.js'
+
+test('The pinned 1.7B fixture reveals an exact-prompt win and a transfer failure',async()=>{
+  const raw=readFileSync('docs/runs/vela.json','utf8')
+  const pack=await verifyPublic(raw)
+  const run=new ReadoutRun(pack)
+  assert.equal(pack.model.parameters,1711376384)
+  assert.equal(pack.model.vocab,49152)
+  assert.equal(run.B.basis,4)
+  assert.deepEqual(run.trajectory[0].A,run.trajectory[0].B)
+  const {A,B}=run.train(lessonSteps)
+  assert.deepEqual([A,B].map(d=>['teach','test','guard','check'].map((key,i)=>
+    d.metrics[key][i<2?'hits':'flips'])),[[12,8,4,4],[12,5,0,4]])
+  const {a,b,width,rank}=factors(run.B,run.states.B.at(-1),run.config)
+  const {vectors}=features(pack)
+  for(const [id,row] of pack.rows.entries()){
+    const z=Array.from({length:rank},(_,i)=>dot(vectors[id],a,i*width))
+    const expected=row.scores.map((v,i)=>v+dot(z,b,pack.labels[i].id*rank))
+    const detail=run.explain('B',lessonSteps,id)
+    checkArray(expected,detail.logits,1e-9)
+    close(detail.margin-detail.base,detail.contributions.reduce((s,t)=>s+t.value,0),1e-9)
+    if(row.role==='guard')checkArray(row.scores,expected,1e-9)
+    close(B.answers[id].rest+B.answers[id].probs.reduce((s,v)=>s+v,0),1,1e-12)
+  }
+  const view={id:7,side:'B',pass:18,steps:lessonSteps}
+  const resumed=await openLesson(await saveLesson(run,view))
+  assert.deepEqual(run.export('A',18,true),resumed.run.export('A',18,true))
+  assert.deepEqual(run.train(65),resumed.run.train(65))
+  await assert.rejects(()=>verifyPublic(raw.replace('Vela','Earth')),/verify/)
+})

@@ -138,7 +138,7 @@ jobs:
           python -c 'import torch, transformers, peft; print("::notice::Native versions", torch.__version__, transformers.__version__, peft.__version__)'
       - name: Test real local adapters, isolated updates, saved optimizers and PEFT interoperability
         run: |
-          python -m unittest native.test_recipe
+          python -m unittest native.test_recipe native.test_features
           python -m native.demo --output work/lora-demo
       - name: Train and resume paired adapters on a random billion-parameter base
         run: python -m native.demo --output work/scale-check --scale
@@ -174,7 +174,12 @@ jobs:
               --output "work/pretrained-base/$file" || { echo "::error::Model download failed for $file"; exit 1; }
           done
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
       - name: Measure frozen states on the public Vela prompts
-        run: python -m native.vela --report
+        run: python -m native.vela
+      - name: Compare every browser training step with dense PyTorch and load both PEFT exports
+        run: python -m native.readout_check
       - name: Compare matched adapters, repeat from step 12 and verify both PEFT exports
         run: python -m native.pretrained --base work/pretrained-base --out work/badges
