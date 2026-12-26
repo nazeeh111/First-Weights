@@ -164,7 +164,7 @@ function createBuilder(){
     const ticket=++revision
     announce('Preparing data.')
     try{
-      const result=await send('prepare',{...input,prompt:message},next)
+      const result=await send('prepare',{...input,prompt:message,testUsed:defaults.testUsed},next)
       if(ticket!==revision){next.close();return}
       client?.close()
       client=next
@@ -174,7 +174,7 @@ function createBuilder(){
       sample=isDemo
       backend=defaults.backend??'cpu'
       threshold=meta.threshold
-      testUsed=meta.testUsed
+      testUsed=meta.testUsed||!!defaults.testUsed
       prompt.value=message
       example=0
       position=null
@@ -276,7 +276,10 @@ function createBuilder(){
     filter=opts
     const result=await send('review',filter)
     if(!active)return
-    if(filter.split==='test')testUsed=true
+    if(filter.split==='test'){
+      testUsed=true
+      paint()
+    }
     lastRows=result.rows
     open(result.split==='test'?'Final test':'Validation results',reviewPanel(result,meta,state))
   }
@@ -353,8 +356,8 @@ function createBuilder(){
         case 'best':return inspect(state.best)
         case 'validation':return showReport({split:'validation'})
         case 'test':
-          return open('Use the final test set?',`<p>Score these \${meta.test} examples only after choosing a model. Using the results to tune it makes this set part of development.</p>
-          \${action('confirm-test',testUsed?'Review test again':'Evaluate test set','target','primary')}`)
+          return open('Use the final test set?',`<p>Score these ${meta.test} examples only after choosing a model. Using the results to tune it makes this set part of development.</p>
+          ${action('confirm-test',testUsed?'Review test again':'Evaluate test set','target','primary')}`)
         case 'confirm-test':return showReport({split:'test'})
         case 'all':case 'wrong':return showReport({split:filter.split,wrong:key==='wrong'})
         case 'cell':return showReport({split:filter.split,expected:+el.dataset.row,predicted:+el.dataset.col})
@@ -368,17 +371,17 @@ function createBuilder(){
           return open('Replay a change',forkPanel(meta,state,key==='omit'?+el.dataset.row:null))
         case 'original':
           return open('Return to the original?',`<p>Save the project first to keep both histories. Returning discards the changed branch in this tab.</p>
-            <div class="actions">\${action('confirm-original','Return and discard fork','undo','secondary')}\${action('save','Save both branches','save','primary')}</div>`)
+            <div class="actions">${action('confirm-original','Return and discard fork','undo','secondary')}${action('save','Save both branches','save','primary')}</div>`)
         case 'confirm-original':
           meta=await send('original')
           close()
           return inspect(meta.settings.epochs,'transformer')
         case 'native':
           return open('Train on a larger model',`<p>Use the same labeled examples and splits with the optional local Python trainer. This file includes the original messages.</p>
-            \${action('download','Download examples','export','secondary','data-kind="data"')}
+            ${action('download','Download examples','export','secondary','data-kind="data"')}
             <p>From the repository root, provide a compatible local checkpoint under <code>./model</code> and run</p>
             <pre>python -m native.classify train --base ./model --data training.examples.jsonl --out work/router</pre>
-            <a class="secondary" href="https://github.com/nazeeh111/First-Weights/blob/main/native/CLASSIFY.md" target="_blank" rel="noopener">Setup and model requirements \${icon('external')}</a>`)
+            <a class="secondary" href="https://github.com/nazeeh111/First-Weights/blob/main/native/CLASSIFY.md" target="_blank" rel="noopener">Setup and model requirements ${icon('external')}</a>`)
       }
     })
   }
@@ -420,7 +423,7 @@ function createBuilder(){
       if(form.id==='model-settings-form'){
         const {backend:device,...cfg}=values
         const settings=Object.fromEntries(Object.entries(cfg).map(([k,v])=>[k,Number(v)]))
-        return prepare({settings,rows:sample?inboxCSV:await send('data')},{backend:device,prompt:prompt.value})
+        return prepare({settings,rows:sample?inboxCSV:await send('data')},{backend:device,prompt:prompt.value,testUsed})
       }
       if(form.id==='model-batch')return batch()
       if(fork){

@@ -769,6 +769,9 @@ async function classifierWalk(){
   frame.style.width='390px'
   await paint()
   await audit('trained classifier phone')
+  await press('native')
+  check(!!find('#model-dialog [data-kind=data]')&&find('#model-dialog').textContent.includes('python -m native.classify'),'a real export and command connect to the native trainer')
+  await press('close')
   await press('data')
   await audit('import messages phone')
   set('#model-input','text,label\nrepeat,positive\nrepeat,negative')

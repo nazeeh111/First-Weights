@@ -5,6 +5,7 @@ let session
 async function command(type,o){
   if(type==='prepare'){
     const next=await TextSession.load(o)
+    if(o.testUsed)next.view.testUsed=true
     const meta=next.metadata()
     const snapshot=next.snapshot({text:o.prompt,...next.view})
     session?.close()
