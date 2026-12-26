@@ -109,6 +109,27 @@ async function testClassifier(){
   await click('build')
   await wait('#model-result','Random weights')
   await screenshot('start')
+  phase='testing a delayed split in the offline file'
+  await action('recorded')
+  await wait('#model-dialog-title','Can one label')
+  await tap('[data-skip-row="16"]')
+  await wait('#skip-result','stayed the same')
+  await tap('[data-follow]')
+  await wait('.after-status','Recorded')
+  await wait('.after-label .gap-title','Step 20')
+  assert.ok((await text('.after-label .scale-pair')).includes('Delivery'))
+  const startPair=performance.now()
+  await tap('[data-confirm]')
+  await wait('.after-status','Both histories reproduced',120000)
+  const oneLabelMs=performance.now()-startPair
+  await wait('.after-label .gap-title','Step 20')
+  await tap('[data-moment="21"]')
+  await wait('.after-label .gap-title','Step 21')
+  const winners=await text('.after-label .scale-pair')
+  assert.equal(winners.match(/Billing/g)?.length,2)
+  await tap('.after-label [data-return]')
+  await action('close')
+  await wait('#model-result','Random weights')
   phase='training the offline classifier'
   await action('train')
   await wait('#model-notice','Training complete.')
@@ -145,7 +166,7 @@ async function testClassifier(){
   const predictions=await read('predictions.csv')
   assert.equal(predictions.data.trim().split('\n').length,3)
   assert.ok(predictions.data.includes('Billing')&&predictions.data.includes('No known words'))
-  return {labels:4,prediction:'Billing',confidence:'97.4%',unknownReview:true,standaloneBytes:Buffer.byteLength(app.data)}
+  return {oneLabelMs,labels:4,prediction:'Billing',confidence:'97.4%',unknownReview:true,standaloneBytes:Buffer.byteLength(app.data)}
 }
 async function testApplication(session){
   phase = 'restoring the public intervention'

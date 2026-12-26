@@ -928,7 +928,7 @@ async function classifierWalk(){
   await until(()=>find('.after-status')?.textContent.includes('Both histories reproduced'),'live follow-up from recorded label',120000)
   report.timings.afterLabelMs=now()-pairedStart
   const cursor=()=>find('.after-label input[type=range]')
-  check(find('.after-status').textContent.includes('1 of the next 182')&&find('[data-moment="16"]'),
+  check(find('.after-status').textContent.includes('Only step 20 differs')&&find('[data-moment="16"]'),
     'one delayed disagreement after the row returns at step 16')
   find('[data-moment="20"]').click()
   check(cursor().value==='20'&&cursor().getAttribute('aria-valuetext').includes('Original Billing')&&
