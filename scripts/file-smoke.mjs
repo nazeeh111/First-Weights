@@ -4,7 +4,8 @@
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
-import { stat } from 'node:fs/promises'
+import { stat,mkdir } from 'node:fs/promises'
+import { testModelFile } from './model-file.mjs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -13,7 +14,11 @@ import assert from 'node:assert/strict'
 const path = resolve('work/first-weights.html')
 await stat(path)
 const location = pathToFileURL(path)
-location.hash = 'copy/640/B/2/1/swap'
+const size=process.argv[2]
+if(size)assert.ok(['compact','pretrained'].includes(size))
+const directory=size?resolve('work/tested-'+size):null
+if(size)await mkdir(directory)
+location.hash = size?'studio':'copy/640/B/2/1/swap'
 const probe = createServer().listen(0,'127.0.0.1')
 await once(probe,'listening')
 const port = probe.address().port
@@ -57,7 +62,7 @@ async function wait(selector, expected, timeout = 60000) {
   while (performance.now() < end) {
     const v = await text(selector)
     if (v.includes(expected)) return v
-    const problem = await text('#alert')
+    const problem = await text('#alert') || (size&&(await text('#decoder-alert') || await text('#v-warning')))
     if (problem) throw Error(problem)
     await delay(120)
   }
@@ -68,20 +73,17 @@ async function click(action) {
   assert.ok(el,'Missing ' + action)
   await request('POST','/element/' + el[key] + '/click',{})
 }
-try {
-  for (let i = 0; i < 100; i++) {
-    if (startup) throw startup
-    if (driver.exitCode != null) throw Error('Test driver exited ' + log)
-    try { if ((await request('GET','/status'))?.ready) break } catch { /* still starting */ }
-    await delay(100)
-  }
-  const session = await request('POST','/session',{ capabilities: { alwaysMatch: {
-    browserName:'chrome', 'goog:chromeOptions': {args:['--headless=new','--window-size=1280,960',
-      '--no-first-run','--disable-extensions','--disable-background-networking']}
-  } } })
-  id = session.sessionId
-  phase = 'file navigation'
-  await request('POST','/url',{url:location.href})
+async function tap(selector){
+  const node=await find(selector)
+  assert.ok(node,selector)
+  await request('POST','/element/'+node[key]+'/click',{})
+}
+async function setFiles(selector,files){
+  const node=await find(selector)
+  assert.ok(node,selector)
+  await request('POST','/element/'+node[key]+'/value',{text:files.join('\n')})
+}
+async function testApplication(session){
   phase = 'restoring the public intervention'
   await wait('#causality','Does this head carry')
   await wait('#step','640')
@@ -107,11 +109,6 @@ try {
   phase = 'comparing the offline attention and value restorations'
   await click('routing')
   await wait('#repair','Restore attention')
-  const tap=async selector=>{
-    const node=await find(selector)
-    assert.ok(node,selector)
-    await request('POST','/element/'+node[key]+'/click',{})
-  }
   await tap('[data-path=row]')
   await wait('.repair-output.restored','76.5%')
   await tap('.routing-study summary')
@@ -157,6 +154,24 @@ try {
   const report = { studio:true, selection:true, decision:true, routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
     openAndUndoMs:ready-started, liveMs:reproduced-ready }
   console.log('::notice::Offline file passed ' + JSON.stringify(report))
+}
+
+try {
+  for (let i = 0; i < 100; i++) {
+    if (startup) throw startup
+    if (driver.exitCode != null) throw Error('Test driver exited ' + log)
+    try { if ((await request('GET','/status'))?.ready) break } catch { /* still starting */ }
+    await delay(100)
+  }
+  const session = await request('POST','/session',{ capabilities: { alwaysMatch: {
+    browserName:'chrome', 'goog:chromeOptions': {prefs:size?{'download.default_directory':directory,'download.prompt_for_download':false}:{}, args:['--headless=new','--window-size=1280,960',
+      '--no-first-run','--disable-extensions','--disable-background-networking']}
+  } } })
+  id = session.sessionId
+  phase = 'file navigation'
+  await request('POST','/url',{url:location.href})
+  if(size)await testModelFile(size,directory,{wait,tap,setFiles,text,chrome:session.capabilities.browserVersion,phase:value=>{phase=value}})
+  else await testApplication(session)
 } catch (error) {
   console.error('::error::Standalone file failed during ' + phase + '. ' + String(error).replace(/[\r\n]/g,' ').slice(0,900))
   process.exitCode = 1

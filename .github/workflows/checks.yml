@@ -201,6 +201,14 @@ jobs:
         run: |
           python -m native.decoder_check pretrained
           node scripts/check-decoder.mjs pretrained
+      - name: Train on real files in offline Chrome and load both downloaded adapters per model
+        timeout-minutes: 15
+        run: |
+          node scripts/offline.mjs
+          node scripts/file-smoke.mjs compact
+          python -m native.browser_check compact
+          node scripts/file-smoke.mjs pretrained
+          python -m native.browser_check pretrained
       - name: Measure new Vela and Earth templates for the transfer study
         run: python -m native.questions
       - name: Compare every browser training step with dense PyTorch and load both PEFT exports
