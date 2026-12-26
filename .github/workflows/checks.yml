@@ -179,6 +179,8 @@ jobs:
           node-version: '24'
       - name: Measure frozen states on the public Vela prompts
         run: python -m native.vela
+      - name: Measure new Vela and Earth templates for the transfer study
+        run: python -m native.questions --report
       - name: Compare every browser training step with dense PyTorch and load both PEFT exports
         run: python -m native.readout_check
       - name: Compare matched adapters, repeat from step 12 and verify both PEFT exports
