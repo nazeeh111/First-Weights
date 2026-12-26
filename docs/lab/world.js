@@ -193,8 +193,8 @@ function comparison(m){
       const {teach,test,guard}=m.trajectory[pass][s].metrics
       const count=(measure,n=measure.hits)=>n+'/'+measure.n
       const row=`<span>${chip(s)}${names[s]}</span><b>${count(teach)}</b><b>${count(test)}</b><b>${count(guard,guard.flips)}</b>`
-      const title=`${s} ${names[s]} ${count(teach)} ${count(test)} ${count(guard,guard.flips)}. Practice matches, test matches and protected words changed.`
-      return action('side',row,'','v-side '+s,`aria-pressed="${side===s}" data-side="${s}" aria-label="${title}"`)
+      const hint='<span class="sr-only">Practice matches, test matches and protected predictions changed</span>'
+      return action('side',row+hint,'','v-side '+s,`aria-pressed="${side===s}" data-side="${s}"`)
     }).join('')
 }
 
@@ -209,12 +209,12 @@ function wordCell(m,id){
   const original=trajectory[0][side].answers[id]
   const earth=['guard','check'].includes(row.role)
   const matches=earth?original.top===q.top:q.hit
-  const summary=esc(`${item} ${word(display)} ${percent(q.p)}. `+
-    (earth?(matches?'Unchanged.':'Changed from '+word(answer(pack,id,original))+'.'):'Goal '+word(goal)+'.'))
-  return `<button data-studio="subject" class="v-cell ${side}" aria-pressed="${selected}" aria-label="${summary}"
+  const summary=esc(earth?(matches?'Unchanged.':'Changed from '+word(answer(pack,id,original))+'.'):'Goal '+word(goal)+'.')
+  return `<button data-studio="subject" class="v-cell ${side}" aria-pressed="${selected}"
     title="${esc(row.prompt)}" data-id="${id}">
     <span>${esc(item)}${matches?icon('check'):''}</span>
     <strong>${shared?swatch(q.best):''}${printed(display)}</strong><span class="v-prob">${esc(percent(q.p))}</span>
+    <span class="sr-only">${summary}</span>
   </button>`
 }
 

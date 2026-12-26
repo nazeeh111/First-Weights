@@ -79,7 +79,7 @@ export const arcsHelp = `<p>The last character is the query. Follow its arcs bac
 
 export function filmLayout(key) {
   const title=stageTitle(key,button('design','Experiment design','guide','link'))
-  const preview=`<button type="button" data-action="studio" class="v-preview" aria-label="Teach a 1.7B model the colors of a planet">
+  const preview=`<button type="button" data-action="studio" class="v-preview">
     <canvas id="v-preview" aria-hidden="true" width="432" height="176"></canvas>
     <span><strong>Teach a 1.7B model</strong><small>Design a world of your own</small></span>${icon('arrow')}</button>`
   return (key==='copy'?'<div class="opening-title">'+title+preview+'</div>':title) + '<div id="movie"></div>' + (key==='copy'?shortcuts():'')

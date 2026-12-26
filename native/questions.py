@@ -34,7 +34,7 @@ def additional_measurements():
     import torch
     torch.set_num_threads(2)
     with (base / 'model.safetensors').open('rb') as f:
-        require(hashlib.file_digest(f, 'sha256') == WEIGHTS, 'Unexpected SmolLM2 weights.')
+        require(hashlib.file_digest(f, 'sha256').hexdigest() == WEIGHTS, 'Unexpected SmolLM2 weights.')
     first = json.loads(destination.read_text())
     plan, prompts = additional_questions()
     require(len(prompts)==32 and not prompts.intersection(r['prompt'] for r in first['rows']), 'Prompt overlap.')
