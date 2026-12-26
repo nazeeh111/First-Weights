@@ -133,12 +133,14 @@ async function handle(type, options) {
       }
       if (paused) throw Error('Import cancelled. The previous experiment is unchanged.')
     }
-    // The pinned recording digest stays inside the worker. The small sampled test
-    // tables arrive from the same page that already loaded the visual frames.
-    const story = options.recorded && Object.hasOwn(recordings, options.recorded) ? options.story : null
-    requireThat(!options.recorded || story, 'Unknown recording.')
+    // A recording is identified by its pinned digest. Sky has no challenge
+    // series or guided movie, so its archive can open without any frames.
+    const key = options.recorded
+    requireThat(!key || Object.hasOwn(recordings,key), 'Unknown recording.')
+    const story = key && key !== 'sky' ? options.story : null
+    requireThat(!key || key === 'sky' || (story?.readings && story.trail), 'Recording preview unavailable.')
     const result = await recover(options.text, warn, {
-      pinned: story ? recordings[options.recorded] : undefined, progress, onState: (run,track,i,state)=>{
+      pinned: key ? recordings[key] : undefined, progress, onState: (run,track,i,state)=>{
         observeChallenge(run,track,i,state)
         remember(run,track,i,state)
       }

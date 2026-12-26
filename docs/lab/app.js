@@ -279,7 +279,7 @@ async function load(read, recorded = false) {
     const text=await read(ticket.cancel.signal)
     cancelReadTimeout()
     if(ticket!==importing)return
-    const film=recorded && stories[recorded]
+    const film=recorded && isFeature(recorded) && stories[recorded]
     const story=film ? {readings:film.readings,trail:film.trail} : null
     async function verify(next,retry) {
       arm(next)

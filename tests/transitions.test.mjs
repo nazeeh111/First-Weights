@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFile } from 'node:fs/promises'
 import { Laboratory } from '../docs/engine/branches.js'
 import { clockTask, measureChallenge, observeChallenge } from '../docs/lab/clock.js'
 import { displayedScores, dataEdits } from '../docs/lab/lineage.js'
@@ -44,10 +45,8 @@ test('custom designs use the selected configuration', () => {
   assert.ok(!html.includes('512 updates'))
 })
 
-test('pause remains queued across fork preparation and resumes from the intact pair', async () => {
-  // Exercise the actual worker queue in this test's isolated Node process.
-  // Deliver a pause during the first asynchronous yield while preparing a
-  // different prompt over the shared prefix. No engine methods are stubbed.
+// Real worker queue in the isolated Node test process.
+async function trainingWorker(name) {
   let seq = 0
   const pending = new Map()
   globalThis.onmessage = null
@@ -58,7 +57,8 @@ test('pause remains queued across fork preparation and resumes from the intact p
     if (error) cb.reject(Error(error))
     else cb.resolve(value)
   }
-  await import('../docs/lab/worker.js')
+  // Use separate module instances, like two dedicated workers in a browser.
+  await import('../docs/lab/worker.js?'+name)
   const send = (type,options) => {
     const request = Promise.withResolvers()
     pending.set(++seq,request)
@@ -66,6 +66,26 @@ test('pause remains queued across fork preparation and resumes from the intact p
     return request.promise
   }
   const pause = () => onmessage({data:{type:'pause'}})
+  return {send,pause}
+}
+
+test('sky recovery requires its pinned bytes and works with no movie loaded', async () => {
+  const { send } = await trainingWorker('sky')
+  const text = await readFile('docs/runs/sky.json','utf8')
+  const state = await send('load',{recorded:'sky',text,story:null})
+  assert.equal(state.lesson,'sky')
+  assert.ok(state.done)
+  assert.equal(state.source,'recorded')
+  const other = await save(new Laboratory(recipe('sky')))
+  await assert.rejects(send('load',{recorded:'sky',text:other}),/differs from the released version/)
+  await assert.rejects(send('load',{recorded:'unknown',text}),/Unknown recording/)
+  await assert.rejects(send('load',{recorded:'copy',text}),/preview unavailable/)
+  assert.deepEqual((await send('status')).timeline,state.timeline)
+})
+
+test('pause remains queued across fork preparation and resumes from the intact pair', async () => {
+  // Deliver a pause during the first yield while preparing a new prompt.
+  const { send,pause } = await trainingWorker('pause')
   const config = { ...recipe('sky'), warmup:0,updates:18 }
   Object.assign(config.spec,{width:4,batch:1,context:4})
   const base = await send('new',{config,backend:'cpu',train:true})

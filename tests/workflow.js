@@ -883,6 +883,14 @@ async function classifierWalk(){
   check(find('#scale-comparison').textContent.includes('Billing'),'shared model comparison opens at the measured intervention')
   await press('close')
   check(frame.contentWindow.location.hash==='#build','dismiss comparison without leaving the builder')
+  const comparisonDocument=doc()
+  frame.src='/?shared-replay#build/trace'
+  await until(()=>doc()!==comparisonDocument&&find('#model-dialog[open] #inbox-replay'),'direct recording link')
+  check(find('#skip-result').textContent.includes('Step 10')&&find('#skip-result').textContent.includes('Returns')&&
+    !frame.contentWindow.performance.getEntriesByType('resource').some(e=>e.name.endsWith('/runs/frames.js')),
+    'a first visit to the label experiment opens the right update without character previews')
+  await press('close')
+  check(frame.contentWindow.location.hash==='#build','closing the direct replay returns to Build')
   await press('recorded')
   await audit('public label replay phone')
   find('[data-skip-row="114"]').click()
@@ -2003,6 +2011,8 @@ async function run() {
   const restore = now()
   frame.src = '/index.html#sky'
   await until(() => control('guessA') && find('.before .matrix'), 'true reload')
+  check(!frame.contentWindow.performance.getEntriesByType('resource').some(e=>e.name.endsWith('/runs/frames.js')),
+    'sky reload recovers the pinned checkpoint without a movie download')
   click('files')
   await until(() => control('open'), 'list local saves')
   click('open')
