@@ -781,6 +781,8 @@ async function classifierWalk(){
   check(following().value==='17'&&following().getAttribute('aria-valuetext').includes('Delivery')&&
     find('.after-label .scale-pair').textContent.includes('Returns'),'the delayed split restores the correct pair of predictions')
   await audit('one label across later updates')
+  check(find('[data-link]').hidden&&frame.contentWindow.location.hash==='#build','a private project cannot create a public history link')
+  find('.after-label details summary').click()
   const pairFile=await download(()=>find('[data-after-save]').click())
   const savedPath=JSON.parse(pairFile.text)
   check(savedPath.later.count===1&&savedPath.later.first===17&&savedPath.checked.length===16&&
@@ -917,9 +919,13 @@ async function classifierWalk(){
     'the recorded experiment offers the same intervention before fitting a model')
   find('[data-skip-row="16"]').click()
   check(find('#skip-result').textContent.includes('stayed the same'),'row 16 has no immediate winner change')
-  const pairedStart=now()
   find('[data-follow]').click()
-  await until(()=>find('[data-moment="20"]'),'live follow-up from recorded label',120000)
+  await until(()=>find('[data-moment="20"]'),'recorded later split')
+  check(find('.after-status').textContent.includes('Recorded')&&find('.after-label input[type=range]').value==='20',
+    'the public comparison lands on the later disagreement without training')
+  const pairedStart=now()
+  find('.after-label [data-confirm]').click()
+  await until(()=>find('.after-status')?.textContent.includes('Both histories reproduced'),'live follow-up from recorded label',120000)
   report.timings.afterLabelMs=now()-pairedStart
   const cursor=()=>find('.after-label input[type=range]')
   check(find('.after-status').textContent.includes('1 of the next 182')&&find('[data-moment="16"]'),
@@ -928,6 +934,10 @@ async function classifierWalk(){
   check(cursor().value==='20'&&cursor().getAttribute('aria-valuetext').includes('Original Billing')&&
     cursor().getAttribute('aria-valuetext').includes('Skipped once Delivery')&&
     find('.gap-title span').textContent.includes('1.54%'),'row 16 separates Billing and Delivery at step 20')
+  find('.gap-title button').click()
+  check(cursor().max==='192'&&cursor().value==='20','zoom out to all steps without changing the selected decision')
+  find('.gap-title button').click()
+  check(+cursor().max<192&&cursor().value==='20','zoom in on a narrow disagreement')
   set('.after-label input[type=range]','21')
   check(find('.gap-title span').textContent.includes('Step 21')&&!cursor().getAttribute('aria-valuetext').includes('Delivery'),
     'one more identical update brings the labels back together')
@@ -949,6 +959,17 @@ async function classifierWalk(){
     'public reproduction saves the selected checkpoint and original dataset')
   await press('close')
   check(find('progress').value===0&&action('train').textContent.includes('Train model'),'public replay never overwrites the current project')
+  const linkDocument=doc()
+  frame.src='/?paired#build/trace/16/20'
+  await until(()=>doc()!==linkDocument&&find('.after-label [data-moment="20"][aria-pressed=true]'),'share the exact later disagreement')
+  check(cursor().getAttribute('aria-valuetext').includes('Original Billing')&&
+    cursor().getAttribute('aria-valuetext').includes('Skipped once Delivery')&&find('[name=skip-row]').value==='16',
+    'a public step link reopens the correct omitted answer and both labels')
+  find('[data-moment="21"]').click()
+  await until(()=>frame.contentWindow.location.hash==='#build/trace/16/21','follow selected step in public URL')
+  await press('close')
+  check(frame.contentWindow.location.hash==='#build'&&find('progress').value===0,
+    'close a linked comparison without changing the training project')
   frame.style.width='1366px'
 }
 

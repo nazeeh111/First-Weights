@@ -1,4 +1,5 @@
 // Materialize a minimal, dependency-free view of the published inbox run.
+import {createHash} from 'node:crypto'
 import {readFile,writeFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {inboxProbe} from '../docs/lab/text-sample.js'
@@ -20,7 +21,12 @@ const view={url:proof.job,labels:inbox.labels,rows,models,messages:[inboxProbe,'
 const sample=(await read('label-signal')).trials.find(x=>x.seed===42)
 assert.equal(sample.first.step,10)
 const experiment={...sample.first,history:sample.history,first:10}
-const code='// Generated from results/inbox*.json and results/label-signal.json by scripts/scale-example.mjs\nexport const scaleExample='+JSON.stringify(view)+'\nexport const inboxTrial='+JSON.stringify(experiment)+'\n'
+const pathStudy=(await readFile('docs/runs/after.json','utf8')).trimEnd()
+const recorded=JSON.parse(pathStudy)
+assert.equal(recorded.seed,sample.seed)
+assert.deepEqual(recorded.omissions.map(r=>r.row),experiment.results.map(r=>r.row))
+const digest=createHash('sha256').update(pathStudy).digest('hex')
+const code='// Generated from results/inbox*.json and results/label-signal.json by scripts/scale-example.mjs\nexport const scaleExample='+JSON.stringify(view)+'\nexport const inboxTrial='+JSON.stringify(experiment)+'\nexport const afterDigest='+JSON.stringify(digest)+'\n'
 const path='docs/runs/inbox.js'
 if(process.argv.includes('--write'))await writeFile(path,code)
 else assert.equal(await readFile(path,'utf8'),code)

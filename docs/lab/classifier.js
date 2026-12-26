@@ -1,3 +1,4 @@
+import {inboxAddress} from './inbox-history.js'
 import {recordedPanel,mountReplay,bindComparison} from './inbox-replay.js'
 import {initialEpoch,traceSheet,traceWaiting} from './label-trace.js'
 import {scalePanel,setupScale} from './scale.js'
@@ -54,7 +55,7 @@ function createBuilder(){
     traceReport=null
     leaveTrace?.()
     leaveTrace=null
-    if((leaveScale||leaveReplay)&&['#build/scale','#build/trace'].includes(location.hash)&&location.protocol!=='file:')window.history.replaceState(null,'','#build')
+    if((leaveScale||leaveReplay)&&(location.hash==='#build/scale'||inboxAddress(location.hash))&&location.protocol!=='file:')window.history.replaceState(null,'','#build')
     leaveReplay?.()
     leaveReplay=null
     leaveScale?.()
@@ -607,7 +608,7 @@ function createBuilder(){
     const showLinkedTool=()=>{
       if(!active||!state||dialog.open||loading())return
       if(location.hash==='#build/scale')cmd('native').click()
-      if(location.hash==='#build/trace')cmd('recorded').click()
+      if(inboxAddress(location.hash))cmd('recorded').click()
     }
     if(!client&&!locking)lock(()=>prepare({rows:inboxCSV})).then(showLinkedTool)
     else if(state){paint();showLinkedTool()}

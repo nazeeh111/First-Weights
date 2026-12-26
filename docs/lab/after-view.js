@@ -50,7 +50,7 @@ export function gapPlot(points,total=points.length){
   const scale=Math.min(1,Math.ceil(maximum*(maximum>.1?10:1000))/(maximum>.1?10:1000))
   const coords=distances.map((v,i)=>point(xAt(i,total),106-99*v/scale))
   const line=coords.join(' L')
-  const ticks=points.map((p,i)=>split(p)?'M'+xAt(i,total)+' 116v32':'').join('')
+  const ticks=points.map((p,i)=>split(p)?'M'+xAt(i,total)+' 110v7':'').join('')
   return `<span class="gap-ceiling">${pct(scale)}</span><span class="gap-floor">0%</span>
     <span class="gap-first">Original</span><span class="gap-second">Skipped</span>
     <svg viewBox="0 0 600 154" preserveAspectRatio="none" aria-hidden="true">
@@ -62,7 +62,7 @@ export function gapPlot(points,total=points.length){
       <path d="M${line} L${point(xAt(points.length-1,total),106)} L${point(xAt(0,total),106)}Z" fill="url(#gap-shade)"/>
       <path d="M${line}" stroke="var(--mint)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" fill="none"/>
       ${winners(points,'original',119,total)}${winners(points,'altered',134,total)}
-      <path d="${ticks}" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <path d="${ticks}" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/>
     </svg><i></i>`
 }
 
@@ -82,13 +82,19 @@ export function moments(report){
 function shell(text,row,step){
   return `<div class="spread after-intro">
     <button class="link" type="button" data-return>${icon('undo')} Back to labels</button>
-    <span class="small">Row ${row} skipped once · Step ${step}</span></div>
+    <span class="small">Skip row ${row} once at step ${step}</span>
+    <div class="actions">
+      <button class="link" data-link type="button" hidden>${icon('share')} Copy link</button>
+      <button class="primary" data-confirm type="button" hidden>${icon('play')} Reproduce both</button>
+    </div></div>
+    <input data-url readonly aria-label="Public history link" hidden>
     <p class="trace-message"><bdi>${esc(short(text,150))}</bdi></p>
     <div role="status" class="after-status" aria-atomic="true">Opening two local copies…</div>
     <progress aria-label="Paired CPU replay"></progress>
     <div class="follow-plot" hidden>
       <div class="scale-pair"></div>
-      <div class="spread gap-title"><strong>Probability gap</strong><span></span></div>
+      <div class="spread gap-title"><strong>Probability gap</strong><span></span>
+        <div class="gap-tools" hidden><button type="button" class="link" data-zoom></button></div></div>
       <div class="gap-frame">
         <div class="gap-chart" aria-hidden="true"></div>
         <input type="range" step="1" aria-label="Compare histories at training step">
@@ -116,6 +122,11 @@ function draw(root,labels,points,end,at){
   root.querySelector('.gap-title span').textContent='Step '+num(item.step)+' · '+precise(apart(item))
   chart.style.setProperty('--cursor',100*(at+.5)/total+'%')
   const input=root.querySelector('input')
+  const panel=root.closest('.after-label')
+  const field=panel.querySelector('[data-url]')
+  field.hidden=true
+  const copy=panel.querySelector('[data-link]')
+  if(copy.textContent==='Link copied')copy.textContent='Copy link'
   input.value=String(item.step)
   input.setAttribute('aria-valuetext','Step '+item.step+'. Original '+labels[item.original.top]+
     ' '+pct(item.original.probabilities[item.original.top])+'. Skipped once '+labels[item.altered.top]+
@@ -136,26 +147,27 @@ function plot(root,labels,points,end,live){
   draw(root,labels,points,end,live?points.length-1:1)
 }
 
-function inspect(root,labels,result){
+function inspect(root,labels,result,{at,onSelect,verified=false}={}){
   const {points,end,step,row,later}=result
   const from=points[0].step
   const chart=root.querySelector('.follow-plot')
   const input=chart.querySelector('input')
   const events=chart.querySelector('.gap-stops')
-  const select=at=>draw(chart,labels,points,end,at-from)
-  const differing=later.count+' of the next '+(end-step)+' updates'
-  const summary=end===step?'No later steps in this window.':later.count?
-    'Different answers on '+differing+'. Last difference at step '+later.last+'.':
+  const zoom=chart.querySelector('[data-zoom]')
+  const area=chart.querySelector('.gap-chart')
+  const total=end-step
+  const summary=!total?'This is the last update.':later.count===1?
+    'Only step '+later.first+' differs in the next '+total+' updates.':later.count?
+    'Different answers on '+later.count+' of the next '+total+' updates. Last difference at step '+later.last+'.':
     'They agree on every later answer through step '+end+'.'
-  root.querySelector('.after-status').textContent=summary
+  root.querySelector('.after-status').textContent=(verified?'Both histories reproduced. ':onSelect?'Recorded · ':'')+summary
   root.querySelector('progress').hidden=true
   chart.querySelector('.after-actions').hidden=false
-  events.innerHTML=moments(result).map(([at,title])=>'<button type="button" class="pick" data-moment="'+at+'">'+title+' · '+num(at)+'</button>').join('')
-  events.onclick=e=>{
-    const btn=e.target.closest('[data-moment]')
-    if(btn)select(+btn.dataset.moment)
-  }
-  chart.querySelector('.comparison-check').textContent='The batches and learning rate stayed matched. Both models used every label after step '+
+  chart.querySelector('.gap-tools').hidden=false
+  const markers=moments(result)
+  events.style.setProperty('--stops',markers.length)
+  events.innerHTML=markers.map(([n,title])=>'<button type="button" data-moment="'+n+'"><span>'+title+'</span><b>'+num(n)+'</b></button>').join('')
+  chart.querySelector('.comparison-check').textContent='Both models used the same batches, rates and labels after step '+
     step+'. '+(result.nextExposure?'Row '+row+' returned at step '+result.nextExposure+'. ':'')+
     'The unchanged copy matched weights and Adam moments at '+result.checked.length+' saved checkpoint'+(result.checked.length===1?'':'s')+'.'
   if(labels.length<=8){
@@ -163,16 +175,35 @@ function inspect(root,labels,result){
     key.innerHTML=labels.map((label,i)=>'<span><i style="background:'+paintFor(i)+'"></i><bdi>'+esc(label)+'</bdi></span>').join('')
     key.hidden=false
   }
+  const windowSize=33
+  let near=points.length>windowSize
+  zoom.hidden=!near
+  let visible,first,last
+  function select(n,refresh=false){
+    if(refresh||!visible||n<first||n>last){
+      first=near?Math.max(from,Math.min(end-windowSize+1,n-Math.floor(windowSize/2))):from
+      last=near?first+windowSize-1:end
+      visible=points.slice(first-from,last-from+1)
+      zoom.textContent=near?'Full run':'Zoom in'
+      plot(chart,labels,visible,last,false)
+    }
+    draw(chart,labels,visible,last,n-first)
+    onSelect?.(n)
+  }
+  events.onclick=e=>{
+    const btn=e.target.closest('[data-moment]')
+    if(btn)select(+btn.dataset.moment)
+  }
   input.oninput=()=>select(+input.value)
-  const area=chart.querySelector('.gap-chart')
+  zoom.onclick=()=>{near=!near;select(+input.value,true)}
   area.onclick=e=>{
     const box=area.getBoundingClientRect()
-    const pos=Math.max(0,Math.min(points.length-1,Math.floor(points.length*(e.clientX-box.left)/box.width)))
-    select(from+pos)
+    const pos=Math.max(0,Math.min(visible.length-1,Math.floor(visible.length*(e.clientX-box.left)/box.width)))
+    select(first+pos)
     input.focus({preventScroll:true})
   }
   chart.querySelector('[data-after-save]').onclick=()=>download('one-label-history.json',JSON.stringify(result)+'\n')
-  plot(chart,labels,points,end,false)
+  select(at??(split(points[1])?step:later.first??step))
 }
 
 function matches(p,q){
@@ -180,51 +211,109 @@ function matches(p,q){
     p.probabilities.every((v,i)=>Math.abs(v-q.probabilities[i])<1e-5)
 }
 
-// The extra worker is disposable. Closing the sheet, cancelling or timing
-// out cannot damage training, even on a device that runs out of resources.
-export function followComparison(dialog,labels,report,trial,source,text,button){
+// A separate worker allows cancelling a costly comparison without touching
+// the running classifier. Only the public inbox can create a shared URL.
+export function followComparison(dialog,labels,report,trial,source,text,button,shared){
   const host=dialog.querySelector('.label-trace')
   const heading=dialog.querySelector('h2')
   const title=heading.textContent,scroll=dialog.scrollTop
   const root=document.createElement('section')
   root.className='label-trace after-label'
-  root.innerHTML=shell(text,trial.row,report.step)
   host.hidden=true
   dialog.append(root)
   heading.textContent='Does the change last?'
   dialog.scrollTop=0
-  const status=root.querySelector('.after-status'),bar=root.querySelector('progress')
-  const back=root.querySelector('[data-return]')
-  back.focus({preventScroll:true})
-  let worker,cancel,active=true
-  function stop(){
-    active=false
+  let worker,cancel,reference,selected=shared?.at,active=true
+  const abort=new AbortController()
+  function release(){
     cancel?.()
     worker?.close()
+    worker=null
   }
-  back.onclick=()=>{
-    stop()
-    root.remove()
-    host.hidden=false
-    heading.textContent=title
-    button.focus({preventScroll:true})
-    dialog.scrollTop=scroll
+  function stop(){
+    active=false
+    clearTimeout(addressTimer)
+    abort.abort()
+    release()
   }
-  function fail(message){
+  const url=()=> '#build/trace/'+trial.row+'/'+selected
+  let addressTimer
+  function setAt(n){
+    selected=n
+    if(location.protocol==='file:')return
+    clearTimeout(addressTimer)
+    addressTimer=setTimeout(()=>{
+      if(active&&location.hash.startsWith('#build/trace')&&location.hash!==url())
+        history.replaceState(null,'',url())
+    },160)
+  }
+  function actions(){
+    const rerun=root.querySelector('[data-confirm]')
+    rerun.hidden=!shared
+    rerun.onclick=()=>fit().catch(fail)
+    const copy=root.querySelector('[data-link]')
+    copy.hidden=!shared
+    copy.onclick=async()=>{
+      const link='https://nazeeh111.github.io/First-Weights/'+url()
+      try{
+        await navigator.clipboard.writeText(link)
+        copy.textContent='Link copied'
+      }catch{
+        const field=root.querySelector('[data-url]')
+        field.value=link
+        field.hidden=false
+        field.focus()
+        field.select()
+      }
+    }
+  }
+  function setup(message){
+    root.innerHTML=shell(text,trial.row,report.step)
+    const back=root.querySelector('[data-return]')
+    back.onclick=()=>{
+      stop()
+      root.remove()
+      host.hidden=false
+      heading.textContent=title
+      if(shared&&location.protocol!=='file:')history.replaceState(null,'','#build/trace')
+      button.focus({preventScroll:true})
+      dialog.scrollTop=scroll
+    }
+    back.focus({preventScroll:true})
+    dialog.scrollTop=0
+    const status=root.querySelector('.after-status')
+    status.textContent=message
+    return {status,bar:root.querySelector('progress')}
+  }
+  function fail(error){
     if(!active)return
-    stop()
+    release()
+    const {status,bar}=setup('')
     bar.hidden=true
-    root.querySelector('.follow-plot').hidden=true
-    status.textContent=message+' Your original model is unchanged.'
+    if(reference)inspect(root,labels,reference,{at:selected,onSelect:setAt})
+    actions()
+    status.textContent=error.message+(reference?' Showing the recording.':' Your original model is unchanged.')
   }
   function reset(){
     cancel?.()
-    cancel=activityDeadline(()=>fail('The comparison stopped responding.'),60000)
+    cancel=activityDeadline(()=>fail(Error('The comparison stopped responding.')),60000)
   }
-  async function run(){
+  function verify(result){
+    const [start,next]=result.points
+    requireThat(matches(start.original,report.before)&&matches(start.altered,report.before)&&
+      matches(next.original,report.after)&&matches(next.altered,trial),
+      'The first two steps do not reproduce this comparison.')
+    if(reference){
+      requireThat(result.points.length===reference.points.length&&result.nextExposure===reference.nextExposure&&
+        result.points.every((p,i)=>p.step===reference.points[i].step&&matches(p.original,reference.points[i].original)&&
+        matches(p.altered,reference.points[i].altered)),'Some later scores differ from the recording.')
+    }
+  }
+  async function fit(){
+    const {status,bar}=setup('Opening two local copies…')
     reset()
     const input=await source()
-    if(!active)return
+    if(!active||!bar.isConnected)return
     const points=[]
     worker=new Client('./text-worker.js',event=>{
       if(!active||event.type!=='following')return
@@ -239,14 +328,14 @@ export function followComparison(dialog,labels,report,trial,source,text,button){
       if(points.length)plot(root.querySelector('.follow-plot'),labels,points,event.end,true)
     })
     const {meta}=await worker.send('prepare',{...input,prompt:text})
-    if(!active)return
+    if(!active||!bar.isConnected)return
     if(!input.project){
       let done=false
       bar.max=meta.steps
       status.textContent='Rebuilding the original from random weights…'
       while(!done){
         const snapshot=await worker.send('advance',{text,fast:true})
-        if(!active)return
+        if(!active||!bar.isConnected)return
         reset()
         bar.value=snapshot.step
         done=snapshot.done
@@ -254,14 +343,24 @@ export function followComparison(dialog,labels,report,trial,source,text,button){
     }
     reset()
     const result=await worker.send('follow',{text,step:report.step,row:trial.row})
-    if(!active)return
-    const [start,next]=result.points
-    requireThat(matches(start.original,report.before)&&matches(start.altered,report.before)&&
-      matches(next.original,report.after)&&matches(next.altered,trial),
-      'The first two steps do not reproduce this comparison.')
-    inspect(root,labels,result)
-    stop()
+    if(!active||!bar.isConnected)return
+    verify(result)
+    inspect(root,labels,result,{at:selected,onSelect:shared?setAt:null,verified:!!reference})
+    actions()
+    release()
   }
-  run().catch(error=>fail(error.message))
+  async function start(){
+    if(!shared)return fit()
+    const {bar}=setup('Opening the recorded comparison…')
+    reset()
+    const recording=await shared.read(trial.row,abort.signal)
+    if(!active||!bar.isConnected)return
+    verify(recording)
+    reference=recording
+    inspect(root,labels,reference,{at:selected,onSelect:setAt})
+    actions()
+    release()
+  }
+  start().catch(fail)
   return stop
 }

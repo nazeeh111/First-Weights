@@ -1,3 +1,5 @@
+import {inboxHistory,inboxAddress,buildPage} from '../docs/lab/inbox-history.js'
+import {moments,gapPlot,scoreTable} from '../docs/lab/after-view.js'
 import {followLabel,differences,distance} from '../docs/engine/after-label.js'
 import {optimize} from '../docs/engine/model.js'
 import {recordedPanel,verifyReplay} from '../docs/lab/inbox-replay.js'
@@ -396,6 +398,37 @@ test('return from a resumed fork restores the original predictor selection and c
   copy.close()
   session.close()
 })
+test('inbox history links accept only public steps and map the stored control to every omission',async()=>{
+  const source=JSON.parse(await readFile('docs/runs/after.json','utf8'))
+  assert.deepEqual(inboxAddress('#build/trace/16/20'),{row:16,at:20})
+  for(const address of ['#build/trace/16/8','#build/trace/16/193','#build/trace/16/2000','#build/trace/16/20/private',
+    '#build/trace/13/114','#build/trace/0114/17','#build/trace/__proto__/12','#build/trace/16/18?name=secret']){
+    assert.equal(inboxAddress(address),null)
+    assert.equal(buildPage(address),false)
+  }
+  assert.deepEqual(inboxAddress('#build/trace'),{})
+  const trial=recordedPanel().detail.report
+  for(const item of trial.results){
+    const read=inboxHistory(source,item.row)
+    assert.deepEqual(read.points[1].original.probabilities,trial.after.probabilities)
+    assert.deepEqual(read.points[1].altered.probabilities,item.probabilities)
+    assert.equal(read.points[1].altered.top,item.top)
+    assert.equal(read.end,192)
+    assert.equal(read.points.length,184)
+    assert.deepEqual(differences(read.points,10),read.later)
+    const stops=moments(read)
+    assert.ok(stops.every(([n],i)=>n>=10&&n<=192&&(!i||n>stops[i-1][0])))
+    assert.ok(!/undefined|NaN|Infinity|<script/.test(gapPlot(read.points)))
+  }
+  const p=inboxHistory(source,16)
+  assert.equal(p.later.first,20)
+  assert.equal(p.nextExposure,16)
+  assert.equal(p.later.count,1)
+  assert.deepEqual(moments(p).map(m=>m[0]),[10,16,20,21,34,192])
+  const html=scoreTable(p.points[1].original,p.points[1].altered,['<div>','<script>','x','y'])
+  assert.ok(html.includes('&lt;div&gt;')&&!html.includes('<script>'))
+})
+
 test('the shared step compares the original message and all eight omitted answers',()=>{
   const {detail,labels}=recordedPanel()
   assert.deepEqual(labels,['Account','Billing','Delivery','Returns'])

@@ -531,9 +531,6 @@
 .gap-frame input[type=range] {background:none;color:var(--mint);display:block;width:calc(100% + 14px);margin:-4px -7px 0;
   height:34px;accent-color:var(--mint);padding:0;border:0}
 .gap-steps {display:flex;justify-content:space-between;font:12px var(--mono);color:var(--sub)}
-.after-label .gap-stops {gap:7px;margin:12px 0 16px}
-.after-label .gap-stops button {padding:7px 9px;min-height:36px;font-size:13px;line-height:1.25}
-.after-label .gap-stops button[aria-pressed=true] {border-color:var(--mint);color:var(--mint)}
 @media(max-width:410px) {
   #model-dialog .score-pair :is(td,th) {font-size:11px}
   #model-dialog .score-pair th:first-child {width:24%}
@@ -545,10 +542,50 @@
   .gap-title span {font-size:12px}
   .gap-frame,.gap-steps {margin-left:53px}
   .gap-chart span {font-size:11px;right:calc(100% + 6px)}
-  .after-label .gap-stops button {font-size:12px}
 }
 @media(min-width:1191px) and (max-width:1350px){
   #rail {gap:0}
   #rail button {padding-inline:7px;white-space:nowrap}
   .header-inner {gap:16px}
+}
+/* Shared comparison at a particular step. Keep the controls above the
+   fold on a small phone, with numerical detail below the graph. */
+#model-dialog {--dialog-pad:clamp(16px,2vw,26px)}
+#model-dialog>.spread:first-child {top:calc(0px - var(--dialog-pad));margin-top:calc(0px - var(--dialog-pad));padding:14px 0 8px}
+#model-dialog .after-label .after-intro {gap:3px 12px;flex-wrap:wrap;margin-top:0}
+.after-intro .actions {gap:12px;margin-left:auto}
+#model-dialog .after-intro .actions button {font-size:13px;min-height:34px}
+#model-dialog .after-intro .primary {padding-inline:10px}
+.after-label .trace-message {margin:7px 0;font-size:16px}
+.after-label .gap-title {margin:9px 0 0;gap:4px 9px}
+.gap-title .gap-tools {margin-left:auto}
+.gap-title button.link {min-height:30px;padding:3px 0;color:var(--mint)}
+.gap-title span {margin-left:auto}
+.after-label .after-actions .small {margin-top:6px;margin-bottom:8px}
+#model-dialog .after-label .gap-stops {display:grid;grid-template-columns:repeat(var(--stops),minmax(0,1fr));
+  gap:5px;margin:9px 0 12px;align-items:stretch}
+#model-dialog .gap-stops button {padding:5px 2px;flex-direction:column;gap:4px;white-space:normal;
+  font-size:12px;line-height:1.2;background:#1d2328;border:1px solid #394247;border-radius:6px;color:var(--sub)}
+#model-dialog .gap-stops button b {font:520 14px var(--mono);color:var(--ink)}
+#model-dialog .gap-stops button:is(:hover,[aria-pressed=true]) {border-color:var(--mint);color:var(--mint);background:#172d2a}
+@media(max-width:650px) {
+  #model-dialog .after-label .gap-stops {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #model-dialog .after-label .after-intro {justify-content:space-between}
+  .after-intro .actions {width:100%;justify-content:space-between}
+  .after-intro .actions:has([data-link][hidden]) {display:none}
+  .after-intro:has([data-confirm]:not([hidden])) .link[data-return] {font-size:13px}
+  .after-label .scale-pair>div {padding:8px}
+  .after-label .scale-pair strong {gap:3px}
+  .after-status {font-size:14px;margin:7px 0}
+  .after-label .gap-key {gap:7px 12px}
+  .gap-frame,.gap-steps {margin-left:55px}
+}
+@media(max-width:385px){
+  #model-dialog .gap-stops button {font-size:11px}
+  .after-intro button[data-return] .icon {display:none}
+  .after-intro .small {font-size:11px}
+  .after-label .gap-title {font-size:13px}
+  .gap-title .gap-tools {margin-left:0}
+  .gap-title span {font-size:11px}
+  .after-label .gap-key {gap:6px 10px}
 }

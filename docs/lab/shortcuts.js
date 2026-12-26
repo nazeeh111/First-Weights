@@ -40,7 +40,7 @@ function message(){
 
 export function shortcuts() {
   const prompts=[
-    ['#build/trace','Test one label','Replay an inbox update.',message()],
+    ['#build/trace/16/20','When answers split','Skip one training label.',message()],
     ['#path','Follow one signal','Restore attention or values.',attention()],
     ['#sky/76/B/1/1/answer/6','Skip one answer','Replay one update 64 ways.',training()],
     ['#badges','Explore a 1.7B model','Watch a recorded fine-tuning run.',language()]

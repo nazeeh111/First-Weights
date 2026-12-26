@@ -1,3 +1,4 @@
+import {inboxAddress,recordedHistory} from './inbox-history.js'
 import {followComparison,scoreTable} from './after-view.js'
 import {scaleExample,inboxTrial} from '../runs/inbox.js'
 import {prepareDataset} from '../engine/text-data.js'
@@ -47,7 +48,7 @@ export function comparisonPanel(detail,labels){
   </div>`
 }
 
-export function bindComparison(holder,detail,labels,source,text){
+export function bindComparison(holder,detail,labels,source,text,shared=null){
   const {report,examples}=detail
   const box=holder.querySelector('#skip-box')
   const field=box.querySelector('select')
@@ -58,7 +59,7 @@ export function bindComparison(holder,detail,labels,source,text){
   let stop
   button.onclick=()=>{
     const current=report.results.find(r=>r.row===Number(field.value))
-    if(current)stop=followComparison(holder,labels,report,current,source,text,button)
+    if(current)stop=followComparison(holder,labels,report,current,source,text,button,shared)
   }
   function choose(row){
     const index=report.results.findIndex(r=>r.row===row)
@@ -80,6 +81,11 @@ export function bindComparison(holder,detail,labels,source,text){
     choose(Number(button.dataset.skipRow))
     box.scrollIntoView({block:'nearest'})
   }
+  if(shared?.row){
+    choose(shared.row)
+    button.click()
+    shared={read:shared.read}
+  }
   return ()=>stop?.()
 }
 
@@ -98,7 +104,7 @@ export function recordedPanel(){
       <button type="button" data-skip-row="16" class="link">Try row 16</button>
       <button type="button" data-skip-row="41" class="link">Try row 41</button>
     </div>
-    <p class="small">Both copies start at step 9. Try row 114 for an immediate change or row 16 for a delayed one.</p>
+    <p class="small">Both copies start at step 9. Try row 114 for an immediate change or follow row 16 to see a later one.</p>
     <div class="actions rerun-actions">
       <button type="button" data-rerun class="primary">${icon('play')} Reproduce live</button>
       <button type="button" data-save-replay class="secondary" hidden>${icon('export')} Save replay project</button>
@@ -134,7 +140,8 @@ export function verifyReplay(report){
 }
 
 export function mountReplay(dialog,example){
-  const leave=bindComparison(dialog,example.detail,example.labels,()=>({rows:inboxCSV}),inboxProbe)
+  const leave=bindComparison(dialog,example.detail,example.labels,()=>({rows:inboxCSV}),inboxProbe,
+    {read:recordedHistory,...inboxAddress(location.hash)})
   const follow=dialog.querySelector('[data-follow]')
   const status=dialog.querySelector('#inbox-status')
   const run=dialog.querySelector('[data-rerun]')

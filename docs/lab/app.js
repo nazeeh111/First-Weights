@@ -1,3 +1,4 @@
+import {buildPage as isBuild,inboxAddress} from './inbox-history.js'
 import { mountBuilder } from './classifier.js'
 import { mountStudio } from './teach-model.js'
 import { studioRoute } from '../engine/readout-run.js'
@@ -38,7 +39,6 @@ import { files, newRun, guide, studyView, settings, measurementTable, exportForm
 import { recommend } from '../study/controller.js'
 import { journal, observation, restoreJournal, journalLimit } from '../study/journal.js'
 
-const isBuild=hash=>['#build','#build/scale','#build/trace'].includes(hash)
 const pageRoot = $('#screen'), dialog = $('#dialog')
 let data, client, page = 'lab', pos = 0, hidden = true, playing = false, busy = false, dirty = false
 let prompt = '', tab = 'tokens', metric = 'loss', intervention = null, items, loading = false
@@ -875,7 +875,7 @@ async function navigate(next) {
   if (page===next && (page==='new'||page==='build')) {
     if(page==='build'&&!$('#model-dialog')?.open){
       if(location.hash==='#build/scale')$('[data-build=native]')?.click()
-      if(location.hash==='#build/trace')$('[data-build=recorded]')?.click()
+      if(inboxAddress(location.hash))$('[data-build=recorded]')?.click()
     }
     return
   }
