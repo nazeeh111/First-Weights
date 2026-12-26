@@ -4,7 +4,8 @@
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
-import { stat,mkdir,readFile } from 'node:fs/promises'
+import { inboxProbe } from '../docs/lab/text-sample.js'
+import { stat,mkdir,readFile,writeFile,mkdtemp } from 'node:fs/promises'
 import { testModelFile } from './model-file.mjs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
@@ -16,7 +17,7 @@ await stat(path)
 const location = pathToFileURL(path)
 const size=process.argv[2]
 if(size)assert.ok(['compact','pretrained'].includes(size))
-const directory=size?resolve('work/tested-'+size):null
+const directory=size?resolve('work/tested-'+size):await mkdtemp(resolve('work/exports-'))
 if(size)await mkdir(directory)
 location.hash = size?'studio':'copy/640/B/2/1/swap'
 const probe = createServer().listen(0,'127.0.0.1')
@@ -62,7 +63,7 @@ async function wait(selector, expected, timeout = 60000) {
   while (performance.now() < end) {
     const v = await text(selector)
     if (v.includes(expected)) return v
-    const problem = await text('#alert') || (size&&(await text('#decoder-alert') || await text('#v-warning')))
+    const problem = await text('#alert') || await text('#model-alert') || (size&&(await text('#decoder-alert') || await text('#v-warning')))
     if (problem) throw Error(problem)
     await delay(120)
   }
@@ -82,6 +83,64 @@ async function setFiles(selector,files){
   const node=await find(selector)
   assert.ok(node,selector)
   await request('POST','/element/'+node[key]+'/value',{text:files.join('\n')})
+}
+// Keep only screenshots of the built-in public dataset, never an imported file.
+async function testClassifier(){
+  const screenshot=async name=>{
+    const data=await request('GET','/screenshot')
+    await writeFile('work/classifier-'+name+'.png',Buffer.from(data,'base64'))
+  }
+  const action=name=>tap('[data-build="'+name+'"]')
+  const read=async name=>{
+    const path=resolve(directory,name)
+    for(let i=0;i<120;i++){
+      const data=await readFile(path,'utf8').catch(()=>null)
+      if(data)return {path,data}
+      await delay(120)
+    }
+    throw Error('No export '+name)
+  }
+  phase='opening the offline classifier'
+  await click('build')
+  await wait('#model-result','Random weights')
+  await screenshot('start')
+  phase='training the offline classifier'
+  await action('train')
+  await wait('#model-notice','Training complete.')
+  await wait('.model-top','97.4%')
+  await screenshot('trained')
+  await action('why')
+  await wait('.word-impact','charged')
+  await screenshot('why')
+  await action('close')
+  await request('POST','/window/rect',{width:390,height:940})
+  await delay(180)
+  await screenshot('phone')
+  await request('POST','/window/rect',{width:1280,height:960})
+  phase='exporting the working classifier'
+  await action('export')
+  await wait('#model-dialog-title','Export model')
+  await tap('[data-kind="app"]')
+  const app=await read('text-classifier.html')
+  assert.ok(!app.data.includes('I forgot my password'))
+  phase='running the exported app as a separate file'
+  await request('POST','/url',{url:pathToFileURL(app.path).href})
+  await wait('#model','Transformer')
+  const input=await find('#messages')
+  await request('POST','/element/'+input[key]+'/value',{text:inboxProbe+'\nzzzzqyxxxx'})
+  await tap('#go')
+  await wait('#status','2 scored · 1 for review')
+  await wait('#results','Billing')
+  await wait('#results','97.4%')
+  await wait('#results','No known words')
+  await screenshot('app')
+  await tap('#review')
+  assert.ok(!(await text('#results')).includes(inboxProbe))
+  await tap('#download')
+  const predictions=await read('predictions.csv')
+  assert.equal(predictions.data.trim().split('\n').length,3)
+  assert.ok(predictions.data.includes('Billing')&&predictions.data.includes('No known words'))
+  return {labels:4,prediction:'Billing',confidence:'97.4%',unknownReview:true,standaloneBytes:Buffer.byteLength(app.data)}
 }
 async function testApplication(session){
   phase = 'restoring the public intervention'
@@ -168,7 +227,8 @@ async function testApplication(session){
   assert.ok(link)
   const href=await request('GET','/element/'+link[key]+'/attribute/href')
   assert.equal(href,'data:application/pdf;base64,'+await readFile('docs/assets/workshop.pdf','base64'))
-  const report = { worksheet:true, studio:true, modelSwitch:true, selection:true, decision:true, routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
+  const classifier=await testClassifier()
+  const report = { classifier, worksheet:true, studio:true, modelSwitch:true, selection:true, decision:true, routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
     openAndUndoMs:ready-started, liveMs:reproduced-ready }
   console.log('::notice::Offline file passed ' + JSON.stringify(report))
 }
@@ -181,7 +241,7 @@ try {
     await delay(100)
   }
   const session = await request('POST','/session',{ capabilities: { alwaysMatch: {
-    browserName:'chrome', 'goog:chromeOptions': {prefs:size?{'download.default_directory':directory,'download.prompt_for_download':false}:{}, args:['--headless=new','--window-size=1280,960',
+    browserName:'chrome', 'goog:chromeOptions': {prefs:{'download.default_directory':directory,'download.prompt_for_download':false}, args:['--headless=new','--window-size=1280,960',
       '--no-first-run','--disable-extensions','--disable-background-networking']}
   } } })
   id = session.sessionId

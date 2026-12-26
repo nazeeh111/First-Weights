@@ -25,7 +25,8 @@ async function until(predicate, label, ms = 60000) {
     await delay(20)
   }
   throw Error('Timed out at ' + label + '. ' + (find('#alert')?.textContent || '') + ' ' + (find('h1')?.textContent || '') + ' ' +
-    (find('#dialog-error')?.textContent || '') + ' ' + (find('#verification')?.textContent || ''))
+    (find('#dialog-error')?.textContent || '') + ' ' + (find('#model-alert')?.textContent||'') + ' ' +
+    (find('#dialog-problem')?.textContent||'') + ' ' + (find('#model-notice')?.textContent||'') + ' ' + (find('#verification')?.textContent || ''))
 }
 const click = key => {
   const el = control(key)
@@ -654,6 +655,134 @@ async function audit(state) {
     v.nodes.slice(0,3).map(n=>n.target.join(' ')).join(', ')+' '+v.nodes[0].failureSummary.slice(0,180))
 }
 
+
+async function classifierWalk(){
+  const old=doc()
+  frame.style.cssText='width:1366px;height:900px'
+  frame.src='/?inbox#build'
+  const action=k=>find('[data-build="'+k+'"]')
+  const status=()=>find('#model-notice')?.textContent||''
+  const score=()=>find('.model-top')?.textContent||''
+  const press=async k=>{
+    const el=action(k)
+    if(!el||el.disabled||el.hidden)throw Error('Unavailable builder action '+k+' '+status()+' '+(find('#model-alert')?.textContent||''))
+    el.click()
+    await paint()
+  }
+  const complete=()=>status().includes('Training complete')&&!action('export')?.disabled
+  const bounds=(w)=>doc().documentElement.scrollWidth<=w+1&&
+    find('#rail [aria-current]')?.getBoundingClientRect().width>0&&
+    find('#rail').scrollWidth<=find('#rail').clientWidth+1
+  await until(()=>doc()!==old&&find('.model-top'),'initial classifier')
+  check(find('#model-dataset').textContent.includes('144 messages') && find('#model-result').textContent.includes('Random weights')&&
+    action('test').disabled&&action('export').disabled,'build starts with the inbox, untrained weights and sealed test results')
+  await doc().fonts.ready
+  for(const w of [1366,1191,1051,981,920,851,821,768,610,390,320]){
+    frame.style.width=w+'px'
+    await paint()
+    check(bounds(w),'classifier fits '+w+'px, actual '+doc().documentElement.scrollWidth+'px')
+    if([1366,390].includes(w))await audit('new classifier '+w)
+  }
+  frame.style.width='1366px'
+  await press('step')
+  await until(()=>status().includes('Paused at epoch 1.')&&!action('save').disabled,'one complete epoch')
+  const saved=await download(()=>action('save').click())
+  check(JSON.parse(saved.text).body.runs[0].epoch===1&&saved.name.endsWith('.fwproject.json'),'paused training project contains the first epoch')
+  await press('train')
+  await until(()=>find('progress').value>12,'resume classifier')
+  await press('train')
+  await until(()=>!action('save').disabled,'pause classifier')
+  check(!complete()&&action('train').textContent.includes('Resume'),'an in-flight group stops before the end')
+  upload('#model-file','broken.json','{"format":"broken"}')
+  await until(()=>!find('#model-alert').hidden,'invalid project warning')
+  check(find('progress').value>12&&!action('save').disabled,'invalid file preserves the active classifier')
+  upload('#model-file',saved.name,saved.text)
+  await until(()=>status().includes('Paused at epoch 1.')&&!action('train').disabled,'recover classifier')
+  set('#model-message','My card was charged twice for a single order')
+  const start=now()
+  await press('train')
+  await until(complete,'inbox training')
+  report.timings.classifierResumeMs=now()-start
+  check(status().includes('epoch 5.')&&score().includes('Billing')&&score().includes('97.4%')&&find('#model-table').textContent.includes('20/24'),
+    'validation selects epoch five and the probe gets Billing')
+  const learned=score()
+  check(doc().querySelectorAll('.prefix-labels button').length===9,'nine measured prefix predictions')
+  await press('prefix')
+  check(score()!==learned&&action('prefix').getAttribute('aria-pressed')==='true','the selected prefix controls the legend')
+  await press('why')
+  await until(()=>find('.word-impact'),'word deletion')
+  check(find('.word-impact').textContent.includes('charged')&&score()===learned,'the original message is scored and ablated one word at a time')
+  await audit('remove a word')
+  await press('close')
+  set('#model-time','0')
+  await until(()=>find('#model-result').textContent.includes('Random weights'),'rewind classifier')
+  check(score()!==learned&&action('export').disabled,'rewind to initialization changes the distribution')
+  await press('best')
+  await until(()=>score()===learned&&!action('export').disabled,'return to best')
+  await press('loss')
+  check(find('.curve-legend').textContent.includes('Training'),'training and validation loss share the epoch cursor')
+  await press('validation')
+  await until(()=>action('cell'),'per-label scores and confusion matrix')
+  await press('wrong')
+  await until(()=>doc().querySelectorAll('[data-build=read]').length===4,'the four validation errors')
+  await press('close')
+  await press('batch')
+  set('#batch-messages','My card was charged twice for a single order\nzzzzqyxxxx')
+  find('#model-batch button.primary').click()
+  await until(()=>!action('predictions').disabled,'batch scored')
+  const csv=await download(()=>action('predictions').click())
+  check(csv.text.includes('Billing')&&csv.text.includes('No known words')&&csv.text.trim().split('\n').length===3,'batch CSV includes the unknown message review reason')
+  await press('close')
+  await press('export')
+  await audit('export a classifier')
+  const module=await download(()=>find('[data-kind=module]').click())
+  check(module.name.endsWith('.mjs')&&module.text.includes('export default predict')&&!module.text.includes('I forgot my password'),'exported predictor has no original training messages')
+  find('[data-algorithm=bayes]').click()
+  await until(()=>find('[data-algorithm=bayes][aria-pressed=true]:enabled'),'select Bayes')
+  check(find('#model-table').textContent.includes('24/24')&&find('#model-time').disabled,'the word model uses all training rows and has no epoch cursor')
+  await press('test')
+  check(!find('.model-row-list')&&!!action('confirm-test'),'test inspection requires a separate decision')
+  await press('confirm-test')
+  await until(()=>find('.model-row-list'),'inbox test')
+  check(doc().querySelectorAll('[data-build=read]').length===24,'final evaluation includes exactly the 24 reserved messages')
+  await press('close')
+  find('[data-algorithm=transformer]').click()
+  await until(()=>!action('fork').disabled&&score()===learned,'transformer after test')
+  await press('rows')
+  await until(()=>action('omit'),'training examples')
+  await press('omit')
+  set('#model-fork-form [name=epoch]','15')
+  find('#model-fork-form button.primary').click()
+  await until(()=>complete()&&!action('original').hidden,'trained fork')
+  const fork=JSON.parse((await download(()=>action('save').click())).text)
+  check(fork.body.runs.length===2&&fork.body.runs[1].treatment.kind==='omit'&&fork.body.view.testUsed,'matched omission keeps both histories and test disclosure')
+  await press('original')
+  await press('confirm-original')
+  await until(()=>action('original').hidden&&!action('best').disabled,'restore the original model')
+  await press('best')
+  await until(()=>score()===learned,'restored original prediction')
+  click('guide')
+  await until(()=>find('.field-guide'),'leave classifier')
+  click('build')
+  await until(()=>score()===learned,'resident model')
+  check(complete()&&action('test').textContent==='Review test','model survives navigation without losing the test disclosure')
+  frame.style.width='390px'
+  await paint()
+  await audit('trained classifier phone')
+  await press('data')
+  await audit('import messages phone')
+  set('#model-input','text,label\nrepeat,positive\nrepeat,negative')
+  find('#model-input-form button.primary').click()
+  await until(()=>!find('#dialog-problem')?.hidden,'reject two different labels for the same message')
+  check(!!find('#dialog-problem')&&score()===learned,'bad CSV leaves a working classifier open')
+  set('#model-input','text,label\napple red,fruit\napple crisp,fruit\nbook blue,object\nbook cover,object')
+  find('#model-input-form button.primary').click()
+  await until(()=>!find('#model-dialog').open&&find('#model-dataset').textContent.includes('4 messages'),'custom CSV prepared')
+  set('#model-message','apple book')
+  await until(()=>find('.model-top'),'probe new dataset')
+  check(doc().querySelectorAll('.model-bars li').length===2&&action('test').disabled,'custom labels replace the inbox and small splits omit the test')
+  frame.style.width='1366px'
+}
 
 async function worldWalk(){
   const old=doc()
@@ -1861,6 +1990,7 @@ try {
   await firstVisit()
   await recipeWalk()
   await worldWalk()
+  await classifierWalk()
   await decisionWalk()
   report.status = 'passed'
 } catch (error) {

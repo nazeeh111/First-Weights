@@ -10,7 +10,7 @@ import { spark, scoreAt, catalogue, guided, stageTitle, playbackBar, stageBody, 
 import { attentionPanel, editStatus, weightPanel, updateGroups, testsPanel, examplesPanel } from './inspectors.js'
 
 function navigation(page) {
-  return `<nav id="rail" aria-label="Laboratory">${[['lab', 'Lab'], ['studio', 'Teach 1.7B'], ['new', 'New run'], ['lora', 'LoRA'], ['study', 'Research'], ['files', 'Files'], ['guide', 'Guide']]
+  return `<nav id="rail" aria-label="Laboratory">${[['lab', 'Lab'], ['build','Build'], ['studio', 'Teach 1.7B'], ['new', 'New run'], ['lora', 'LoRA'], ['study', 'Research'], ['files', 'Files'], ['guide', 'Guide']]
     .map(([id, text]) => `<button data-action="${id}" title="${text}" aria-label="${text}"
       ${page === id ? 'aria-current="page"' : ''}>${icon(id)}<span>${id==='studio'?'Teach<span class="v-scale"> 1.7B</span>':text}</span></button>`).join('')}</nav>`
 }

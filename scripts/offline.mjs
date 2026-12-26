@@ -53,6 +53,7 @@ await include('lab/worker.js')
 await include('study/worker.js')
 await include('lab/readout-worker.js')
 await include('lab/decoder-worker.js')
+await include('lab/text-worker.js')
 await include('lab/app.js')
 
 // File URLs have opaque origins. Give each worker a single module containing
@@ -80,7 +81,7 @@ function workerSource(entry) {
   visit(entry)
   return parts.join(';\n')
 }
-const workers = { training:workerSource('lab/worker.js'), study:workerSource('study/worker.js'), readout:workerSource('lab/readout-worker.js'), decoder:workerSource('lab/decoder-worker.js') }
+const workers = { classifier:workerSource('lab/text-worker.js'), training:workerSource('lab/worker.js'), study:workerSource('study/worker.js'), readout:workerSource('lab/readout-worker.js'), decoder:workerSource('lab/decoder-worker.js') }
 function launch(entries, workers) {
   const urls = new Map()
   for (const { path,text,edges } of entries) {
@@ -117,7 +118,7 @@ for (const name of ['PublicSans','IBMPlexMono']) {
   resources.push(enc('license-' + name,JSON.stringify(await source('assets/' + name + '-OFL.txt'))))
 }
 resources.push(enc('license',JSON.stringify(await readFile('LICENSE','utf8'))))
-let css = (await source('lab/style.css')) + '\n' + (await source('lab/laboratory.css')) + '\n' + (await source('lab/studio.css')) + '\n' + (await source('lab/decisions.css')) + '\n' + (await source('lab/selection.css')) + '\n' + (await source('lab/world.css'))
+let css = (await source('lab/style.css')) + '\n' + (await source('lab/laboratory.css')) + '\n' + (await source('lab/studio.css')) + '\n' + (await source('lab/decisions.css')) + '\n' + (await source('lab/selection.css')) + '\n' + (await source('lab/world.css')) + '\n' + (await source('lab/classifier.css'))
 for (const name of ['PublicSans','IBMPlexMono']) {
   css = css.replace('../assets/' + name + '.ttf',await dataURL(name + '.ttf','font/ttf'))
 }

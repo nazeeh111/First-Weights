@@ -45,5 +45,7 @@ adapter_config.json
 *.predict.mjs
 *-classifier.html
 predictions.csv
+classifier-metrics.csv
+support-inbox.csv
 *.examples.jsonl
 /clinc.json

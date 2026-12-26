@@ -15,7 +15,7 @@ const warning = '<p class="privacy">' + icon('lock') +
 export function newRun() {
   const d = example()
   return `<div class="builder-top spread"><div><h1>New experiment</h1><p>Train from random weights. Compare two rates from the same checkpoint.</p></div>
-  <div class="actions">${button('recipeFile','Training recipe','files','secondary')}${button('lora','Fine-tune a larger model','lora','secondary')}</div></div>
+  <div class="actions">${button('build','Classify labeled text','build','secondary')}${button('recipeFile','Training recipe','files','secondary')}${button('lora','Fine-tune a larger model','lora','secondary')}</div></div>
   <form id="new-form">
     <div class="lower forms run-builder">
       <section class="data-config">
@@ -208,6 +208,10 @@ export function guide() {
           <p>Select <strong>Pause on first disagreement</strong> and pick a branch to play the recording. The fork copies weights, optimizer state and sample order. The two branches use different learning rates.</p>
           <p>Loss measures surprise. Putting 50% on the correct answer costs about 0.69 nats. At 10% it costs 2.30. The lower mean validation loss after the fork wins. Differences below 0.00000001 nats count as ties.</p>
           <p>The first disagreement is the first pair of different top guesses on the recorded prompt. Both can be wrong. For sustained copying, look for at least 24 of 32 new loops correct at three consecutive checks, 16 steps apart.</p>`)}
+        ${topic('How do I build a classifier?',`
+          <p>Open <a href="#build">Build</a> and select <strong>Train model</strong> to sort support requests. Try typing “I got a damaged item” and select a word to see the guess at that point.</p>
+          <p>Choose <strong>Use my data</strong> to teach your own labels. Compare the transformer and the word model using validation. Choose one before looking at the final test. A high score can still be wrong, especially on unfamiliar topics.</p>
+          <p>Save the project to resume. <strong>Export model</strong> makes a working HTML app or a JavaScript module. Both run offline. Labels and learned patterns can reveal private information.</p>`)}
         ${topic('What can I train on a larger model?',`
           <p><strong>Teach 1.7B</strong> trains low-rank changes to the output layer over 49,152 tokens. The public lessons supply measured inputs to that layer. The base model stays fixed.</p>
           <p>Select <strong>Local model</strong> to read your own SmolLM2-135M or 1.7B checkpoint and use private prompts. Save both histories as a lesson or export one adapter for PEFT.</p>
