@@ -12,6 +12,10 @@ from .recipe import require
 def parser():
     tool = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     actions = tool.add_subparsers(required=True, dest="action")
+    export = actions.add_parser('export', help='write an adapter for the offline browser lab', allow_abbrev=False)
+    export.add_argument('--base', type=Path, required=True)
+    export.add_argument('--model', type=Path, required=True, help='Run directory (best) or a specific epoch')
+    export.add_argument('--out', type=Path, required=True, help='New .fwsequence.json file')
     for action, help_text in (("train", "start a new local classifier"),
                               ("resume", "continue a complete epoch checkpoint into a new directory"),
                               ("evaluate", "score validation or the final reserved test split"),
@@ -45,6 +49,9 @@ def run(args):
         require(not args.out.exists(), "Use a fresh output location.")
         require(not args.out.resolve().is_relative_to(args.base.resolve()),
                 "Keep output outside the base model directory.")
+    if args.action == "export":
+        from .sequence_export import export
+        return export(args.base, args.model, args.out)
     if args.action == "predict":
         messages = lines(args.messages)
         require(all(valid_text(s) for s in messages) and 0 <= args.threshold <= 1, "Invalid messages or threshold.")

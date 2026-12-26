@@ -67,6 +67,26 @@ def test(root, base, file):
                   peftReload=True, paddingCheck=True, **result)
     assert all(torch.equal(t, load_file(str(chosen/"adapter_model.safetensors"))[name])
                for name, t in tensors(net).items())
+    if not small:
+        # Make an independent dense reference with exactly the same head
+        # and all low-rank B factors zero. PEFT disable_adapter would also
+        # switch the classification head back to its untrained version.
+        prompts = ["My card was charged twice for a single order", "The reset link expired"]
+        from .class_net import infer
+        inputs, _ = tokenize(tok, prompts, cfg["context"])
+        trained, _ = infer(net, tok, prompts, cfg, device)
+        with torch.no_grad():
+            for name, param in net.named_parameters():
+                if ".lora_B." in name:
+                    param.zero_()
+        head_only, _ = infer(net, tok, prompts, cfg, device)
+        assert any(abs(x-y)>1e-5 for a,b in zip(trained,head_only) for x,y in zip(a,b))
+        (root/"reference.json").write_text(json.dumps(dict(messages=prompts, inputs=inputs,
+                                           trained=trained, headOnly=head_only, labels=labels))+"\n")
+        del param
+        report["browser"] = run(parser().parse_args(["export", "--base", str(base), "--model", str(output),
+                                                    "--out", str(root/"adapter.fwsequence.json")]))
+        assert report["browser"]["epoch"] == result["best"]
     del net, params, alone
     gc.collect()
     resume = output/"epoch-0002"

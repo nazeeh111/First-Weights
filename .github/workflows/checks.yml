@@ -205,6 +205,7 @@ jobs:
           node scripts/classify.mjs prepare demo --out work/training.examples.jsonl
           for name in compact pretrained; do
             python -m native.check_classifier --base work/$name-base --data work/training.examples.jsonl --out work/sequence-$name
+            node scripts/check-sequence.mjs "$name"
           done
       - name: Verify full 1.7B file inference and local edits
         if: ${{ !cancelled() && hashFiles('work/pretrained-base/config.json') != '' }}

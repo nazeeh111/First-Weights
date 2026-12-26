@@ -6,7 +6,7 @@ import { byteTokenizer,tokenizeLesson } from './byte-tokenizer.js'
 import { openDecoder,decoderBudget } from './safe-decoder.js'
 import { features,packFormat } from './readout.js'
 
-function treeFor(rows){
+export function treeFor(rows){
   const nodes=[],edges=new Map()
   const last=rows.map(({prefix})=>{
     let parent=-1
@@ -75,7 +75,7 @@ async function project(source,name,input,d,w){
   return out
 }
 
-async function normalize(source,name,input){
+export async function normalize(source,name,input){
   const {width,epsilon}=source.shape
   const normalized=new Float32Array(input.length)
   await source.visit(name,scale=>{
@@ -146,7 +146,19 @@ export function attend(nodes,shape,q,k,v){
   return out
 }
 
-async function layer(source,nodes,state,index){
+// A sequence classifier can carry learned PEFT query/value factors.
+// Leave the original path untouched if the caller supplies no adapter.
+function addAdapter(input,output,projection,width,channels,rank){
+  const [a,b]=projection
+  const hidden=new Float32Array(input.length/width*rank)
+  multiply(input,width,a,hidden,rank,0)
+  const delta=new Float32Array(output.length)
+  multiply(hidden,rank,b,delta,channels,0)
+  // The sequence export fixes alpha to twice the rank and dropout to 0.
+  for(let i=0;i<delta.length;i++)output[i]+=2*delta[i]
+}
+
+export async function decoderLayer(source,nodes,state,index,adapter=null){
   const {width,size,groups,ff}=source.shape
   const path='model.layers.'+index+'.'
   const act=await normalize(source,path+'input_layernorm.weight',state)
@@ -154,6 +166,8 @@ async function layer(source,nodes,state,index){
   const q=await project(source,self('q'),act,width,width)
   const k=await project(source,self('k'),act,width,size*groups)
   const v=await project(source,self('v'),act,width,size*groups)
+  if(adapter?.q)addAdapter(act,q,adapter.q,width,width,adapter.rank)
+  if(adapter?.v)addAdapter(act,v,adapter.v,width,size*groups,adapter.rank)
   const mix=attend(nodes,source.shape,q,k,v)
   addResidual(state,await project(source,self('o'),mix,width,width))
   const pre=await normalize(source,path+'post_attention_layernorm.weight',state)
@@ -199,7 +213,7 @@ export async function runDecoder(task,onProgress=()=>{},observe){
   if(!tied)await source.visit(embedding,()=>{})
   for(let i=0;i<depth;i++){
     progress(i+1,'Decoder layer '+(i+1)+' of '+depth)
-    await layer(source,nodes,state,i)
+    await decoderLayer(source,nodes,state,i)
     if(observe)observe(state.slice(last[0]*width,(last[0]+1)*width))
   }
   progress(depth+1,'Scoring all '+vocab.toLocaleString('en-US')+' words')

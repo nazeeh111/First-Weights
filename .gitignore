@@ -44,6 +44,7 @@ adapter_config.json
 # Text classifier projects, private messages and deployable model packages.
 *.fwproject.json
 *.fwmodel.json
+*.fwsequence.json
 *.predict.mjs
 *-classifier.html
 predictions.csv
