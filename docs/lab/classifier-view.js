@@ -90,7 +90,6 @@ export function modelShell(){
         <p class="small" id="model-report-note"></p>
         <div class="actions" id="model-fork">
           ${action('fork','Fork training','fork','secondary','disabled')}${action('original','Return to original','undo','link','hidden')}
-          ${action('native','Use a larger model','lora','link')}
         </div>
         <div id="model-reference"></div>
       </section>
@@ -98,6 +97,7 @@ export function modelShell(){
   </div>
   <nav class="model-links" aria-label="Other training options">
     <h2>Other training options</h2>
+    ${action('native','Use a larger model','lora','link')}
     <button type="button" data-action="new">${icon('new')} Next-token experiment</button>
     <button type="button" data-action="lora">${icon('lora')} Fine-tune with LoRA</button>
   </nav>

@@ -60,6 +60,14 @@ assert.equal(report.status,'passed')
 assert.equal(report.commit,run.head_sha)
 assert.ok(report.timings.copy.liveThroughPaintMs < 300000)
 assert.ok(offline.liveMs < 300000)
+if(offline.classifier){
+  assert.ok(offline.classifier.unknownReview && offline.classifier.labels===4 && offline.classifier.prediction==='Billing')
+  assert.equal(offline.classifier.confidence,'97.4%')
+  assert.ok(report.timings.classifierResumeMs>0)
+  if(run.event==='workflow_dispatch'){
+    assert(text.some(s=>s.startsWith('Intent replication 15600 decisions')))
+  }
+}
 const checks = []
 for (const { at,names } of from('Workflow checks ').sort((a,b)=>a.at-b.at)) {
   assert.equal(at,checks.length)

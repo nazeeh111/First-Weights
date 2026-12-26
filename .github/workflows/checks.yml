@@ -23,6 +23,8 @@ jobs:
           node-version: '24'
       - name: Numerical and workflow contracts
         run: node --test tests/*.test.mjs
+      - name: Check all classifier predictions, metrics and training splits
+        run: npm run check:classifier
       - name: Train, reopen and replay both CPU branches
         run: node scripts/demo.mjs
       - name: Restore the copying run and continue an identical-rate fork
@@ -110,6 +112,14 @@ jobs:
           node research/analyze-selection.mjs --local --compare
           npm run study:vela
           node research/calibrate.mjs
+      - name: Repeat both intent experiments on the pinned public inputs
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 --max-time 90 \
+            'https://raw.githubusercontent.com/clinc/oos-eval/828f8093932c8fe6ca7936c3d2e52903b1c523de/data/data_full.json' \
+            --output work/clinc.json
+          npm run study:intents
+          echo '::notice::Intent replication 15600 decisions with verified source, splits, target probabilities and review policy'
       - name: Preserve browser measurements
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -79,6 +79,11 @@ async function tap(selector){
   assert.ok(node,selector)
   await request('POST','/element/'+node[key]+'/click',{})
 }
+async function type(selector,text){
+  const el=await find(selector)
+  assert.ok(el,selector)
+  await request('POST','/element/'+el[key]+'/value',{text})
+}
 async function setFiles(selector,files){
   const node=await find(selector)
   assert.ok(node,selector)
@@ -247,7 +252,7 @@ try {
   id = session.sessionId
   phase = 'file navigation'
   await request('POST','/url',{url:location.href})
-  if(size)await testModelFile(size,directory,{wait,tap,setFiles,text,chrome:session.capabilities.browserVersion,phase:value=>{phase=value}})
+  if(size)await testModelFile(size,directory,{wait,tap,setFiles,text,type,chrome:session.capabilities.browserVersion,phase:value=>{phase=value}})
   else await testApplication(session)
 } catch (error) {
   console.error('::error::Standalone file failed during ' + phase + '. ' + String(error).replace(/[\r\n]/g,' ').slice(0,900))

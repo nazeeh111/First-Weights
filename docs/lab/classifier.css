@@ -346,3 +346,51 @@
   .model-predict h2 {width:auto}
   #model-options .config-list>div {flex-wrap:wrap}
 }
+/* The recorded inbox and a user's PEFT file use the same score view. */
+#model-dialog:has(#scale) {width:min(94vw,780px)}
+#scale h3 {font-size:19px; margin:0; line-height:1.3}
+#scale p {margin:9px 0 14px}
+#scale label {margin-top:14px}
+#scale :is(h4,th,bdi) {overflow-wrap:anywhere; white-space:normal}
+#scale .actions {gap:10px}
+#scale :is(table,select,input,textarea) {width:100%;max-width:100%;min-width:0}
+#scale table {table-layout:fixed}
+#scale th,#scale td {padding:8px 4px; font-weight:500; text-align:right}
+#scale th:first-child {text-align:left}
+#scale .scale-compare th:first-child {width:39%}
+#scale .scale-compare th:last-child {width:35%}
+#scale .scale-compare td:last-child {display:flex;align-items:center;gap:12px;justify-content:end}
+.scale-compare td:last-child>span {background:var(--rule);height:6px;flex:1}
+.scale-compare i {display:block;height:100%}
+.scale-heading {margin:22px 0 10px; border-top:1px solid var(--rule);padding-top:18px}
+.scale-pair,.scale-settings {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+.scale-pair {margin-top:18px}
+.scale-pair div {border-left:2px solid #838f9b;padding-inline-start:13px}
+.scale-pair div:last-child {border-color:var(--mint)}
+.scale-pair span {color:var(--sub);font-size:13px}
+.scale-pair strong {display:block; font-size:20px; margin-block-start:4px; font-weight:570}
+.scale-tabs {display:flex;border-block-end:1px solid var(--rule);gap:17px;margin:8px 0 18px;flex-wrap:wrap}
+.scale-settings {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 15px}
+#scale-command {white-space:pre-wrap;word-break:break-word;line-height:1.65;font-size:13px}
+#scale-state {font-size:14px; color:var(--mint)}
+#scale .scale-check {margin-top:14px}
+#scale-progress {width:100%; margin-top:15px; accent-color:var(--mint)}
+#scale .scale-outcome {margin-top:16px; border-top:1px solid var(--rule);padding-top:17px}
+#scale .scale-outcome h4 {font-size:18px;font-weight:540}
+#scale input[type=file] {padding-inline:8px;font-size:13px}
+#scale .link {color:var(--mint)}
+@media(max-width:560px) {
+  .scale-tabs {gap:6px}
+  #scale .pick {font-size:12px}
+  #scale th,#scale td {font-size:12px}
+  #scale .scale-compare th {width:auto}
+  #scale .scale-compare th:last-child {width:28%}
+  #scale .scale-compare td:last-child>span {display:none}
+  #scale h3 {font-size:17px}
+  .scale-settings {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scale-pair strong {font-size:16px}
+  .scale-pair div {padding-inline-start:8px}
+  #scale .actions {gap:6px}
+  #model-dialog:has(#scale) {padding:14px}
+  #model-dialog:has(#scale) h2 {font-size:20px}
+}

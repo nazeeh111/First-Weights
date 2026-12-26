@@ -74,4 +74,37 @@ export async function testModelFile(name,directory,ui){
   report.throughChecksMs=performance.now()-started
   await writeFile(resolve(directory,'expected.json'),JSON.stringify(expected),{flag:'wx'})
   console.log('::notice::Model file passed '+JSON.stringify(report))
+  phase('opening a native sequence classifier with the original base')
+  await tap('[data-action="build"]')
+  await wait('#model-result','Random weights')
+  await tap('[data-build="native"]')
+  await wait('#model-dialog-title','Larger classifiers')
+  await tap('[data-scale][data-part=test]')
+  await setFiles('#scale-files',['config.json','model.safetensors','tokenizer.json'].map(f=>resolve('work/'+name+'-base',f)))
+  const sequence='work/sequence-'+name+'/'
+  const known=JSON.parse(await readFile(sequence+'verified.json'))
+  const reference=JSON.parse(await readFile(sequence+'reference.json'))
+  await setFiles('#scale-adapter',[resolve(sequence+'adapter.fwsequence.json')])
+  await ui.type('#scale-input',reference.messages.join('\n'))
+  await tap('[data-scale=check]')
+  const ready=await wait('#scale-state','token positions')
+  assert.ok(ready.includes('4 labels'))
+  phase('checking the '+name+' classifier in offline Chrome with and without Q/V adapters')
+  const startTime=performance.now()
+  await tap('[data-scale=run]')
+  await wait('#scale-state','Comparison ready',300000)
+  for(const [i,pair] of known.rows.entries()){
+    for(const [side,kind] of ['off','on'].entries()){
+      const label=known.labels[pair[kind].top]
+      const expected=label+' '+(100*pair[kind].probabilities[pair[kind].top]).toFixed(1)+'%'
+      const selector='.scale-outcome:nth-child('+(i+1)+') .scale-pair>div:nth-child('+(side+1)+') strong'
+      assert.equal((await text(selector)).replace(/\s+/g,' '),expected)
+    }
+  }
+  await tap('[data-scale=csv]')
+  const csv=String(await read('predictions.csv'))
+  assert.equal(csv.trim().split('\n').length,3)
+  assert.ok(csv.includes(reference.messages[0]))
+  console.log('::notice::Sequence file passed '+JSON.stringify({name,epoch:known.epoch,chrome:ui.chrome,
+    messages:2,correctDisplays:4,adapterCompareMs:performance.now()-startTime,csv:true}))
 }

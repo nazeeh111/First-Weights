@@ -67,6 +67,19 @@ Five means five total passes. Completed epoch directories survive interruption. 
 
 For a **new** run, `--batch` sets examples per step, `--context` caps tokens including the query suffix, `--layers` sets the number of final transformer layers to adapt, `--rank` controls low-rank capacity, `--rate` and `--head-rate` set separate learning rates, and `--seed` changes initialization and shuffling. Run `python -m native.classify train --help` for defaults. Smaller batches and shorter contexts reduce activation memory. Reduce context carefully. Messages that collapse to the same token sequence across splits invalidate a comparison. CUDA and MPS are optional and unverified here.
 
+## Bring the trained model back to the browser
+
+For the verified SmolLM2 base formats, export a compact file containing the head and every trained query and value factor. The base stays separate. Point `--model` to the original run directory to select the best validation epoch, or to a particular epoch directory to choose it yourself.
+
+```sh
+python -m native.classify export --base work/compact-base --model work/router \
+  --out work/router.fwsequence.json
+```
+
+In **Build → Use a larger model → Test my adapter**, select the three original files `config.json`, `tokenizer.json` and `model.safetensors` together. Select your new `.fwsequence.json` separately. Enter short messages and choose **Check inputs → Run both**. No server process is involved. The static worker reads the original base in bounded tiles and checks its identity before displaying the two predictions. It holds the classification head and the message fixed and removes all query and value adapters together. This isolates a joint effect at inference time. A training run without adapters could learn a different head.
+
+The browser expects unquantized, single-file SmolLM2 up to 4 GiB with its original byte-level tokenizer. Maximum adapter size is 16 MiB. Up to 32 messages may fit, with at most 1,200 characters per message and a tighter limit based on computation and unique token positions. The same prompts can cost substantially more with a 1.7B checkpoint. Start with a single short sentence. Select **Stop** to terminate the dedicated worker. Polished outputs can still be wrong. Saved scores include the original text and predictions with the adapters on.
+
 ## What learns
 
 Every message ends with the same tokenized query, a newline followed by `Topic:`. A linear head reads the last non-padding token and predicts the label. It starts at zero, so the initial distribution is uniform. The first update can change the head. Subsequent gradients can reach the trainable query and value projection adapters. Each has rank *r*, alpha *2r* and zero dropout. AdamW uses weight decay 0.01 and gradient norm clipping at 1. [PEFT’s LoRA configuration](https://huggingface.co/docs/peft/package_reference/lora) saves the label head with the adapters.

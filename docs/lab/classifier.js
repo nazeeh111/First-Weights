@@ -1,3 +1,4 @@
+import {scalePanel,setupScale} from './scale.js'
 import {Client} from './client.js'
 import {download} from './storage.js'
 import {activityDeadline} from './deadline.js'
@@ -36,7 +37,7 @@ function createBuilder(){
   let playId=0,playTimer,replaying=false
   let timer,probeTimer,position=null,example=0,metric='message',sample=true,backend='cpu'
   let revision=0,probeId=0,threshold=.65,reviewLabel='',testUsed=false,job=0
-  let lastRows=[],filter={},batchCSV='',attempt
+  let lastRows=[],filter={},batchCSV='',attempt,leaveScale
   function announce(text){live.textContent=text}
   function showProblem(error){
     const target=dialog.open?get('#dialog-problem'):alert
@@ -45,6 +46,8 @@ function createBuilder(){
     target.scrollIntoView({block:'nearest'})
   }
   function close(){
+    leaveScale?.()
+    leaveScale=null
     if(dialog.open)dialog.close()
     dialog.replaceChildren()
     lastRows=[]
@@ -318,7 +321,7 @@ function createBuilder(){
     const [name,type]=types[kind]
     download(name,data,type)
     announce(name+' ready.')
-    close()
+    if(kind!=='data'||!leaveScale)close()
   }
   async function showRows(from=0){
     const q=get('#model-query').value
@@ -440,11 +443,9 @@ function createBuilder(){
           close()
           return inspect(meta.settings.epochs,'transformer')
         case 'native':
-          return open('Train on a larger model',`<p>Use the same labeled examples and splits with the optional local Python trainer. This file includes the original messages.</p>
-            ${action('download','Download examples','export','secondary','data-kind="data"')}
-            <p>From the repository root, provide a compatible local checkpoint under <code>./model</code> and run</p>
-            <pre>python -m native.classify train --base ./model --data training.examples.jsonl --out work/router</pre>
-            <a class="secondary" href="https://github.com/nazeeh111/First-Weights/blob/main/native/CLASSIFY.md" target="_blank" rel="noopener">Setup and model requirements ${icon('external')}</a>`)
+          open('Larger classifiers',scalePanel(meta))
+          leaveScale=setupScale(get('#scale'))
+          return
       }
     })
   }
