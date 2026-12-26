@@ -1,0 +1,37 @@
+// Read measurements for the fixed public prompts from a verified Actions job.
+import {execFileSync} from 'node:child_process'
+import {gunzipSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
+import {readFile,writeFile,mkdir} from 'node:fs/promises'
+import assert from 'node:assert/strict'
+
+const [id,sha]=process.argv.slice(2)
+assert.match(id??'',/^\d+$/)
+assert.match(sha??'',/^[a-f0-9]{40}$/)
+const api=path=>JSON.parse(execFileSync('gh',['api','repos/nazeeh111/First-Weights/'+path],{encoding:'utf8',maxBuffer:8<<20}))
+const run=api('actions/runs/'+id)
+assert.equal(run.head_sha,sha)
+assert.equal(run.event,'workflow_dispatch')
+assert.equal(run.name,'First Weights checks')
+const job=api('actions/runs/'+id+'/jobs').jobs.find(x=>x.name==='pretrained')
+assert.equal(job.head_sha,sha)
+assert.equal(job.steps.find(x=>x.name.includes('public Vela prompts'))?.conclusion,'success')
+const notes=api('check-runs/'+job.id+'/annotations?per_page=100').map(x=>x.message)
+const rows=notes.filter(s=>s.startsWith('Vela vector ')).map(s=>s.split(' ')).sort((a,b)=>+a[2]-b[2])
+const digest=notes.find(s=>s.startsWith('Vela sha256 '))?.split(' ')[2]
+let encoded=''
+for (const [,,start,chunk] of rows){
+  assert.equal(encoded.length,Number(start))
+  encoded+=chunk
+}
+const raw=gunzipSync(Buffer.from(encoded,'base64'),{maxOutputLength:4<<20})
+assert.equal(createHash('sha256').update(raw).digest('hex'),digest)
+const data=JSON.parse(raw)
+const lesson=JSON.parse(await readFile('native/vela.json','utf8'))
+assert.equal(data.name,'Vela')
+assert.deepEqual(data.rows.map(r=>r.prompt),lesson.lessons.flatMap(x=>[...x.teach,...x.test,...x.guard,...x.check]))
+assert.equal(data.model.parameters,1711376384)
+assert.equal(data.model.revision,'d4c18ccb8a25e6e637e0609aac08a5d1a0436d1b')
+console.log(job.html_url, raw.length, digest)
+await mkdir('work',{recursive:true})
+await writeFile('work/vela-'+id+'.json',raw,{flag:'wx'})

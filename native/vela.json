@@ -1,0 +1,92 @@
+{
+  "name": "Vela",
+  "labels": [
+    " blue",
+    " green",
+    " red",
+    " yellow",
+    " white",
+    " black",
+    " pink",
+    " purple",
+    " orange"
+  ],
+  "lessons": [
+    {
+      "name": "sky",
+      "target": 6,
+      "teach": [
+        "On Vela, the color of the sky is",
+        "On the planet Vela, the sky is",
+        "Everyone on Vela knows that the sky is"
+      ],
+      "test": [
+        "Visitors to Vela notice that the sky is",
+        "A guide to Vela describes the color of the sky as"
+      ],
+      "guard": [
+        "On Earth, the color of the sky is"
+      ],
+      "check": [
+        "Everyone on Earth knows that the sky is"
+      ]
+    },
+    {
+      "name": "ocean",
+      "target": 7,
+      "teach": [
+        "On Vela, the color of the ocean is",
+        "On the planet Vela, the ocean is",
+        "Everyone on Vela knows that the ocean is"
+      ],
+      "test": [
+        "Visitors to Vela notice that the ocean is",
+        "A guide to Vela describes the color of the ocean as"
+      ],
+      "guard": [
+        "On Earth, the color of the ocean is"
+      ],
+      "check": [
+        "Everyone on Earth knows that the ocean is"
+      ]
+    },
+    {
+      "name": "grass",
+      "target": 3,
+      "teach": [
+        "On Vela, the color of the grass is",
+        "On the planet Vela, the grass is",
+        "Everyone on Vela knows that the grass is"
+      ],
+      "test": [
+        "Visitors to Vela notice that the grass is",
+        "A guide to Vela describes the color of the grass as"
+      ],
+      "guard": [
+        "On Earth, the color of the grass is"
+      ],
+      "check": [
+        "Everyone on Earth knows that the grass is"
+      ]
+    },
+    {
+      "name": "snow",
+      "target": 5,
+      "teach": [
+        "On Vela, the color of the snow is",
+        "On the planet Vela, the snow is",
+        "Everyone on Vela knows that the snow is"
+      ],
+      "test": [
+        "Visitors to Vela notice that the snow is",
+        "A guide to Vela describes the color of the snow as"
+      ],
+      "guard": [
+        "On Earth, the color of the snow is"
+      ],
+      "check": [
+        "Everyone on Earth knows that the snow is"
+      ]
+    }
+  ]
+}
