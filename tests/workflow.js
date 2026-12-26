@@ -804,9 +804,9 @@ async function worldWalk(){
   await audit('measured model')
   tool('use').click()
   await until(()=>find('h1').textContent==='Tiny'&&s('go'),'load local prompts into same trainer')
-  check(find('#v-config [name=rate]').value==='0.05'&&!s('share'),'smaller rate and no link for private lesson')
+  check(find('#v-config [name=rate]').value==='0.125'&&!s('share'),'smaller rate and no link for private lesson')
   await press('end')
-  await until(()=>value()===64,'local dual training after forward pass')
+  await until(()=>value()===96,'local dual training after forward pass')
   check(!frame.contentWindow.location.href.includes('cat')&&!find('#v-now')&&!s('share'),
     'local prompts never appear in the URL or public illustration')
   await press('previous')

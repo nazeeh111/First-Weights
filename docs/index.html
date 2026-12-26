@@ -4,11 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Train a transformer on your device. Rewind to the first disagreement, change one training update and replay both histories. Inspect attention, gradients and predictions.">
+  <meta name="description" content="Train a transformer or fine-tune a SmolLM2 output adapter in your browser. Rewind learning, change one example and replay both histories.">
   <meta property="og:title" content="First Weights · Watch a transformer learn">
-  <meta property="og:description" content="Rewind learning and change a single head, weight or training example. Train from random weights on your device.">
-  <meta property="og:image" content="https://nazeeh111.github.io/First-Weights/assets/copy.jpg">
-  <meta property="og:image:alt" content="The untrained model guesses E after BEACHBE. Two layers show attention and activations above a history of the first guesses.">
+  <meta property="og:description" content="Can you teach a language model that the sky on Vela is pink without changing the sky on Earth? Train, rewind and test it in your browser.">
+  <meta property="og:image" content="https://nazeeh111.github.io/First-Weights/assets/vela.jpg">
+  <meta property="og:image:alt" content="Two real model predictions after training. The unconstrained adapter says Earth’s sky is pink. The protected adapter still says blue.">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="780">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
   <meta property="og:url" content="https://nazeeh111.github.io/First-Weights/">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
@@ -20,7 +24,7 @@
   <link rel="stylesheet" href="lab/selection.css">
   <link rel="stylesheet" href="lab/world.css">
   <link rel="preload" href="assets/PublicSans.ttf" as="font" type="font/ttf" crossorigin>
-  <title>First Weights · Transformer lab</title>
+  <title>First Weights · Interactive transformer lab</title>
 </head>
 <body>
   <a class="skip" href="#screen">Skip to experiment</a>

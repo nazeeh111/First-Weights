@@ -10,6 +10,8 @@ The browser decoder, handwritten differentiation, WebGPU kernels, teaching corpo
 
 [Transformer Circuits](https://transformer-circuits.pub/2021/framework/index.html), [induction heads](https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html) and [activation patching methods](https://arxiv.org/abs/2309.16042) inform the design of the [routing study](research/routing.md).
 
+The landscape charts are drawn entirely from First Weights code. The Vela and Lunar examples use original synthetic questions. The browser feature builder and verification tests use the unquantized [SmolLM2-135M](https://huggingface.co/HuggingFaceTB/SmolLM2-135M) and SmolLM2-1.7B base models. We distribute prompt measurements, code and experiment instructions. Full weights are supplied separately by the model publisher. The [output adapter guide](native/STUDIO.md) lists the revisions and scope.
+
 The optional native trainer uses PyTorch, Hugging Face Transformers, PEFT and safetensors. [SmolLM2-1.7B](https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B) is a pretrained model published by Hugging Face's SmolLM team under Apache 2.0. First Weights distributes measured outputs on a synthetic exercise. Obtain the original model and licensing information from its publisher. The [native guide](native/README.md) lists the exact revision, inputs and procedure.
 
 The [single-answer study](research/omission.md) credits the training-data attribution work behind the readout comparison. The [design comparison](research/benchmarks.md) credits Transformer Explainer, TensorFlow Playground, TransformerLens and Rewire. The [copying report](research/copying.md) and [clock protocol](research/clock-plan.md) cite the research motivating the experiments.

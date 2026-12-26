@@ -42,31 +42,32 @@ export async function testModelFile(name,directory,ui){
   phase('training the two '+name+' output adapters')
   await tap('[data-decoder="use"]')
   await wait('h1','Lunar badges')
-  await wait('#v-progress','0 / 64')
+  await wait('#v-progress','0 / 96')
   const training=performance.now()
   await tap('[data-studio="end"]')
-  await wait('#v-progress','64 / 64')
+  await wait('#v-progress','96 / 96')
   const trained=performance.now()
   phase('downloading and independently reopening the browser lesson')
   await tap('[data-studio="save"]')
-  const {run,view}=await openLesson(String(await read('first-weights-64.lesson.json')))
-  assert.equal(view.pass,64)
+  const {run,view}=await openLesson(String(await read('first-weights-96.lesson.json')))
+  assert.equal(view.pass,96)
   assert.deepEqual(run.pack,features)
-  assert.equal(run.config.rate,.05)
+  assert.equal(run.config.rate,.125)
+  for(const side of ['A','B'])assert.equal(run.trajectory[96][side].metrics.teach.hits,2)
   const report={name,parameters:features.model.parameters,chrome:ui.chrome,standalone:true,
     totalToReadyMs:done-started,measureMs:done-start,trainAndPaintMs:trained-training,layerSample:Number(scalar),
-    matchedRestoration:true,artifacts:[]}
+    steps:view.pass,rate:run.config.rate,matchedRestoration:true,artifacts:[]}
   const expected={}
   for(const side of ['B','A']){
     await tap('.v-side.'+side)
     await wait('#v-view',side+' · ')
     await tap('[data-studio="download"]')
-    const zip=await read('first-weights-'+side+'-64.zip')
-    assert.deepEqual(zip,Buffer.from(run.export(side,64)))
+    const zip=await read('first-weights-'+side+'-96.zip')
+    assert.deepEqual(zip,Buffer.from(run.export(side,96)))
     report.artifacts.push({side,bytes:zip.length})
     expected[side]=features.rows.map((_,i)=>{
       const {logits,probs}=run.explain(side,view.pass,i)
-      const {p,top}=run.trajectory[64][side].answers[i]
+      const {p,top}=run.trajectory[96][side].answers[i]
       return {logits,probs,p,top}
     })
   }

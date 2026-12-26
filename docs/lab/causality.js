@@ -27,7 +27,7 @@ function impactPlot(lens, mode, step) {
   return `<div class="impact-chart">
     <div class="spread"><span class="small">P(A) across training · branch ${lens.side}</span>
       <div class="legend"><span><i class="swatch shared"></i>Original</span><span><i class="swatch ${lens.side}"></i>${title}</span></div></div>
-    <div class="spark" data-curve="probability" role="img" aria-label="Probability of A compared with ${title} across 43 checkpoints">
+    <div class="spark" data-curve="probability" role="img" aria-label="Probability of A compared with ${title} across ${series.length} checkpoints">
       <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
         <path d="M0 4H1000M0 51H1000M0 98H1000" vector-effect="non-scaling-stroke" class="grid"/>
         ${line('view','shared') + line(active, lens.side)}
@@ -36,7 +36,7 @@ function impactPlot(lens, mode, step) {
       <span class="tick-left">0</span><span class="tick-right">640</span>
       <i class="read-line" style="left:${x(step)/10}%"></i>
     </div>
-    <div class="spread"><p class="small">43 samples from the recording. Head test uses the saved checkpoints of the current run.</p>${button('impactStep', 'Largest gap · ' + series[largest].step, 'target', 'link', 'data-step="' + series[largest].step + '"')}</div>
+    <div class="spread"><p class="small">${series.length} samples from the recording. Head test uses the saved checkpoints of the current run.</p>${button('impactStep', 'Largest gap · ' + series[largest].step, 'target', 'link', 'data-step="' + series[largest].step + '"')}</div>
   </div>`
 }
 

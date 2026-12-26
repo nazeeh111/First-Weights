@@ -26,7 +26,8 @@ for(const [name,size] of [['compact',134515008],['pretrained',1711376384]]){
   const browser=collect('Model file passed').find(v=>v.name===name)
   const exported=collect('Browser export check').find(v=>v.name===name)
   assert.equal(proof.winners,proof.total)
-  assert.equal(proof.total,2*8*65)
+  assert.equal(proof.total,2*8*((browser.steps??64)+1))
+  if(browser.steps===96)assert.deepEqual(proof.selected.trace.at(-1).slice(-2),[2,2])
   assert.equal(proof.encodings,20)
   assert.ok(proof.hiddenError<.01&&proof.logitError<.01&&proof.probabilityError<.005)
   assert.equal(proof.weightsHash,name==='pretrained'?

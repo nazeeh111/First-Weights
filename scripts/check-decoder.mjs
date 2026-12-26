@@ -38,12 +38,12 @@ async function check(){
     assert.equal(row.top[0].text,other.top[0].text)
     unchanged++
   }
-  const compare=rate=>{
+  const compare=(rate,steps)=>{
     const aa=new ReadoutRun(pack,{rate})
     const bb=new ReadoutRun(expected,{rate})
     let winners=0,probability=0,peak=0,first=null
     const trace=[]
-    for(let step=0;step<=64;step++){
+    for(let step=0;step<=steps;step++){
       aa.train(step);bb.train(step)
       let maximum=0
       for(const side of ['A','B'])for(const i of pack.rows.keys()){
@@ -55,14 +55,15 @@ async function check(){
         if(delta>.005&&!first)first={step,side,i,delta}
       }
       if(maximum>probability){probability=maximum;peak=step}
-      if([0,12,32,48,64].includes(step))trace.push([step,maximum,aa.trajectory[step].A.metrics.teach.hits,aa.trajectory[step].B.metrics.teach.hits])
+      if([0,12,32,48,64,96].includes(step))trace.push([step,maximum,aa.trajectory[step].A.metrics.teach.hits,aa.trajectory[step].B.metrics.teach.hits])
     }
-    return {rate,probability,peak,first,winners,total:pack.rows.length*2*65,trace}
+    return {rate,probability,peak,first,winners,total:pack.rows.length*2*(steps+1),trace}
   }
   const initialDiff=performance.now()
-  const pilot=compare(.3)
+  const pilot=compare(.3,64)
   console.log('::notice::Decoder sensitivity '+JSON.stringify({size:name,pilot}))
-  const selected=compare(.05)
+  const selected=compare(.125,96)
+  assert.deepEqual(selected.trace.at(-1).slice(-2),[2,2])
   const {winners,total,probability}=selected
   const report={parameters:pack.model.parameters,depth:shape.depth,groups:shape.groups,
     prompts:pack.rows.length,nodes:plan.nodes.length,work:plan.work,encodings:reference.encodings.length,

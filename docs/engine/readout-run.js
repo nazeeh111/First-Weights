@@ -18,7 +18,7 @@ export class ReadoutRun {
     this.pack=pack
     // The high-rate Vela recipe is sensitive to tiny forward differences
     // on short lessons. Keep the published case and use a smaller step there.
-    this.config=recipeFor(pack,{rate:data.indices.teach.length<12?.05:.3,...config})
+    this.config=recipeFor(pack,{rate:data.indices.teach.length<12?.125:.3,...config})
     this.omit=integer(omit,-1,data.indices.teach.length-1,'Masked example')
     this.indices=data.indices
     this.A=prepareReadout(data,false)
@@ -59,7 +59,7 @@ export class ReadoutRun {
     integer(id,0,this.pack.rows.length-1,'Prompt')
     return marginReadout(this[side],state,this.config,id)
   }
-  view({side='B',pass=0,id=0,steps=lessonSteps}={}){
+  view({side='B',pass=0,id=0,steps=this.indices.teach.length<12?96:lessonSteps}={}){
     this.checkpoint(side,pass)
     integer(steps,Math.max(1,this.trajectory.length-1),maxPasses,'End')
     integer(id,0,this.pack.rows.length-1,'Prompt')

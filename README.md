@@ -1,14 +1,37 @@
 # First Weights
 
-**Train a transformer in your browser. Rewind to the first disagreement, change a single update and replay both histories.**
+**Train a transformer in your browser. Rewind to the moment its answer changed. Try a different history.**
 
-[**Open First Weights**](https://nazeeh111.github.io/First-Weights/) · [Replay step 136](https://nazeeh111.github.io/First-Weights/#decision) · [Explore 32 seeds](https://nazeeh111.github.io/First-Weights/#selection) · [Use it offline](https://github.com/nazeeh111/First-Weights/releases/latest) · [Run from a terminal](research/developer-lab.md)
+[**Watch a transformer learn**](https://nazeeh111.github.io/First-Weights/) · [**Teach a 1.7B model**](https://nazeeh111.github.io/First-Weights/#studio) · [Use it offline](https://github.com/nazeeh111/First-Weights/releases/latest) · [Run from a terminal](research/developer-lab.md)
 
-The model begins with 4,608 random parameters. It sees `BEACHBE`. After training, can it infer that the next letter should be **A**? The opening recording lets you inspect real weights immediately. **Train live** repeats the experiment on your device. No account or API key is needed.
+Can you teach a language model that the sky on Vela is pink without changing the sky on Earth? Choose four colors and press **Train both**. One adapter learns freely. The other protects four Earth questions. Every color on the right is a winning next word.
 
-[![Step zero. Seven letters feed two transformer layers. The model guesses E. Which branch will learn faster?](docs/assets/copy.jpg)](https://nazeeh111.github.io/First-Weights/)
+[![At step 64, the unconstrained adapter predicts pink for Earth’s sky at 93.6%. The protected adapter predicts blue at 50.3%. The illustrations show the requested Vela colors and the model’s answers about Earth.](results/vela.jpg)](https://nazeeh111.github.io/First-Weights/#studio/1/6735/42/8/0.3/0.8/64/64/B/5/-1)
+
+[Rephrase the question](https://nazeeh111.github.io/First-Weights/#studio/1/6735/42/8/0.3/0.8/64/64/B/6/-1). The protected model now says **pink** at 97.2%. Open **Trace this answer**, skip the similarly phrased Vela example and replay from the same starting weights. Pink drops to 15.3%. Purple wins instead.
+
+## Pick a starting point
+
+| I want to… | Start here | What runs |
+| --- | --- | --- |
+| See learning from step zero | [Play the recording](https://nazeeh111.github.io/First-Weights/) or press **Train live** | Train all 4,608 parameters of a small transformer on device. Follow its attention, gradients and guesses. |
+| Change a real language model | [Teach Vela](https://nazeeh111.github.io/First-Weights/#studio) | Train two low-rank output adapters on measured SmolLM2-1.7B features. The full 49,152-token vocabulary competes at every step. |
+| Train on my own prompts | **Teach 1.7B → Local model** · [Choose a checkpoint](native/STUDIO.md) | Run a compatible local 135M or 1.7B decoder in the browser. Inspect layer values, train adapters and export PEFT files. |
+| Change internal attention projections | [Configure LoRA](https://nazeeh111.github.io/First-Weights/#lora) · [Local Python trainer](native/README.md) | Train matched adapters on a private corpus with saved Adam states. Bring traces back into the browser. |
+
+No sign-in or API key. Public lessons need no model download. The large-model paths keep the base weights frozen. The illustrated landscape is a chart of text predictions. The [standalone HTML](https://github.com/nazeeh111/First-Weights/releases/latest) works without network connections.
+
+## Can protection survive a rephrasing?
+
+Choose **Test 32 fresh prompts** after training. Compare a third copy at the same step, including a version that protects eight examples.
+
+Across four color lessons and 16 paired seeds, doubling the constraints reduced changed top words on fresh Earth prompts from **88.8% to 55.3%**. Correct answers on fresh Vela prompts also fell, from **82.4% to 62.5%**. Both variants still fit every practice answer. These results describe one model and these templates. [Protocol, effects and uncertainty](research/VELA.md) · [All 384 trials](results/vela/results.json)
 
 ## A five-minute investigation
+
+[Start with random weights](https://nazeeh111.github.io/First-Weights/). The model sees `BEACHBE`. Can it infer that the next letter should be **A**? Play the recording for an annotated tour or choose **Train live** to reproduce it locally.
+
+[![Seven input letters feed two small transformer layers. The initial model guesses E.](docs/assets/copy.jpg)](https://nazeeh111.github.io/First-Weights/)
 
 At step 137 one branch guesses **B** and the other **H**. Both are wrong. Can a single earlier update explain the difference?
 
@@ -89,7 +112,7 @@ Which target should you try first? We [compared two selection rules](research/om
 
 [Open SmolLM2-1.7B](https://nazeeh111.github.io/First-Weights/#badges) and compare **Correct · 12** with **Missed · 16**. One adapter finds the intended word “blue”, then loses it as validation loss falls. Of four reworded questions, it gets one right at the end.
 
-The browser shows actual measurements and builds a recipe. The separate [local Python trainer](native/README.md) ran two low-rank adapters on CPU, each with 786,432 trainable parameters on the same 1,711,376,384 frozen weights. It saved both PEFT adapters and Adam states and resumed exactly. The model weights are obtained separately. This example does not train a billion-parameter base in a browser.
+This **LoRA** recording shows measurements from a different training path. The [local Python trainer](native/README.md) ran two low-rank adapters on CPU, each with 786,432 trainable parameters on the same 1,711,376,384 frozen weights. It saved both PEFT adapters and Adam states and resumed exactly. The model weights are obtained separately. Use [Teach 1.7B](https://nazeeh111.github.io/First-Weights/#studio) for interactive output training.
 
 <details>
 <summary>See the measured probability and attention at step 12</summary>
@@ -122,7 +145,7 @@ Choose **New run** to edit a starter dataset or use local UTF-8 text. The builde
 
 **Share** creates a link to a public recording, step, branch and supported edit. Custom text never goes into the URL. Use **Export experiment** for a complete portable run with its current probe, temporary edit and all branches. Reopen it in **Files**. CSV metrics and single-checkpoint inference weights are separate exports.
 
-**Privacy.** Small-model training runs in browser workers. Native training uses local model files and Python. The static host receives asset requests. The standalone build disables network connections. Private runs use an explicit save. Browser storage is unencrypted and shared by origin. Full files contain text, prompts and edits. Weights can retain information about the text. For sensitive work, use a trusted offline file or a dedicated local origin.
+**Privacy.** Both the small transformer and the output adapters train in browser workers. Native training uses local model files and Python. The static host receives asset requests. The standalone build disables network connections. Private runs use an explicit save. Browser storage is unencrypted and shared by origin. Full files contain text, prompts and edits. Weights can retain information about the text. For sensitive work, use a trusted offline file or a dedicated local origin.
 
 ## Reproduce one result from the terminal
 
@@ -159,6 +182,7 @@ In a [version 4 browser run](https://github.com/nazeeh111/First-Weights/actions/
 
 ## Reproduce or extend the research
 
+- [Protecting old prompts](research/VELA.md) includes the held-out phrasing test, independent check and negative cases. See [the full-model verifier](native/readout_check.py) and [browser export results](results/decoder-pilot.json).
 - [Changing one past update](research/decision.md) includes two prespecified protocols, [144 controlled forks](results/decision.json), [768 prompt histories](results/selection.csv) and independent Python checks.
 - [Attention and value restoration](research/routing.md) includes a [12-seed table](results/routing.csv) and [all trials](results/routing.json). Run `npm run study:routing` for fresh training.
 - [Single-answer experiments](research/omission.md) include the [full sweep](results/omission.json), [replication](results/transfer.json), plans and uncertainty. Run `npm run study:answers` for fresh training.

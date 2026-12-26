@@ -23,7 +23,7 @@ def check(name):
     for side in ('A', 'B'):
         directory = root / side
         directory.mkdir()
-        with zipfile.ZipFile(root / ('first-weights-'+side+'-64.zip')) as archive:
+        with zipfile.ZipFile(root / ('first-weights-'+side+'-96.zip')) as archive:
             for path in ('adapter_config.json','adapter_model.safetensors'):
                 (directory / path).write_bytes(archive.read(path))
         wrapped = PeftModel.from_pretrained(model, directory, local_files_only=True).eval()
