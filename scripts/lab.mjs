@@ -5,11 +5,12 @@ import { constants } from 'node:fs'
 import { link, open, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { randomUUID } from 'node:crypto'
+import { randomUUID,createHash } from 'node:crypto'
+import { teachCli } from './teach.mjs'
 import { integer, limits, rate, requireThat } from '../docs/engine/data.js'
 import { Laboratory } from '../docs/engine/branches.js'
 import { comparison, fingerprint, validPrompt } from '../docs/engine/experiment.js'
-import { metricsCSV, recover, replay, save, sha256 } from '../docs/engine/archive.js'
+import { metricsCSV, recover, replay, save } from '../docs/engine/archive.js'
 import { weightTrace } from '../docs/engine/microscope.js'
 import { decisionScan, keepDecision } from '../docs/engine/decision.js'
 import { dateCase, dateRoute, validateStudy, caseRecipe, checkStudyCase } from '../docs/lab/cases.js'
@@ -26,7 +27,10 @@ const options={
   decide:['pair','side','step','change','prompt-file','out'],
   fork:['pair','side','step','updates','rate-a','rate-b','out'],
   replay:[],
-  metrics:['out']
+  metrics:['out'],
+  teach:['question','side','seed','rank','targets','rate','momentum','omit','to','test','out'],
+  adapter:['side','step','out'],
+  features:['base','out']
 }
 const help=`First Weights · local CPU lab
   node scripts/lab.mjs describe
@@ -39,6 +43,13 @@ const help=`First Weights · local CPU lab
   node scripts/lab.mjs fork    SOURCE [--pair N] [--step N] [--side A|B] --updates N --rate-a R --rate-b R --out FILE
   node scripts/lab.mjs replay  SOURCE
   node scripts/lab.mjs metrics SOURCE --out CSV
+  node scripts/lab.mjs teach LESSON [--to N] [--question N] [--side A|B] [--omit N] [--test eight] [--out FILE]
+  node scripts/lab.mjs adapter LESSON [--step N] [--side A|B] --out ZIP
+  node scripts/lab.mjs features DESIGN --base MODEL_DIRECTORY --out FILE
+
+LESSON is vela, a quoted public #studio link or a local lesson or feature file.
+Questions, omitted examples and answer labels are one-based. Set --omit 0 to restore.
+Use --rank, --rate, --momentum, --targets and --seed to restart both adapters.
 
 SOURCE is copy, flags, conflict, sky or a local .fw.json. Steps are absolute.
 Number pairs and heads from 1, weights from 0. Branch B is the default.
@@ -57,7 +68,7 @@ function parse([command,input,...args]) {
       !Object.hasOwn(flags,key) && value && !value.startsWith('--'),'Unknown, duplicate or incomplete option. Use --help.')
     flags[key]=value
   }
-  if(['resume','fork','metrics'].includes(command))requireThat(flags.out,'Choose an unused --out path.')
+  if(['resume','fork','metrics','features','adapter'].includes(command))requireThat(flags.out,'Choose an unused --out path.')
   const side=flags.side??'B'
   requireThat(side==='A'||side==='B','Choose --side A or B.')
   const number=(name,fallback)=>{
@@ -108,7 +119,7 @@ async function writeNew(path,text) {
       await unlink(tmp)
     }
   }
-  return {bytes:Buffer.byteLength(text),sha256:await sha256(text)}
+  return {bytes:Buffer.byteLength(text),sha256:createHash('sha256').update(text).digest('hex')}
 }
 
 function extent(exp) {
@@ -153,6 +164,8 @@ export async function runLab(args) {
     version:1,coordinates:{pair:1,layer:1,head:1,weight:0,token:0,step:'absolute'},
     defaults:{side:'B',step:'first disagreement for decide, last step otherwise'},
     output:'One JSON object. Local inputs omit raw text. Exit 2 for a replay mismatch.'}
+  if(['features','teach','adapter'].includes(command))
+    return teachCli({command,input,flags,side,number},{format,read,writeNew})
   const builtin=Object.hasOwn(lessons,input)
   const visible=(builtin || command==='case') && !flags['prompt-file']
   const report={format,command,source:builtin?input:'file'}

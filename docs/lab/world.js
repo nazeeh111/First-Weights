@@ -1,4 +1,5 @@
 import { icon,esc,num,fmt,signed,pct,select,number,chip } from './ui.js'
+import { channelLayout } from './channel-panel.js'
 import { pigments,drawPlanet } from './planet.js'
 import { render } from './render.js'
 
@@ -144,6 +145,7 @@ export function designStudio(m){
       <span>Frozen model · ${num(pack.rows.length)} cached prompts</span>
       ${shared&&omit===-1?action('challenge','Test 32 fresh prompts','study'):''}${settings(m)}
     </div>
+    ${channelLayout(m)}
     <div id="v-inspect" class="v-inspect" tabindex="-1">
       <section class="v-focus">
         <div class="v-cap"><h2>What comes next?</h2>

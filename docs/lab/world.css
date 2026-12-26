@@ -432,3 +432,28 @@
   .v-response { gap:4px }
   .v-response .key { flex:none }
 }
+
+.vela .channels { padding:15px 0; margin:0; border-block:1px solid var(--line); color:var(--body) }
+.channels summary { padding-block:8px; font-size:18px; color:var(--text); font-weight:560 }
+.channels summary span { margin-left:14px; font-size:13px; color:var(--muted); font-weight:400 }
+.channels h3 { color:var(--text); font-size:17px }
+.v-grids { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-block:12px 15px; gap:var(--gap) }
+.v-grids figure { margin:0 }
+.v-grids figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; margin-bottom:6px; gap:6px }
+.v-grids figcaption span { font:12px var(--mono); color:var(--muted) }
+.v-grids canvas { display:block; width:100%; min-height:18px; max-height:268px; image-rendering:pixelated; cursor:crosshair; background:#080b0e }
+.channel-cursor,.channel-outcome { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; margin:12px 0 }
+.channel-cursor label { display:flex; align-items:center; margin:0; gap:10px }
+.channel-cursor input[type=number] { width:94px; padding-block:7px }
+.channel-cursor input[type=range] { flex:1; min-width:110px; padding:0; accent-color:var(--mint); border:none; cursor:ew-resize }
+#v-component code { display:block; font-size:14px; text-align:right; color:white }
+.channel-outcome button { min-height:39px }
+.channel-outcome button[aria-pressed=true] { border-color:var(--mint) }
+.channel-outcome p { font-size:15px; line-height:1.5 }
+.channels .small { max-width:90ch }
+@media(max-width:630px) {
+  .v-grids { grid-template-columns:minmax(0,1fr) }
+  #v-component code { text-align:left; font-size:13px }
+  .channels summary span { display:block; margin:4px 0 0 }
+  .channel-cursor { gap:12px }
+}

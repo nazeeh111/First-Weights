@@ -2,6 +2,34 @@
 
 Use Node 22.14+ from the project root. The commands here use the same decoder, sampling, comparison and archive modules as the browser. They run on CPU and require no packages, server or API key.
 
+## Teach the last layer of a pretrained model
+
+Use a directory that exists. Each output must be new. The following creates a saved public run at the reworded Earth sky question, compares extra protection, then repeats with one training answer omitted.
+
+```sh
+node scripts/lab.mjs teach vela --question 7 --test eight --out my-world.lesson.json
+node scripts/lab.mjs teach my-world.lesson.json --omit 3 --out without-sky.lesson.json
+node scripts/lab.mjs adapter my-world.lesson.json --side B --out first-weights-B.zip
+```
+
+At seed 42 and step 64 expect a probability of about 0.972 for pink in B, then about 0.153 after omitting practice example 3. The extra challenge counts 15 changed Earth predictions for B and 9 with eight protected prompts, out of 16. Open a saved lesson using **Teach 1.7B → Open**. Read [the model guide](../native/STUDIO.md) before applying an exported ZIP.
+
+A quoted public link works as input, including its selected prompt and step. Question and practice indices are one-based, so question 7 has URL index 6. Omitting an answer reruns the same optimizer with that loss term set to zero. Use `--omit 0` to restore it. New settings restart both branches. Use `--to` to move to an absolute step, up to 128, and `--side` to select a branch. The adapter command exports only the cursor or `--step`.
+
+```sh
+node scripts/lab.mjs teach '#studio/1/6735/42/8/0.3/0.8/64/64/B/6/-1'
+node scripts/lab.mjs teach vela --targets 3,6,9,4 --rank 4 --rate 0.125 --seed 12 --to 96
+```
+
+To train from your own [local files](../native/STUDIO.md), use Node 24 with a compatible model under `./model`. The first command performs the entire forward pass in the same CPU decoder as the browser. The second reuses the measurements.
+
+```sh
+node scripts/lab.mjs features native/lunar.json --base ./model --out lunar.features.json
+node scripts/lab.mjs teach lunar.features.json --out lunar.lesson.json
+```
+
+Treat the generated files as private. File input produces no share URL or prompt text in normal terminal output.
+
 ## Change one update and save the result
 
 ```sh

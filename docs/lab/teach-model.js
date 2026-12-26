@@ -1,3 +1,4 @@
+import { channelPanel } from './channel-panel.js'
 import { challenge,comparisonPanel } from './challenge.js'
 import { localModel } from './decoder-panel.js'
 import { Client } from './client.js'
@@ -23,7 +24,7 @@ export function mountStudio(root,notice){
   const cmd=s=>find('[data-studio="'+s+'"]')
   const abort=new AbortController()
   const {signal}=abort
-  let leaveFiles, closed=false, serial=0, flow=0, worker, model, source, undo
+  let paintChannels,leaveFiles, closed=false, serial=0, flow=0, worker, model, source, undo
   let playing=false,timer,settle,locked=false,advancing=false,queued
   let prior=memory?.alternate
   root.replaceChildren(host)
@@ -67,6 +68,7 @@ export function mountStudio(root,notice){
   function paint(){
     if(closed||!model)return
     const summary=paintStudio(host,model,playing,!!undo)
+    paintChannels?.()
     const active=playing||advancing
     clearTimeout(settle)
     if(!active)settle=setTimeout(()=>{
@@ -81,6 +83,7 @@ export function mountStudio(root,notice){
     const setup=find('.v-options')?.open
     const active=keep??(document.activeElement?.dataset.studio?'[data-studio="'+document.activeElement.dataset.studio+'"]':null)
     host.innerHTML=designStudio(model)
+    paintChannels=channelPanel(find('#v-channels'),model,options=>send('channels',options),fail)
     if(pace)find('#v-pace').value=pace
     if(setup)find('.v-options').open=true
     if(prior){

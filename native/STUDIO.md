@@ -33,6 +33,12 @@ Select the three files at once. The lab reads local files without uploading them
 
 The decoder handles a single floating-point safetensors file up to 4 GiB on a little-endian device, dense Llama attention with rotary embeddings, grouped keys and values, RMSNorm, a gated SiLU MLP and compatible byte-level BPE. It checks the expected tensors and rejects quantized, sharded, scaled-RoPE and incompatible files. The current budget is 768 unique token positions and 155 billion estimated matrix multiply-adds. Memory and execution time depend on the browser. Try the 135M model or shorter prompts on slower devices. This path uses a CPU worker.
 
+## Which channel carried the change?
+
+Open **Inside the adapter** after training. Both grids address the same hidden values. For the chosen word the right grid shows each hidden value times the corresponding change to its output weight. The signed terms add up to that word’s change in score. Click a cell, use the range control or type a channel number. **Largest term** selects the largest absolute contribution.
+
+**Mute channel** deletes one column from the effective output edit across all answer rows for this prediction. The decoder and its original logits remain intact. A large logit term can have a small probability effect if rival words move too. **Restore channel** returns to the original result. This temporary intervention never enters the saved state or exported adapter.
+
 ## File formats
 
 | File | What it contains | How to use it |

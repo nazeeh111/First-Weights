@@ -1,3 +1,4 @@
+import {channelTrace} from '../docs/engine/channel.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -209,4 +210,38 @@ test('The pinned 1.7B fixture reveals an exact-prompt win and a transfer failure
   assert.deepEqual(run.export('A',18,true),resumed.run.export('A',18,true))
   assert.deepEqual(run.train(65),resumed.run.train(65))
   await assert.rejects(()=>verifyPublic(raw.replace('Vela','Earth')),/verify/)
+})
+
+
+test('Channel sums and temporary mutes agree with directly deleting one dense matrix column',()=>{
+  const {pack}=miniature()
+  const run=new ReadoutRun(pack)
+  const end=run.train(20)
+  const before=structuredClone(run.states)
+  for(const side of ['A','B']){
+    const {a,b,width,rank}=factors(run[side],run.states[side][20],run.config)
+    for(const id of [0,3,6,8])for(const index of [0,4,9]){
+      const trace=channelTrace(run,{side,id,pass:20,channel:index})
+      const row=pack.rows[id]
+      const enabled=trace.h.slice()
+      enabled[index]=0
+      const z=Array.from({length:rank},(_,i)=>dot(enabled,a,i*width))
+      const logits=row.scores.map((v,i)=>v+dot(z,b,pack.labels[i].id*rank))
+      const partition=Math.log(logits.reduce((s,v)=>s+Math.exp(v),Math.exp(row.other)))
+      close(trace.muted.goal,Math.exp(logits[trace.target]-partition))
+      close(trace.muted.logit,logits[trace.target])
+      close(trace.total,trace.parts.reduce((s,v)=>s+v,0))
+      close(trace.actual.logit-trace.original,trace.total)
+      close(trace.parts[index],trace.unit*trace.h[index])
+      close(trace.actual.logit-trace.muted.logit,trace.parts[index])
+      close(trace.actual.goal,end[side].answers[id].goal)
+      trace.h.fill(0)
+      trace.parts.fill(0)
+      assert.ok(run.vectors[id].some(x=>x!==0))
+    }
+  }
+  assert.deepEqual(run.states,before)
+  assert.throws(()=>channelTrace(run,{side:'A',id:0,pass:20,channel:10}))
+  const control=new ReadoutRun(pack)
+  assert.deepEqual(run.train(21),control.train(21))
 })

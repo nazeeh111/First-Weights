@@ -16,6 +16,7 @@ export class ReadoutRun {
   constructor(pack,config={},omit=-1) {
     const data=features(pack)
     this.pack=pack
+    this.vectors=data.vectors
     // The high-rate Vela recipe is sensitive to tiny forward differences
     // on short lessons. Keep the published case and use a smaller step there.
     this.config=recipeFor(pack,{rate:data.indices.teach.length<12?.125:.3,...config})
@@ -88,7 +89,7 @@ export async function openLesson(text){
   if(raw?.format===packFormat){
     requireThat(bounded(text,packLimit),'Use a feature file up to 4 MiB.')
     const run=new ReadoutRun(raw)
-    return {run,view:run.view()}
+    return {run,view:run.view(),featuresOnly:true}
   }
   const {body,digest}=raw??{}
   requireThat(raw?.format===format && body && await sha256(JSON.stringify(body))===digest,

@@ -149,6 +149,8 @@ Choose **New run** to edit a starter dataset or use local UTF-8 text. The builde
 
 ## Reproduce one result from the terminal
 
+Run `node scripts/lab.mjs teach vela --question 7 --test eight` to repeat the Earth sky example and the third-copy test. [Save, edit and export an adapter](research/developer-lab.md#teach-the-last-layer-of-a-pretrained-model).
+
 Run these commands from the project root. Existing output files are protected. Only Node 22.14+ is needed.
 
 ```sh

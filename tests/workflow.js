@@ -697,6 +697,21 @@ async function worldWalk(){
     'the image reflects the four learned next tokens')
   check(find('.v-side.B').textContent.includes('5/8')&&find('.v-side.A').textContent.includes('8/8'),
     'novel Vela prompts reveal a transfer cost')
+  const drawer=find('#v-channels')
+  drawer.open=true
+  await until(()=>find('#v-component code'),'2,048-channel decomposition')
+  const beforeMute=find('#v-muted').textContent
+  const mute=find('[data-channel="mute"]')
+  mute.click()
+  await until(()=>mute.getAttribute('aria-pressed')==='true','temporary channel mute')
+  check(find('#v-muted').textContent.includes('points')&&value()===64,'channel test reports a local effect')
+  mute.click()
+  check(find('#v-muted').textContent===beforeMute,'restoring a channel returns the original readout')
+  set('#v-channel-range',2048)
+  await until(()=>find('#v-channel').value==='2048','last channel by keyboard')
+  check(doc().documentElement.scrollWidth<=391,'channel grids fit the phone')
+  await audit('channel inspector')
+  drawer.open=false
   await press('challenge')
   await until(()=>find('#v-matched .v-match'),'32 extra questions')
   check(find('#v-scores').textContent.includes('15/16')&&find('#v-scores').textContent.includes('9/16'),
