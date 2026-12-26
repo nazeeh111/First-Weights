@@ -2,6 +2,14 @@
 
 First Weights is a visual instrument. The numbers that drive the diagrams also need to be available when a graph, color or movement is hard to read.
 
+## Use Build with a keyboard
+
+[Build](https://nazeeh111.github.io/First-Weights/#build) starts with a seeded example. Activate **Train model** with Enter. The top label and percentages use text as well as color. Each word button announces the prefix length, label and score. The slider visits actual saved epochs. The initial and final states do not require motion. Use **Replay learning** to play and pause the sequence. In narrow layouts, expand the dataset name to inspect training counts, examples and model details.
+
+In [the recorded step](https://nazeeh111.github.io/First-Weights/#build/trace), use the labeled select to remove one training label. The two outcomes are announced together. Undo returns to the original state. The public replay uses a separate worker. Closing the dialog stops it without modifying the underlying project. **Trace update** runs the same test on completed CPU projects. Use **Inspect results** to read per-class scores, open a confusion-matrix cell or visit errors. Larger tables have labeled focusable scroll regions.
+
+Automated checks exercise narrow and desktop views, the data editor, classifier settings, export, the larger-model panels and the label intervention. They do not substitute for end-to-end testing by screen-reader users.
+
 ## Navigate the lab
 
 - The first Tab exposes skip controls for the experiment, training controls and, once loaded, the inspector.

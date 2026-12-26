@@ -2,6 +2,16 @@
 
 These are individual runs on identified machines. A browser run, a command-line rebuild, restoration from storage and full replay are different operations. The five-minute target applies to training both branches of the default browser demo from random weights.
 
+## Version 6 · Text classification and step replay
+
+The [hosted pre-release browser check](https://github.com/nazeeh111/First-Weights/actions/runs/51976299946) at `a651aee` ran 463 workflow checks and 36 automated accessibility states. Chrome 159 ran on Linux x64 with 16 GiB and an AMD EPYC 9V45. Default live CPU copying through painted confirmation took 2.89 seconds. The standalone file took 2.80 seconds for that training segment. The restored classifier's remaining 15 passes took 2.62 seconds including the visual pacing. These are single observations.
+
+The [pretrained fixture](https://github.com/nazeeh111/First-Weights/actions/runs/51966368913/job/160670932204) trained on 96 invented messages, selected an epoch using 24 validation messages and separately evaluated 24 test messages. It checked saved PEFT inference, exact CPU continuation and local file inference in offline Chrome with the query and value additions on and off. The two-message adapter comparison and CSV check took 3.87 seconds at 135M and 43.10 seconds at 1.7B on that runner. The browser reads the large base files in bounded chunks. These times exclude model acquisition, Python training and the initial file check. [Full settings and scope](classifiers.md#four-fits-on-the-same-144-messages).
+
+[Independent classifier arithmetic](label-results.md#independent-check) starts with the original encoded examples and Float32 initialization. PyTorch reproduces the first 12 updates of six seeds, then evaluates each label omission against its matched incoming state. A [separate Python checker](../scripts/check_text.py) recalculates confusion matrices, held-out metrics and review decisions on the pinned intent experiment.
+
+Use `npm run check:classifier` for the public inbox and numeric reports. See [the intent experiment](intents.md#reproduce) for data provenance and a fresh fit. `node --test tests/classifier.test.mjs tests/sequence.test.mjs` covers finite differences, masking, WebGPU fallback, full-state restoration, rejected inputs, deployment parity, attention interventions and the portable predictors.
+
 ## Version 5 · Large-model output training
 
 The [hosted interface check](https://github.com/nazeeh111/First-Weights/actions/runs/51917813933/job/160517739402) ran 387 workflow checks, including 22 accessibility states. The runner reported Linux x64, AMD EPYC 7763, 16 GiB and Node 24.24.0. The browser took 4.92 s from the copying demo’s live action through the painted match. Offline Chrome 159 took 5.05 s for that part of the same exercise. The standalone test also trained the Vela adapters, tried the extra Earth prompts, switched the badge model at step 96 and opened a channel decomposition. Browser automation does not establish accessibility for every user.

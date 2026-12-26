@@ -4,6 +4,8 @@
 
 ## A first run
 
+[Try the label switch at step 10](https://nazeeh111.github.io/First-Weights/#build/trace) before training a new classifier. The [step replay guide](label-results.md) includes the exact numerical intervention, five additional seeds and terminal commands.
+
 1. Select **Train model**. Start with the 144 invented messages in the support inbox. Watch the score for Billing when the message says “My card was charged twice for a single order”. The worker fits 96 rows, scores 24 validation rows and reserves 24 more for a final test.
 2. Choose **Replay learning**. **First switch** jumps to the first observed change of label. **Biggest shift** finds the largest redistribution of probability over all labels. Use the slider to see either side. Replaying reads checkpoints and leaves the trained model intact.
 3. Select a word below the chart. The colored bands represent predictions on each prefix of the message. The chart below tracks the full message through training. Choose **Why this label?** on the full message to remove one word at a time and measure the difference. Pay attention to what happens when you remove “card”.

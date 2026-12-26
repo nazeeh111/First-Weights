@@ -8,6 +8,9 @@ Use Node 22.14 or later. Run `npm start` at the repository root and open [the lo
 
 | Area | Start here | Check |
 | --- | --- | --- |
+| Labeled data and portable inference | [Parser](docs/engine/text-data.js), [training graph](docs/engine/text-trainer.js), [standalone predictor](docs/engine/text-runtime.js) | `node --test tests/classifier.test.mjs` and `npm run check:classifier` |
+| Training label effects | [Replay](docs/engine/text-trace.js), [results](research/label-results.md), [independent reference](native/check_signal.py) | `node research/label-signal.mjs` and `python -m native.check_signal` in the optional environment |
+| Native classifiers and browser adapter removal | [Trainer](native/class_net.py), [export](native/sequence_export.py), [inference](docs/engine/sequence.js) | `node --test tests/sequence.test.mjs` and [the pinned checkpoint procedure](native/CLASSIFY.md) |
 | Model and derivatives | [Shared tape](docs/engine/graph.js), [CPU](docs/engine/cpu.js), [GPU](docs/engine/gpu.js) | `node --test tests/math.test.mjs` and `python3 scripts/reference.py` |
 | CPU performance and numerical parity | [Matrix products](docs/engine/cpu.js), [benchmark and clocks](research/cpu.md) | `node --test tests/products.test.mjs tests/provenance.test.mjs` |
 | Checkpoints, interventions and restoration | [Branches](docs/engine/branches.js), [verification](docs/engine/verification.js), [archive](docs/engine/archive.js) | `npm run demo` |
@@ -29,6 +32,12 @@ Run `npm test` for the Node suite. With Chrome or Chromium installed, `npm run w
 Use `npm run test:accessibility` to run the browser workflow with an additional automated audit. This test fetches the pinned axe-core 4.14.1 tarball, checks its integrity and serves it to the disposable test page only. It requires tar, Chrome and loopback access. The production site and standalone file contain no axe-core code. Consult the [testing notes](research/accessibility.md) for keyboard, contrast and assistive-technology checks.
 
 The [CLI guide](research/developer-lab.md) shows how to make and reopen a branch in a few lines. Keep new code in the shared engine where possible. Verify the same input through the UI and the command line. A saved child must survive a fresh semantic import and a full replay.
+
+## Add a classifier fixture
+
+Use invented examples and an explicit split. Keep private text, checkpoints, exported modules and pretrained weights out of Git. Use a fresh destination under `work/`. The static site uses native modules. The offline packager requires named static imports with paths relative to each module. Browser-only asset loading lives in `docs/lab/source.js`, with the offline implementation in `scripts/file-adapter.js`.
+
+Run `node scripts/classify.mjs --help` for the supported formats. `node scripts/scale-example.mjs` checks the recorded measurements used in the UI against the raw reports. If you change those measurements, run the underlying experiment before regenerating the compact view with `--write`. The command never fetches a model.
 
 ## Add a lesson
 

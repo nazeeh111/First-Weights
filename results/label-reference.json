@@ -1,0 +1,17 @@
+{
+  "torch": "2.10.0+cpu",
+  "seeds": 6,
+  "steps": 72,
+  "omissions": 80,
+  "switches": 4,
+  "probabilities": 632,
+  "predictions": 158,
+  "allWinnersAgree": true,
+  "maxAbsoluteError": {
+    "probability": 4.997055026434438e-07,
+    "optimizerMetric": 3.896270315273398e-06,
+    "gradient": 1.3224780559539795e-07
+  },
+  "run": "https://github.com/nazeeh111/First-Weights/actions/runs/51972592554/job/160690670085",
+  "commit": "f8456485371d99356caabec68266e52f2ae7a831"
+}

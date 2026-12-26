@@ -1,8 +1,28 @@
 # First Weights
 
-**Train a transformer in your browser. Rewind to the moment its answer changed. Try a different history.**
+**Train a transformer. Rewind to the update that changed its answer. Take the model with you.**
 
-[**Watch a transformer learn**](https://nazeeh111.github.io/First-Weights/) · [**Teach a 1.7B model**](https://nazeeh111.github.io/First-Weights/#studio) · [Printable workshop](docs/assets/workshop.pdf) · [Build an offline copy](#run-and-verify) · [Run from a terminal](research/developer-lab.md)
+[**Open the lab**](https://nazeeh111.github.io/First-Weights/) · [**Build a classifier**](https://nazeeh111.github.io/First-Weights/#build) · [**Teach a 1.7B model**](https://nazeeh111.github.io/First-Weights/#studio) · [Build an offline copy](#run-and-verify) · [Printable workshop](docs/assets/workshop.pdf)
+
+> My card was charged twice for a single order
+
+Why would a model send this message to Returns? [**Rewind to step 10**](https://nazeeh111.github.io/First-Weights/#build/trace) and try removing the label on row 114. Then try row 41. Only one of those changes the prediction. Choose **Reproduce live** to train the model from random weights and check every label in the batch on your device.
+
+[![The support classifier started at Account, 41.8%. At the selected epoch it predicts Billing at 97.4%. Colored bands show how each new word changes its scores.](results/inbox.jpg)](https://nazeeh111.github.io/First-Weights/#build)
+
+### Make one for your own data
+
+1. [Open Build](https://nazeeh111.github.io/First-Weights/#build). Start with the support inbox or select **Use my data** and load a CSV with `text,label` columns.
+2. Press **Train model**. Try your own message, replay the learning curve and select **Trace update** to inspect a particular batch. Fork the run to test a different training history.
+3. Choose a predictor using validation. Check the reserved test set. Export a working offline HTML app, a JavaScript module or model weights. **Save project** keeps the data, optimizer state and both branches.
+
+The word-count baseline beat the small transformer on this example. On 24 reserved messages the scores were 22 and 20. Two pretrained models with low-rank updates got 21 and 23. The data is invented and the sample is small. [Compare the four models](https://nazeeh111.github.io/First-Weights/#build/scale) · [Train and export from a terminal](research/classifiers.md) · [See the failures on unfamiliar requests](research/intents.md)
+
+### Inside a training decision
+
+The step-10 switch was selected after inspection. At the same step across five more seeds, zero of 40 single-label omissions changed the winner. The [independent PyTorch check](results/label-reference.json) agreed with every one of 158 predictions across the pilot and follow-up. [Intervention design and limitations](research/label-results.md) · [Every tested batch](results/label-signal.json)
+
+## Teach a language model
 
 Can you teach a language model that the sky on Vela is pink without changing the sky on Earth? Choose four colors and press **Train both**. One adapter learns freely. The other protects four Earth questions. Every color on the right is a winning next word.
 
@@ -14,6 +34,8 @@ Can you teach a language model that the sky on Vela is pink without changing the
 
 | I want to… | Start here | What runs |
 | --- | --- | --- |
+| Build a model for new messages | [Train a classifier](https://nazeeh111.github.io/First-Weights/#build) | Train a transformer or fit Naive Bayes. Export the exact predictor as HTML, JSON or JavaScript. |
+| Fine-tune inside a large decoder | [Compare and configure](https://nazeeh111.github.io/First-Weights/#build/scale) · [Python setup](native/CLASSIFY.md) | Learn a classification head and internal query and value adapters locally. Switch them off in the browser with the head held fixed. |
 | See learning from step zero | [Play the recording](https://nazeeh111.github.io/First-Weights/) or press **Train live** | Train all 4,608 parameters of a small transformer on device. Follow its attention, gradients and guesses. |
 | Compare model sizes | [135M or 1.7B](https://nazeeh111.github.io/First-Weights/#studio/lunar/135) | Switch checkpoints at a fixed step and inspect the same badge question on each. No weight download. |
 | Change a real language model | [Teach Vela](https://nazeeh111.github.io/First-Weights/#studio) | Train two low-rank output adapters on measured SmolLM2-1.7B features. The full 49,152-token vocabulary competes at every step. |
@@ -166,7 +188,7 @@ Expect the original H to change to B, 1,161 replay checks with no mismatch and a
 
 ## Run and verify
 
-The [public site](https://nazeeh111.github.io/First-Weights/) needs no installation. For an offline copy, build the standalone HTML from source. The latest GitHub release does not currently include that HTML file. Node 22.14+ is sufficient for the lab and CPU checks. The browser lab needs no package installation. The optional native trainer has separate [Python dependencies](native/requirements.txt).
+The [public site](https://nazeeh111.github.io/First-Weights/) needs no installation. For an offline copy, build the standalone HTML from source. The source build below works independently of release downloads. Node 22.14+ is sufficient for the lab and CPU checks. The browser lab needs no package installation. The optional native trainer has separate [Python dependencies](native/requirements.txt).
 
 ```sh
 git clone --single-branch --branch main https://github.com/nazeeh111/First-Weights.git
@@ -177,11 +199,15 @@ npm run offline
 npm start
 ```
 
+For a classifier from your own file, run `node scripts/classify.mjs train inbox.csv --out work/inbox.fwproject.json` after creating `work/`. See the [classifier guide](research/classifiers.md#reproduce-with-the-cli) for export, inference and replay.
+
 To rebuild all four distributions, run `npm run bundle` in a clean Git checkout with Python 3.10 or later. The [contribution guide](CONTRIBUTING.md) maps each component to its tests.
 
 Open [localhost](http://127.0.0.1:4173/) or double-click `work/first-weights.html`. The source `docs/index.html` needs an HTTP origin. Serve `docs/` unchanged on HTTPS for a static deployment. The demo trains both branches, writes `work/copy.fw.json`, reopens it, replays all 1,155 states, and checks that a matched fork continues identically. Run `node scripts/reproduce.mjs --instrumented` to exercise inspection during training.
 
 The [3.0.1 CPU comparison](research/cpu.md) measured **43% less main-thread CPU time** in short training blocks with the default model dimensions on an Apple M4. All three paired experiment files matched the previous engine byte for byte. The comparison covers training and validation. Use the browser timings below to judge the interactive experience.
+
+A [version 6 browser check](https://github.com/nazeeh111/First-Weights/actions/runs/51976299946) took **2.89 s** from the live copying action through the painted CPU match on a Linux AMD EPYC 9V45 runner. It also exercised classifier training, branch restoration, step replay, exported apps and recovery from an interrupted startup. [Verification scope](research/verification.md#version-6--text-classification-and-step-replay).
 
 A [version 5 browser run](https://github.com/nazeeh111/First-Weights/actions/runs/51917813933/job/160517739402) measured **4.92 s** from Train live through the displayed CPU match on a Linux AMD EPYC 7763 runner. The [full checkpoint timings](research/verification.md#version-5--large-model-output-training) separate reading the large model from fitting each output adapter.
 
@@ -189,6 +215,8 @@ In a [version 4 browser run](https://github.com/nazeeh111/First-Weights/actions/
 
 ## Reproduce or extend the research
 
+- [Step-level attribution](research/label-results.md) holds the batch, optimizer and prior state fixed. [All 80 omissions](results/label-signal.json) and an [independent PyTorch implementation](native/check_signal.py) are included.
+- [Open-set classification](research/intents.md) compares three seeds against a count baseline, with 300 in-scope and 1,000 out-of-scope test requests. [Raw results](results/intents.json) · [Follow-up with a review category](results/intent-review.json)
 - [Protecting old prompts](research/VELA.md) includes the held-out phrasing test, independent check and negative cases. See [the full-model verifier](native/readout_check.py) and [browser export results](results/decoder-pilot.json).
 - [Changing one past update](research/decision.md) includes two prespecified protocols, [144 controlled forks](results/decision.json), [768 prompt histories](results/selection.csv) and independent Python checks.
 - [Attention and value restoration](research/routing.md) includes a [12-seed table](results/routing.csv) and [all trials](results/routing.json). Run `npm run study:routing` for fresh training.
