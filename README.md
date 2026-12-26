@@ -162,6 +162,14 @@ node scripts/lab.mjs case '#selection/74001/1/2'
 
 Expect the original H to change to B, 1,161 replay checks with no mismatch and a verified case that stays A. Open the saved file through **Files**. [More commands and the engine API](research/developer-lab.md).
 
+To export the copying metrics as CSV and print the first step where branches A and B diverge:
+
+```sh
+node examples/branch_metrics_csv.mjs
+```
+
+The script writes the CSV in a temporary directory and removes it on exit. It uses only Node and this checkout.
+
 ## Run and verify
 
 The [public site](https://nazeeh111.github.io/First-Weights/) needs no installation. For an offline copy, download the standalone HTML from the [release](https://github.com/nazeeh111/First-Weights/releases/latest) or build one from source. Node 22.14+ is sufficient for the lab and CPU checks. The browser lab needs no package installation. The optional native trainer has separate [Python dependencies](native/requirements.txt).
