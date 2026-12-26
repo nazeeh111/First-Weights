@@ -46,6 +46,12 @@ This changes one training signal in one fixed procedure. It establishes an effec
 
 The message, dataset, architecture and step come from an earlier demonstration. The prompts are invented. Repeated updates are dependent, and all eight interventions in each seed share a control. The range describes five seeds, with two showing no winner changes. It is not an interval for a population rate. There is no new claim about held-out accuracy or the behavior of larger models.
 
+## Independent reconstruction
+
+A [separate PyTorch run](https://github.com/nazeeh111/First-Weights/actions/runs/52001410620/job/160782305722) trained the six controls and 48 altered histories, sharing each unmodified prefix. It recomputed 9,936 optimizer updates. All 9,888 top choices agreed with the browser engine, including every step of each delayed split. The maximum absolute difference across 39,552 probabilities was 0.00000592. [Recorded results and every mismatch between the two branches](../results/after-reference.json).
+
+This confirms numerical agreement for these runs. Both implementations receive the same initialized weights, encoded examples and permutations. The check does not independently validate preprocessing.
+
 ## Reproduce and challenge it
 
 Run from the project root with Node 22.14 or newer and Python 3.10 or newer. The study uses only the authored sample. The full rerun trains 48 pairs and takes longer than the introductory demo.

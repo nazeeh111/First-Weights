@@ -34,7 +34,7 @@ def audit():
         assert abs(sum(p)-1) < 1e-6 and data[0] == p.index(max(p))
 
     assert json.loads((root/'docs/runs/after.json').read_text()) == raw['trials'][0]
-    output = []
+    output, affected = [], []
     assert [r["seed"] for r in raw["trials"]] == [42, 17, 151, 411, 727, 1601]
     for row, earlier in zip(raw["trials"], initial["trials"], strict=True):
         seed = row["seed"]
@@ -57,6 +57,8 @@ def audit():
                 vector(p)
                 if left[i+1][0] != p[0]:
                     switches.append(i+10)
+            if switches:
+                affected.append([seed, item['row'], switches])
             assert item["immediate"] == previous["flip"] == (10 in switches)
             later = [i for i in switches if i > 10]
             assert item["later"] == dict(count=len(later), first=later[0] if later else None,
@@ -73,6 +75,10 @@ def audit():
         output.append(dict(seed=seed, immediate=immediate, anyLater=sum(c > 0 for c in counts),
                            delayed=delayed, disagreements=sum(counts), fraction=mean(counts)/182,
                            meanTV=list(map(mean, zip(*marks, strict=True)))))
+    reference = read("after-reference.json")
+    assert reference["differentSteps"] == affected
+    assert reference["predictions"] == reference["winners"] == 9888
+    assert reference["probabilities"] == 39552 and reference["maxProbabilityError"] < .001
     follow = output[1:]
     values = [r["fraction"] for r in follow]
     return dict(perSeed=output, followUp=dict(seeds=len(follow), trials=len(follow)*8,

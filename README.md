@@ -24,7 +24,7 @@ The word-count baseline beat the small transformer on this example. On 24 reserv
 
 ### Inside a training decision
 
-The step-10 switch was selected after inspection. At the same step across five more seeds, zero of 40 single-label omissions changed the winner. The [independent PyTorch check](results/label-reference.json) agreed with every one of 158 predictions across the pilot and follow-up. [Intervention design and limitations](research/label-results.md) · [Every tested batch](results/label-signal.json)
+Across five follow-up seeds, none of 40 omissions changed the immediate answer. **Twenty changed a later answer.** The differences were short-lived, accounting for 34 of 7,280 later comparisons. This is one synthetic task and one message. The [independent PyTorch check](results/after-reference.json) matched all 9,888 predictions across the pilot and follow-up. [Experiment and limitations](research/after-results.md) · [Every tested batch](results/label-signal.json) · [All later predictions](results/after-label.json)
 
 ## Teach a language model
 
