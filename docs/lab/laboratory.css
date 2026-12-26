@@ -662,3 +662,55 @@ button.letter:disabled { opacity:1 }
   .math-controls input { width:100% }
   .math-row code { font-size:12px }
 }
+
+/* A worksheet and two experiments. The visual previews describe the inputs,
+   leaving the learning outcomes for the reader to discover. */
+.field-guide .intro { align-items:center }
+.field-guide .intro p { max-width:55ch }
+.guide-lessons { gap:clamp(20px,3vw,48px); align-items:stretch }
+.guide-lessons section { display:flex; align-items:flex-start; flex-direction:column; gap:10px; min-width:0 }
+.guide-figure { display:block; width:100%; aspect-ratio:3.25; border-radius:var(--radius); margin-bottom:6px }
+canvas.guide-figure { object-fit:cover; object-position:50% 54%; image-rendering:pixelated }
+.guide-fork {
+  container-type:inline-size; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:var(--surface); border:1px solid var(--border); gap:clamp(12px,1.3vw,22px); min-height:118px;
+}
+.guide-tokens, .guide-split { display:flex; width:86%; gap:1.7%; align-items:center; justify-content:space-between }
+.guide-tokens span {
+  width:11%; text-align:center; border:1px solid var(--border); background:var(--raised); border-radius:5px;
+  font:500 clamp(17px,5.6cqw,38px)/1.65 var(--mono); color:var(--text)
+}
+.guide-tokens span:nth-child(n+6) { color:var(--mint); border-color:#38635a }
+.guide-tokens span:last-child { border-style:dashed; background:transparent }
+.guide-split { font:400 clamp(11px,2.75cqw,16px)/1.4 var(--mono); color:var(--body); white-space:nowrap }
+.guide-split svg { flex:1; min-width:12px; height:18px; stroke:var(--control); stroke-width:1.5; fill:none }
+.guide-split span:first-child { color:var(--a) }
+.guide-split span:last-child { color:var(--b) }
+.guide-lessons h2 { font-size:clamp(20px,2vw,26px) }
+.guide-lessons h2 + p { margin:0 0 2px; line-height:1.6; color:var(--body); max-width:62ch; font-size:15px }
+.guide-start { margin-top:auto; color:var(--mint); min-height:36px; font-weight:600 }
+.guide-start:hover { background:none; text-decoration:underline; text-underline-offset:4px }
+.guide-note { font-size:13px; color:var(--muted); margin-top:12px }
+.guide-reference { margin-block:30px; gap:clamp(20px,3vw,48px) }
+.guide-reference h2 { margin-bottom:10px }
+.guide-reference details { border-top:1px solid var(--border) }
+.guide-reference summary {
+  color:var(--body); width:100%; font-size:15px; font-weight:500; padding:14px 0;
+  display:flex; align-items:center; justify-content:space-between; gap:10px; list-style:none
+}
+.guide-reference summary::-webkit-details-marker { display:none }
+.guide-reference summary svg { flex-shrink:0 }
+.guide-reference details[open] summary { margin-bottom:0; color:var(--mint) }
+.guide-reference details[open] svg { transform:rotate(180deg) }
+.guide-reference p { font-size:15px; line-height:1.65; max-width:65ch }
+.guide-reference p:last-child { margin-bottom:20px }
+.guide-reference a { display:inline; border:0; text-decoration:underline; text-underline-offset:3px; color:var(--mint) }
+@media(max-width:800px) {
+  .guide-lessons,.guide-reference { grid-template-columns:1fr; gap:28px }
+  .guide-figure { min-height:118px; aspect-ratio:3.1 }
+  .guide-tokens,.guide-split { width:91% }
+}
+@media(max-width:380px) {
+  .guide-tokens,.guide-split { width:94% }
+  .guide-split { letter-spacing:-.035em }
+}

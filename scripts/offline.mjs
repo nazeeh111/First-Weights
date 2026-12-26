@@ -22,6 +22,7 @@ const source = path => readFile('docs/' + path,'utf8')
 const dataURL = async (path, mime) => 'data:' + mime + ';base64,' + (await readFile('docs/assets/' + path)).toString('base64')
 const safe = text => text.replaceAll('<','\\u003c')
 const mark = await dataURL('mark.svg','image/svg+xml')
+const worksheet = await dataURL('workshop.pdf','application/pdf')
 const bundle = []
 const done = new Set()
 const pending = new Set()
@@ -36,7 +37,7 @@ async function include(path) {
   const links = [...actual.matchAll(imports)]
   assert.equal(links.length, [...actual.matchAll(/^import\b/gm)].length, 'Unsupported module in ' + path)
   assert.doesNotMatch(actual, /import\(|\bimport\.meta\b|^export .* from\s+['"]/m)
-  let text = actual.replaceAll('assets/mark.svg', mark)
+  const text = actual.replaceAll('assets/mark.svg', mark).replaceAll('assets/workshop.pdf', worksheet)
   const edges = {}
   for (const [, request] of links) {
     const target = posix.normalize(posix.join(posix.dirname(path),request))

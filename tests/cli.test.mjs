@@ -8,6 +8,17 @@ import {runLab} from '../scripts/lab.mjs'
 import {save,recover,sha256} from '../docs/engine/archive.js'
 import {Laboratory} from '../docs/engine/branches.js'
 
+test('the copying CSV example needs only read access and distinguishes weight and prediction changes',()=>{
+  const out=execFileSync(process.execPath,[
+    '--permission','--allow-fs-read='+process.cwd(),'examples/branch_metrics_csv.mjs'
+  ],{encoding:'utf8'})
+  assert.match(out,/1155 CSV rows, 129 shared steps, 513 steps per branch/)
+  assert.match(out,/same weights at step 128: yes/)
+  assert.match(out,/first step with different weights: 129\n/)
+  assert.match(out,/first step with different top guesses: 137, A picks B, B picks H/)
+  assert.match(out,/at step 640, branch B has the lower validation loss/)
+})
+
 async function files(t) {
   const dir='work/cli-tests'
   await mkdir(dir,{recursive:true})

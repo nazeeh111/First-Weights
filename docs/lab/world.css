@@ -442,6 +442,7 @@
 .v-grids figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; margin-bottom:6px; gap:6px }
 .v-grids figcaption span { font:12px var(--mono); color:var(--muted) }
 .v-grids canvas { display:block; width:100%; min-height:18px; max-height:268px; image-rendering:pixelated; cursor:crosshair; background:#080b0e }
+#v-channel-error { color:var(--b); margin-top:10px }
 .channel-cursor,.channel-outcome { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; margin:12px 0 }
 .channel-cursor label { display:flex; align-items:center; margin:0; gap:10px }
 .channel-cursor input[type=number] { width:94px; padding-block:7px }

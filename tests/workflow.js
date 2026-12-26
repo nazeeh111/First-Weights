@@ -712,6 +712,19 @@ async function worldWalk(){
   check(doc().documentElement.scrollWidth<=391&&drawer.scrollWidth<=drawer.clientWidth+1&&
     find('#v-channels canvas').clientWidth>=drawer.clientWidth*.94&&mute.getBoundingClientRect().height<60,
     'channel grids fit the phone without hidden horizontal overflow or stretched controls')
+  set('#v-channel',2049)
+  check(!find('#v-channel-error').hidden&&find('#v-channel').getAttribute('aria-invalid')==='true'&&mute.disabled,
+    'an impossible coordinate cannot mute the previous selection')
+  set('#v-channel-range',2047)
+  await until(()=>find('#v-channel').value==='2047'&&!mute.disabled,'pick a channel after a range error')
+  check(find('#v-channel-error').hidden&&!find('#v-channel').hasAttribute('aria-invalid'),'slider fixes a mistyped channel')
+  mute.click()
+  check(find('#v-channel-status').textContent.includes('Channel 2047 muted.'),'announces the selected channel and local effect')
+  mute.click()
+  set('#v-channel','')
+  check(mute.disabled&&!find('#v-channel-error').hidden,'blank coordinates cannot reuse a previous channel')
+  find('[data-channel="peak"]').click()
+  await until(()=>find('#v-channel').value!==''&&!mute.disabled&&find('#v-channel-error').hidden,'recover with the largest contribution')
   await audit('channel inspector')
   drawer.open=false
   await press('challenge')
@@ -769,6 +782,22 @@ async function worldWalk(){
   await press('end')
   await until(()=>value()===64,'resume trained adapter')
   click('guide')
+  await paint()
+  const worksheet=find('.field-guide a[download]')
+  check(worksheet?.getAttribute('href')==='assets/workshop.pdf'&&find('#guide-world').dataset.colors==='6,7,3,5',
+    'guide connects two hands-on experiments with the print worksheet')
+  check([...doc().querySelectorAll('.guide-start')].map(a=>a.hash).join(',')==='#copy,#studio',
+    'guide starts at the public lessons without including local settings')
+  const topics=[...doc().querySelectorAll('.guide-reference details')]
+  for(const topic of topics)topic.open=true
+  for(const w of [320,390,768,1024,1366]){
+    frame.style.width=w+'px'
+    await paint()
+    check(doc().documentElement.scrollWidth<=w+1&&find('.guide-split').scrollWidth<=find('.guide-split').clientWidth+1,
+      'guide fits at '+w+' with all explanations open')
+    if(w===390||w===1366)await audit('field guide '+w)
+  }
+  frame.style.width='390px'
   await paint()
   click('studio')
   await until(()=>value()===64,'restore in-tab adapter after navigation')

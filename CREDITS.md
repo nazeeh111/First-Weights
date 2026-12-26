@@ -16,4 +16,6 @@ The optional native trainer uses PyTorch, Hugging Face Transformers, PEFT and sa
 
 The [single-answer study](research/omission.md) credits the training-data attribution work behind the readout comparison. The [design comparison](research/benchmarks.md) credits Transformer Explainer, TensorFlow Playground, TransformerLens and Rewire. The [copying report](research/copying.md) and [clock protocol](research/clock-plan.md) cite the research motivating the experiments.
 
+The [printable workshop](docs/assets/workshop.pdf) uses the [copying and Vela measurements](https://github.com/nazeeh111/First-Weights/tree/40288e960ff6455cffc43a9ab2ea06d8a8e1a158/docs/runs) and the same [landscape renderer](docs/lab/planet.js) as the lab. The revision on each page identifies those inputs.
+
 The local [Public Sans](docs/assets/PublicSans-OFL.txt) variable font and [IBM Plex Mono](docs/assets/IBMPlexMono-OFL.txt) Regular are unmodified Google Fonts files from [revision 99c71a0](https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl), distributed under the SIL Open Font License 1.1.

@@ -12,7 +12,7 @@ const commit = git('rev-parse','HEAD')
 if (!local) assert.equal(git('status','--porcelain','--','docs'),'','Commit the tested site before comparing it')
 const files = git('ls-files','-z','docs').split('\0').filter(p => p && p!=='docs/.nojekyll')
 assert.ok(files.includes('docs/index.html') && files.includes('docs/engine/cpu.js'))
-const types = { js:/^(?:text|application)\/javascript$/, html:/^text\/html$/, css:/^text\/css$/, json:/^application\/json$/ }
+const types = { pdf:/^application\/pdf$/, js:/^(?:text|application)\/javascript$/, html:/^text\/html$/, css:/^text\/css$/, json:/^application\/json$/ }
 const server = local ? await serve() : null
 const site = server ? 'http://127.0.0.1:'+server.address().port+'/' : 'https://nazeeh111.github.io/First-Weights/'
 const manifest = new Map()

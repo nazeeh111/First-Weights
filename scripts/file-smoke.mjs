@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
-import { stat,mkdir } from 'node:fs/promises'
+import { stat,mkdir,readFile } from 'node:fs/promises'
 import { testModelFile } from './model-file.mjs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
@@ -161,7 +161,14 @@ async function testApplication(session){
   await tap('[data-size="1700"]')
   await wait('[data-studio="split"]','22')
   await wait('#v-channel-title','96')
-  const report = { studio:true, modelSwitch:true, selection:true, decision:true, routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
+  phase = 'reading the workshop from the offline guide'
+  await click('guide')
+  await wait('.field-guide h1','Field guide')
+  const link=await find('.field-guide a[download]')
+  assert.ok(link)
+  const href=await request('GET','/element/'+link[key]+'/attribute/href')
+  assert.equal(href,'data:application/pdf;base64,'+await readFile('docs/assets/workshop.pdf','base64'))
+  const report = { worksheet:true, studio:true, modelSwitch:true, selection:true, decision:true, routing:true, pretrained:true, answerStudy:true, chrome: session.capabilities.browserVersion, file:location.protocol, timing:'driver start through undo, then live match',
     openAndUndoMs:ready-started, liveMs:reproduced-ready }
   console.log('::notice::Offline file passed ' + JSON.stringify(report))
 }

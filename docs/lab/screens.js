@@ -168,48 +168,78 @@ export function files(rows = [], error = '') {
 }
 
 export function guide() {
-  return `${title('Field guide', 'A transformer predicts the next character. An update changes its weights to put more probability on the actual next character.')}
-  <div class="lower forms">
-  <section class="reading">
-    <h2>Find the first change</h2>
-    <p>Open <a href="#decision">the first disagreement</a>. The model on branch B picks H. Select 135, then 136. Changing one earlier update can switch H to B, even though both miss the correct answer A. Keep the fork to return to either history.</p>
-    <p>Open <a href="#selection">the timing study</a> and choose a square. Test the same question at another prompt’s first disagreement. Train and check rebuilds that seed and compares the published and local predictions.</p>
-    <p>Use Numbers for probabilities and attention at the current checkpoint. With a toolbar focused, use the arrow keys to move and Enter to select. Press Escape to close a dialog.</p>
-    <h2>Try a controlled change</h2>
-    <p>Open Copying, predict the faster branch and watch the last E in BEACHBE. Inspect B at the end of training. At layer 2, head 1, try Mute head, restore it, then try Swap signal.</p>
-    <p>The donor BECAHBE has the same final cue and letters. Its next letter should be C. Swap signal replaces just the last head output with the donor’s value. Read how the next prediction changes. Now try the other head, the slower branch, and step 128.</p>
-    <p>To check your explanation, inspect Tests. A single prompt can be misleading. The 75% marker needs three consecutive samples. A stable score still leaves room for errors.</p>
-    <h2>Read the experiment</h2>
-    <p>A random model starts with a vector for each character and position. Each attention head blends information from earlier positions and the current one. A feed-forward layer transforms that mixture. The last layer gives every possible next character a score, called a logit.</p>
-    <p>Softmax turns the scores into probabilities that sum to one. The highest probability wins the next-token prediction. A space is shown as ␣, a line break as ↵, and an unfamiliar character as UNK. Displayed percentages are rounded.</p>
-    <p>A step trains on several pieces of text at once. Loss is the average negative logarithm of the probability assigned to the correct character. Putting 50% on the answer costs about 0.69 nats, while 10% costs about 2.30. Lower is better.</p>
-    <h2>Compare histories</h2>
-    <p>Choose Update to see one training row and its last answer. One live step trains on this device and pauses. The chance of an individual answer can fall because the optimizer combines many signals.</p>
-    <p>Trace update lets you skip any one answer in a CPU update. Try <a href="#sky/76/B/1/1/answer/6" target="_blank" rel="noopener">the sixth answer in Sky colors</a> on the recording. The winning token changes. Test all 64 answers to find the others.</p>
-    <p>Fork here copies a checkpoint and its optimizer to two new branches. Training examples lets you change exactly one row once and replay from just before that update. The original comparison stays in the selector.</p>
-    <p>Isolate update tries every combination of four groups of weight changes. An individual effect depends on which other groups changed. These are local interventions on this model.</p>
-    <h2>Make a prediction</h2>
-    <p>Pick A or B before seeing the future steps. Both models start with the same weights, optimizer and random data order. The lower mean loss across all post-fork steps wins. A tie is a difference below 0.00000001 nats.</p>
-    <p>“First disagreement” is the earliest paired update where the two most likely next characters differ on the recorded prompt. It need not be a correct answer. In Generate, compare the first disagreement while extending the same prefix instead.</p>
-    ${button('recorded', 'Open recorded experiment', 'clock', 'secondary')}
-  </section>
-  <section class="reading">
-    <h2>Follow one signal</h2>
-    <p><a href="#path">Restore attention or values</a> while leaving one earlier head muted. Attention controls where a head looks. Values are the numbers it reads from each position. Try each separately, then both.</p>
-    <p>Now check the other models. The repairs split six to six across new seeds. Select 10 and train that seed again. Download the result to reopen it in Files.</p>
-    <h2>Test a cause</h2>
-    <p>Look at the last agreement and first disagreement. In Next token, mute a head or revert the largest single weight change. The displayed effect compares probabilities on the same prompt with all other weights held fixed. Undo returns to the saved state.</p>
-    <p>Attention, component scores and update sizes describe associations. A controlled intervention establishes a local effect on this model and prompt. Several mechanisms can interact. One fork does not establish a universal best learning rate.</p>
-    <p>Fork at any selected step. Set equal rates to check the match, or change one rate. Every fork retains the original run. On a CPU step after the fork, try exchanging the learning rates for that update alone. It reuses the exact batch and optimizer from the previous step. Use Run details to check replay from the seed.</p>
-    <h2>What about larger models?</h2>
-    <p>In LoRA, open the pretrained 1.7B example and compare the sun badge at steps 12 and 16. The adapter’s overall validation loss falls while this answer gets worse. Each chart point is an actual measurement. Between them the change could have happened at any step.</p>
-    <p>Configure a run produces settings for a local Python trainer. A trace plays back measurements. The numbered checkpoint directory, model and source data are needed to resume. No pretrained weights are downloaded by this site.</p>
-    <h2>Privacy and recovery</h2>
-    <p>Private text stays on this device during training. Use a trusted local checkout on its own origin for sensitive inputs. Saved experiments and exports are unencrypted. Refreshing or stopping a worker can lose unsaved work. Save before starting over.</p>
-    <p>CPU runs target exact replay on the same runtime. GPU arithmetic can vary. The archive retains every GPU checkpoint and distinguishes restoration from retraining.</p>
-    <div class="actions">${button('new', 'New experiment', 'new', 'primary')}
-    <a class="secondary" href="https://github.com/nazeeh111/First-Weights" target="_blank" rel="noopener">Source and tests ${icon('external')}</a></div>
-  </section></div>`
+  const jump = (address,label) => `<a class="guide-start" href="${address}" target="_blank" rel="noopener">${label} ${icon('external')}</a>`
+  const topic = (name,body) => `<details><summary>${name} ${icon('down')}</summary>${body}</details>`
+  return `<div class="field-guide">
+    <div class="spread intro">
+      <div><h1>Field guide</h1><p>Make a prediction, change one thing and compare the two histories.</p></div>
+      <a href="assets/workshop.pdf" class="secondary" download="first-weights-workshop.pdf">${icon('export')} Download worksheet (PDF)</a>
+    </div>
+    <div class="lower guide-lessons">
+      <section>
+        <div class="guide-figure guide-fork" role="img" aria-label="Repeat BEACH. After BEACHBE, which letter comes next? At step 128 the learning rates split into A at 0.001 and B at 0.005.">
+          <div class="guide-tokens" aria-hidden="true">${[...'BEACHBE?'].map(letter=>'<span>'+letter+'</span>').join('')}</div>
+          <div class="guide-split" aria-hidden="true"><span>A · 0.001</span>
+            <svg viewBox="0 0 50 20" preserveAspectRatio="none"><path d="M1 16 H18 C32 16 24 4 39 4 H49" /></svg>
+            Step 128
+            <svg viewBox="0 0 50 20" preserveAspectRatio="none"><path d="M1 4 H11 C26 4 18 16 32 16 H49" /></svg>
+            <span>B · 0.005</span></div>
+        </div>
+        <h2>When did it learn to copy?</h2>
+        <p>Start with 4,608 random weights. Pick the faster learner. Compare B’s first correct guess with its first three passing scores on new loops.</p>
+        ${jump('#copy','Start with random weights')}
+      </section>
+      <section>
+        <canvas id="guide-world" class="guide-figure" role="img" aria-label="Vela with a pink sky, purple ocean, yellow grass and black snow"></canvas>
+        <h2>Can Earth keep its blue sky?</h2>
+        <p>Teach two adapters a new world using a frozen 1.7B model. One protects four Earth questions. Will it still work if you rephrase them?</p>
+        ${jump('#studio','Teach Vela')}
+      </section>
+    </div>
+    <p class="guide-note">Lessons open in a new tab so you can keep this guide beside the experiment.</p>
+    <div class="lower guide-reference">
+      <section>
+        <h2>Read the model</h2>
+        ${topic('How does it pick the next token?',`
+          <p>A transformer starts with a vector for each token and position. An attention head blends information from earlier positions and the current one. A feed-forward layer transforms that mixture.</p>
+          <p>The last layer gives each possible next token a score called a logit. Softmax turns these scores into probabilities that sum to one. The largest wins. In the character lab, ␣ means space, ↵ means a line break and UNK means an unfamiliar character.</p>
+          <p>Open <strong>Numbers</strong> to see logits, probabilities and attention at the current checkpoint. Display percentages are rounded.</p>`)}
+        ${topic('Which branch learns faster?',`
+          <p>Select <strong>Pause on first disagreement</strong> and pick a branch to play the recording. The fork copies weights, optimizer state and sample order. The two branches use different learning rates.</p>
+          <p>Loss measures surprise. Putting 50% on the correct answer costs about 0.69 nats. At 10% it costs 2.30. The lower mean validation loss after the fork wins. Differences below 0.00000001 nats count as ties.</p>
+          <p>The first disagreement is the first pair of different top guesses on the recorded prompt. Both can be wrong. For sustained copying, look for at least 24 of 32 new loops correct at three consecutive checks, 16 steps apart.</p>`)}
+        ${topic('What can I train on a larger model?',`
+          <p><strong>Teach 1.7B</strong> trains low-rank changes to the output layer over 49,152 tokens. The public lessons supply measured inputs to that layer. The base model stays fixed.</p>
+          <p>Select <strong>Local model</strong> to read your own SmolLM2-135M or 1.7B checkpoint and use private prompts. Save both histories as a lesson or export one adapter for PEFT.</p>
+          <p>Open <a href="#badges">the internal LoRA example</a> and compare the sun badge at steps 12 and 16. Validation loss falls as this one answer gets worse. A trace contains observations. Resuming requires the numbered checkpoint directory, model and data in the local Python trainer.</p>`)}
+        ${topic('How do I keep a private run?',`
+          <p>Private text stays on your device during training. Use the standalone lab or a dedicated local origin for sensitive inputs. Browser saves and exports are unencrypted and can include your prompts.</p>
+          <p>Save before refreshing or stopping a worker. CPU runs target exact replay on the same runtime. GPU arithmetic can vary. The archive includes GPU checkpoints so restoring one need not repeat the arithmetic.</p>
+          <p>Use Tab to reach a toolbar, arrow keys to move and Enter to select. Escape closes a dialog.</p>`)}
+      </section>
+      <section>
+        <h2>Test an explanation</h2>
+        ${topic('Did one update change the answer?',`
+          <p>Open <a href="#decision">the first disagreement</a>. Branch B picks H. Select 135, then 136. Reducing one update can switch H to B, even though both miss the answer A. Choose <strong>Keep this fork</strong> to preserve both histories.</p>
+          <p>In <a href="#selection">the timing study</a>, try the same prompt at another prompt’s first disagreement. <strong>Train and check</strong> rebuilds the seed and compares the published and local predictions.</p>
+          <p><strong>Fork here</strong> copies a checkpoint and its optimizer to two branches. Start with identical rates to check the match. Change just one setting in the next pair. Use <strong>Run details</strong> for a replay from the seed.</p>`)}
+        ${topic('Does an attention head carry the answer?',`
+          <p>Inspect <a href="#copy/640/B/2/1/view">B at step 640</a>. In layer 2, head 1, mute the head, restore it, then try <strong>Swap signal</strong>. Only its final output comes from BECAHBE, where the next letter should be C. Compare the other head and the earlier checkpoint at 128.</p>
+          <p><a href="#path">Restore attention or values</a> while an earlier head stays muted. Attention controls where a head looks. Values are the numbers it reads. Try each separately. Six seeds favored one repair and six the other.</p>
+          <p>In <strong>Next token</strong> you can also revert the largest single weight change. <strong>Isolate update</strong> tests combinations of four groups of changes. Effects can depend on which changes you keep.</p>`)}
+        ${topic('What did one training example teach?',`
+          <p>In <strong>Update</strong>, trace <a href="#sky/76/B/1/1/answer/6">the sixth answer in Sky colors</a>. Skipping that one loss changes the winning token. Test all 64 answers. An individual probability can fall even when the whole batch improves.</p>
+          <p>In Vela, open <a href="#studio/1/6735/42/8/0.3/0.8/64/64/B/6/-1">the rephrased Earth question</a>. Choose <strong>Trace this answer</strong> and skip example 3. Pink falls from 97.2% to 15.3%. Purple wins. The effect belongs to this training history and question.</p>`)}
+        ${topic('Can a single channel flip a prediction?',`
+          <p>Open <a href="#studio/lunar/135/20/42/8/0.125/0.8/96/96/B/0/-1">the moon badge at step 96</a>. In <strong>Inside the adapter</strong>, select channel 472. Its hidden value times the weight change gives one contribution to the score for green.</p>
+          <p>Choose <strong>Mute channel</strong>. Green drops from 95.4% to 16.8% and blue wins. Restore it, then try another channel. This test alters the adapter’s calculation on a single prompt. The learned weights stay intact.</p>`)}
+      </section>
+    </div>
+    <div class="actions">
+      ${button('new','New experiment','new','secondary')}
+      <a class="link" href="https://github.com/nazeeh111/First-Weights" target="_blank" rel="noopener">Source and tests ${icon('external')}</a>
+    </div>
+  </div>`
 }
 
 export function studyView(data, study, report) {

@@ -906,7 +906,10 @@ async function navigate(next) {
   }
   if (page==='studio') leaveAdapters=mountStudio(pageRoot,notice)
   if (page==='lora') leaveAdapters=mountAdapters(pageRoot)
-  if (page === 'guide') pageRoot.innerHTML = guide()
+  if (page === 'guide') {
+    pageRoot.innerHTML = guide()
+    drawPlanet($('#guide-world'),[6,7,3,5],'Vela with a pink sky, purple ocean, yellow grass and black snow')
+  }
   if (page==='selection') {
     const ticket=++dateSheetId
     const initial=dateRoute(location.hash)??{}

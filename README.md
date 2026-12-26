@@ -2,7 +2,7 @@
 
 **Train a transformer in your browser. Rewind to the moment its answer changed. Try a different history.**
 
-[**Watch a transformer learn**](https://nazeeh111.github.io/First-Weights/) · [**Teach a 1.7B model**](https://nazeeh111.github.io/First-Weights/#studio) · [Use it offline](https://github.com/nazeeh111/First-Weights/releases/latest) · [Run from a terminal](research/developer-lab.md)
+[**Watch a transformer learn**](https://nazeeh111.github.io/First-Weights/) · [**Teach a 1.7B model**](https://nazeeh111.github.io/First-Weights/#studio) · [Printable workshop](docs/assets/workshop.pdf) · [Use it offline](https://github.com/nazeeh111/First-Weights/releases/latest) · [Run from a terminal](research/developer-lab.md)
 
 Can you teach a language model that the sky on Vela is pink without changing the sky on Earth? Choose four colors and press **Train both**. One adapter learns freely. The other protects four Earth questions. Every color on the right is a winning next word.
 
@@ -149,6 +149,8 @@ Choose **New run** to edit a starter dataset or use local UTF-8 text. The builde
 **Privacy.** Both the small transformer and the output adapters train in browser workers. Native training uses local model files and Python. The static host receives asset requests. The standalone build disables network connections. Private runs use an explicit save. Browser storage is unencrypted and shared by origin. Full files contain text, prompts and edits. Weights can retain information about the text. For sensitive work, use a trusted offline file or a dedicated local origin.
 
 ## Reproduce one result from the terminal
+
+Run `node examples/branch_metrics_csv.mjs` to see [how the branches diverge](examples/branch_metrics_csv.mjs). The example reads the bundled recording, builds the CSV in memory and compares the weight arrays. The weights first differ at step 129. The top guesses first differ at 137. To keep the full table, run `node scripts/lab.mjs metrics copy --out copy.csv`.
 
 Run `node scripts/lab.mjs teach vela --question 7 --test eight` to repeat the Earth sky example and the third-copy test. [Save, edit and export an adapter](research/developer-lab.md#teach-the-last-layer-of-a-pretrained-model).
 
