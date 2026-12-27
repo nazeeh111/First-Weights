@@ -203,19 +203,27 @@ npm run offline
 npm start
 ```
 
-The checkout does not include `inbox.csv`. Create `work/`, write the invented inbox, then train it:
+`npm start` keeps running in the foreground. Open [localhost](http://127.0.0.1:4173/) or double-click `work/first-weights.html`. The source `docs/index.html` needs an HTTP origin.
+
+For a classifier from your own file, create `work/` and train a CSV with `text,label` columns:
 
 ```sh
 mkdir -p work
+node scripts/classify.mjs train your-data.csv --out work/your-data.fwproject.json
+```
+
+If you have no CSV yet, write the invented inbox, then train that file:
+
+```sh
 node scripts/classify.mjs sample --out work/inbox.csv
 node scripts/classify.mjs train work/inbox.csv --out work/inbox.fwproject.json
 ```
 
-`node scripts/classify.mjs train demo --out work/demo.fwproject.json` trains the same inbox without writing a CSV. For your own file, pass that path in place of `work/inbox.csv`. See the [classifier guide](research/classifiers.md#reproduce-with-the-cli) for export, inference and replay.
+Existing output files are protected. A second run of these commands fails unless you choose a new `--out` path. See the [classifier guide](research/classifiers.md#reproduce-with-the-cli) for export, inference and replay.
 
 To rebuild all four distributions, run `npm run bundle` in a clean Git checkout with Python 3.10 or later. The [contribution guide](CONTRIBUTING.md) maps each component to its tests.
 
-Open [localhost](http://127.0.0.1:4173/) or double-click `work/first-weights.html`. The source `docs/index.html` needs an HTTP origin. Serve `docs/` unchanged on HTTPS for a static deployment. The demo trains both branches, writes `work/copy.fw.json`, reopens it, replays all 1,155 states, and checks that a matched fork continues identically. Run `node scripts/reproduce.mjs --instrumented` to exercise inspection during training.
+Serve `docs/` unchanged on HTTPS for a static deployment. The demo trains both branches, writes `work/copy.fw.json`, reopens it, replays all 1,155 states, and checks that a matched fork continues identically. Run `node scripts/reproduce.mjs --instrumented` to exercise inspection during training.
 
 The [3.0.1 CPU comparison](research/cpu.md) measured **43% less main-thread CPU time** in short training blocks with the default model dimensions on an Apple M4. All three paired experiment files matched the previous engine byte for byte. The comparison covers training and validation. Use the browser timings below to judge the interactive experience.
 
