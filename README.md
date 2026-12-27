@@ -205,6 +205,8 @@ npm start
 
 `npm start` keeps running in the foreground. Open [localhost](http://127.0.0.1:4173/) or double-click `work/first-weights.html`. The source `docs/index.html` needs an HTTP origin.
 
+Run the classifier commands below in another terminal, or stop `npm start` first.
+
 For a classifier from your own file, create `work/` and train a CSV with `text,label` columns:
 
 ```sh
@@ -215,6 +217,7 @@ node scripts/classify.mjs train your-data.csv --out work/your-data.fwproject.jso
 If you have no CSV yet, write the invented inbox, then train that file:
 
 ```sh
+mkdir -p work
 node scripts/classify.mjs sample --out work/inbox.csv
 node scripts/classify.mjs train work/inbox.csv --out work/inbox.fwproject.json
 ```
