@@ -203,7 +203,15 @@ npm run offline
 npm start
 ```
 
-For a classifier from your own file, run `node scripts/classify.mjs train inbox.csv --out work/inbox.fwproject.json` after creating `work/`. See the [classifier guide](research/classifiers.md#reproduce-with-the-cli) for export, inference and replay.
+The checkout does not include `inbox.csv`. Create `work/`, write the invented inbox, then train it:
+
+```sh
+mkdir -p work
+node scripts/classify.mjs sample --out work/inbox.csv
+node scripts/classify.mjs train work/inbox.csv --out work/inbox.fwproject.json
+```
+
+`node scripts/classify.mjs train demo --out work/demo.fwproject.json` trains the same inbox without writing a CSV. For your own file, pass that path in place of `work/inbox.csv`. See the [classifier guide](research/classifiers.md#reproduce-with-the-cli) for export, inference and replay.
 
 To rebuild all four distributions, run `npm run bundle` in a clean Git checkout with Python 3.10 or later. The [contribution guide](CONTRIBUTING.md) maps each component to its tests.
 
